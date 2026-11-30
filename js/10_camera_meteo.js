@@ -213,61 +213,90 @@ const CKINTRO=(()=>{let root=null,iv=null;
   function dip(){if(!root||!root.__shade)return;const sh=root.__shade;sh.style.transition='opacity .45s ease';sh.style.opacity='1';setTimeout(()=>{if(root){sh.style.transition='opacity .9s ease';sh.style.opacity='0';}},700);}
   function stop(){if(iv)clearInterval(iv);iv=null;if(root)root.remove();root=null;const cv=renderer.domElement;cv.style.filter='';cv.style.transition='';}
   return{start,stop,dip,get on(){return !!root;}};})();
-// ================= INTRO: Valdorna, un giorno nella capitale =================
-// Otto momenti della giornata (alba nella nebbia, mattina, mezzogiorno, pioggia, tramonto, crepuscolo, notte, notte di pioggia)
-// e cinque tipi di ripresa: drone attorno alla piazza, sorvolo dei viali sopra il traffico, ad altezza d'auto lungo la strada,
-// dal marciapiede tra i pedoni, salita verticale fino ai tetti. Prima di ogni ripresa, a schermo nero, si costruisce la zona,
-// si porta lì il traffico e si fanno uscire i pedoni; durante la ripresa non si carica niente.
-const DRONE=(()=>{let on=false,root=null,shade=null,shots=[],k=-1,t=0,st='load',wait=0,sea0=null,wx0=null,pl0=null,P=null,ROADS=null,loop=0;
-  const LOOK=[{clk:6.05,wx:'fog',sea:'autunno',ty:'walk'},{clk:8.8,wx:'clear',sea:'primavera',ty:'orbit'},{clk:12.6,wx:'clear',sea:'estate',ty:'avenue'},{clk:15.2,wx:'rain',sea:'autunno',ty:'car'},
-    {clk:19.1,wx:'clear',sea:'estate',ty:'rise'},{clk:20.15,wx:'clear',sea:'estate',ty:'orbit'},{clk:22.6,wx:'clear',sea:'estate',ty:'car'},{clk:23.4,wx:'rain',sea:'autunno',ty:'walk'}];
-  const ALT={orbit:'avenue',avenue:'rise',car:'walk',walk:'car',rise:'orbit'};   // al secondo giro le riprese cambiano (la nebbia resta a livello strada)
-  // tratti di strada di città attorno alla piazza: abbastanza lunghi, lontani dagli incroci all'inizio
+// ================= INTRO: Valdorna, un giorno nella capitale, a tempo con la sigla =================
+// Si apre con un volo d'uccello sulla città, poi tagli secchi a tempo di musica ("Driving", 115 battiti al minuto):
+// ogni stacco cade sull'inizio di una battuta e i movimenti di macchina durano esattamente una o due battute.
+// Riprese: viali dall'alto sopra il traffico, ad altezza d'auto, dal marciapiede tra i pedoni, drone attorno alla piazza,
+// salita verticale fino ai tetti; ore e meteo cambiano a ogni stacco (alba nella nebbia, mattina, mezzogiorno, pioggia,
+// tramonto, crepuscolo, notte, notte di pioggia). Tutta la zona si costruisce una volta sola a schermo nero, all'inizio.
+const DRONE=(()=>{let BIRDA=0,NX=null,on=false,root=null,shade=null,S=null,seq=[],si=0,st='load',wait=0,wx0=null,pl0=null,P=null,ROADS=null,TOP=null,loops=0;
+  const BEAT=60/115,BAR=BEAT*4,OFF=1.088;   // griglia della sigla: primo tempo forte a 1,088 s (misurata sul file)
+  let T=0,lastIdx=null,bars=0,frac=0,useM=null;
+  const LK={alba:{clk:6.05,wx:'fog'},mattina:{clk:8.4,wx:'clear'},oro:{clk:17.4,wx:'clear'},mezzodi:{clk:12.6,wx:'clear'},pioggia:{clk:15.2,wx:'rain'},
+    tramonto:{clk:19.1,wx:'clear'},crepuscolo:{clk:20.15,wx:'clear'},notte:{clk:22.6,wx:'clear'},nottepioggia:{clk:23.4,wx:'rain'}};
+  const SEQ=[['avenue','mezzodi',2],['car','mattina',2],['orbit','tramonto',2],['walk','alba',1],['car','pioggia',1],['rise','crepuscolo',2],['avenue','notte',2],['walk','nottepioggia',1],['car','notte',1],['orbit','crepuscolo',2]];
+  // ---------- dati della città ----------
   function roads(){if(ROADS)return ROADS;const out=[];for(const R of NW.roads){if(R.t||R.b||R.priv||R.c<4||R.c>7||!R.cum)continue;const Ltot=R.cum[R.N-1];if(Ltot<60)continue;
       for(let i=1;i<R.N-2;i+=4){const x=R.X[i],z=R.Z[i],d=Math.hypot(x-P.x,z-P.z);if(d>520||d<30)continue;if(NW.nearJ(x,z,18))continue;const left=Ltot-R.cum[i];if(left<60)continue;out.push({R,i,d,left,w:R.w||7});}}
     return ROADS=out;}
-  function path(c,need){const R=c.R,X=[],Z=[],Y=[],S=[];let s=0;for(let i=c.i;i<R.N;i++){if(i>c.i)s+=Math.hypot(R.X[i]-R.X[i-1],R.Z[i]-R.Z[i-1]);X.push(R.X[i]);Z.push(R.Z[i]);Y.push(R.Hh?R.Hh[i]:NW.H(R.X[i],R.Z[i]));S.push(s);if(s>need)break;}
-    const at=q=>{q=Math.max(0,Math.min(S[S.length-1],q));let j=0;while(j<S.length-2&&S[j+1]<q)j++;const f=(q-S[j])/((S[j+1]-S[j])||1);return{x:X[j]+(X[j+1]-X[j])*f,z:Z[j]+(Z[j+1]-Z[j])*f,h:Y[j]+(Y[j+1]-Y[j])*f};};
-    const dir=q=>{const a=at(q-2),b=at(q+2),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;return{dx:dx/l,dz:dz/l};};return{at,dir,len:S[S.length-1],w:c.w};}
+  // altezza dei tetti su una griglia di 25 m attorno al centro: il volo d'uccello passa sempre sopra
+  function tops(){if(TOP)return TOP;const C=25,N=120,x0=P.x-N*C/2,z0=P.z-N*C/2,A=new Float32Array(N*N).fill(-1e9);
+    for(const b of NW.J.blds){const r=b[3];if(!r||r.length<6)continue;const top=(b[2]||0)+(b[0]||10)*1.2+4;for(let q=0;q<r.length;q+=2){const i=Math.floor((r[q]-x0)/C),j=Math.floor((r[q+1]-z0)/C);if(i<0||j<0||i>=N||j>=N)continue;
+      for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++){const ii=i+a,jj=j+c;if(ii<0||jj<0||ii>=N||jj>=N)continue;if(A[jj*N+ii]<top)A[jj*N+ii]=top;}}}
+    return TOP=(x,z)=>{const i=Math.floor((x-x0)/C),j=Math.floor((z-z0)/C);return(i<0||j<0||i>=N||j>=N)?-1e9:A[j*N+i];};}
+  function path(c,need){const R=c.R,X=[],Z=[],Y=[],L=[];let s=0;for(let i=c.i;i<R.N;i++){if(i>c.i)s+=Math.hypot(R.X[i]-R.X[i-1],R.Z[i]-R.Z[i-1]);X.push(R.X[i]);Z.push(R.Z[i]);Y.push(R.Hh?R.Hh[i]:NW.H(R.X[i],R.Z[i]));L.push(s);if(s>need)break;}
+    const at=q=>{q=Math.max(0,Math.min(L[L.length-1],q));let j=0;while(j<L.length-2&&L[j+1]<q)j++;const f=(q-L[j])/((L[j+1]-L[j])||1);return{x:X[j]+(X[j+1]-X[j])*f,z:Z[j]+(Z[j+1]-Z[j])*f,h:Y[j]+(Y[j+1]-Y[j])*f};};
+    const dir=q=>{const a=at(q-2),b=at(q+2),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;return{dx:dx/l,dz:dz/l};};return{at,dir,len:L[L.length-1],w:c.w};}
   function pickRoad(need,wide){const L=roads().filter(c=>c.left>need+10&&(!wide||c.w>=10));const A=L.length?L:roads().filter(c=>c.left>need*0.6);if(!A.length)return null;
-    // preferisce i tratti vicini alla piazza, ma non sempre lo stesso
     A.sort((a,b)=>a.d-b.d);const c=A[Math.floor(Math.pow(Math.random(),1.6)*Math.min(A.length,60))];return path(c,need+60);}
-  function mkShot(i){const L=LOOK[i%LOOK.length];let ty=L.ty;if(loop%2===1&&L.wx!=='fog')ty=ALT[ty]||ty;
-    const S={ty,look:L,dur:ty==='rise'?9:8,a0:Math.random()*6.283,dir:Math.random()<0.5?1:-1,x:P.x,z:P.z,g:NW.H(P.x,P.z)};
-    if(ty==='avenue')S.p=pickRoad(170,true);else if(ty==='car')S.p=pickRoad(120);else if(ty==='walk')S.p=pickRoad(30);
-    if((ty==='avenue'||ty==='car'||ty==='walk')&&!S.p)S.ty='orbit';
-    if(S.p){S.side=Math.random()<0.5?1:-1;const m=S.p.at(S.p.len*0.3);S.cx=m.x;S.cz=m.z;}else{S.cx=P.x;S.cz=P.z;}return S;}
-  // il "giocatore" fa da centro per traffico e pedoni: lo si sposta un po' di lato rispetto alla ripresa (pedoni e auto nascono ad almeno 60 m da lui)
-  function crowd(S){const T=NWT&&NWT.TRF;if(!T)return;const a=Math.random()*6.283;pl.x=S.cx+Math.cos(a)*90;pl.z=S.cz+Math.sin(a)*90;pl.h=0;
-    try{for(const c of T.list.slice())c.mesh.visible=true;for(let n=0;n<40;n++)T.spawnNear(true,false,15,320);for(let n=0;n<45;n++)T.step(0.1);}catch(e){console.warn('intro traffico',e);}}
-  function prepare(){const S=shots[k]=mkShot(k),L=S.look;
-    if(window.__setSeason)__setSeason(L.sea);WX=L.wx;if(CINE.film){CINE.film.clk=L.clk;CINE.film.envT=0;}CLOCK=L.clk;TIME='cycle';applyEnv();
-    camera.position.set(S.cx,NW.H(S.cx,S.cz)+30,S.cz);window.__tileFreeze=false;try{NWT.update(0,true);NWT.update(0,true);}catch(e){}window.__tileFreeze=true;
-    crowd(S);}
+  // ---------- volo d'uccello: curva morbida che arriva da fuori, scende fra i grattacieli, vira sulla piazza e risale ----------
+  function bird(a){f=[Math.cos(a),Math.sin(a)],n=[-f[1],f[0]],sd=Math.random()<0.5?1:-1,g=NW.H(P.x,P.z);
+    const K=[[-950,0,300],[-620,170,200],[-300,190,120],[0,200,90],[250,140,105],[390,-40,150],[330,-300,215]].map(([u,v,h])=>[P.x+f[0]*u+n[0]*v*sd,P.z+f[1]*u+n[1]*v*sd,g+h]);
+    const cr=(p0,p1,p2,p3,t)=>{const t2=t*t,t3=t2*t;return 0.5*(2*p1+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);};
+    const M=240,X=[],Y=[],Z=[],top=tops();for(let i=0;i<=M;i++){const s=i/M*(K.length-3),k=Math.min(K.length-4,Math.floor(s)),t=s-k,q=[0,1,2].map(c=>cr(K[k][c],K[k+1][c],K[k+2][c],K[k+3][c],t));
+      X.push(q[0]);Z.push(q[1]);Y.push(Math.max(q[2],top(q[0],q[1])+28,NW.H(q[0],q[1])+40));}
+    // quota morbida: inviluppo dei tetti su un tratto lungo, poi lisciato più volte; si alza per tempo prima dei grattacieli e non fa su e giù
+    {const Q=Y.slice(),W=24,E=Q.map((_,i)=>{let m=-1e9;for(let j=Math.max(0,i-W);j<=Math.min(M,i+W);j++)m=Math.max(m,Q[j]);return m;});
+      let A=E;for(let r=0;r<4;r++){const B=A.slice();for(let i=0;i<=M;i++){let s=0,c=0;for(let j=Math.max(0,i-12);j<=Math.min(M,i+12);j++){s+=A[j];c++;}B[i]=s/c;}A=B;}
+      for(let i=0;i<=M;i++)Y[i]=Math.max(A[i],Q[i]);}
+    const at=u=>{const s=Math.max(0,Math.min(1,u))*M,i=Math.min(M-1,Math.floor(s)),t=s-i;return[X[i]+(X[i+1]-X[i])*t,Y[i]+(Y[i+1]-Y[i])*t,Z[i]+(Z[i+1]-Z[i])*t];};return{at};}
+  // ---------- riprese ----------
+  function mkShot(ty,lk,nb){const s={ty,look:LK[lk],nb,a0:Math.random()*6.283,dir:Math.random()<0.5?1:-1,x:P.x,z:P.z,g:NW.H(P.x,P.z),side:Math.random()<0.5?1:-1};
+    const dur=nb*BAR;if(ty==='avenue')s.p=pickRoad(dur*22+80,true);else if(ty==='car')s.p=pickRoad(dur*15+50);else if(ty==='walk')s.p=pickRoad(20);else if(ty==='bird')s.b=bird(BIRDA);
+    if((ty==='avenue'||ty==='car'||ty==='walk')&&!s.p)s.ty='orbit';return s;}
+  function nextSeq(){const L=SEQ.map(x=>x.slice());if(loops>0){for(let i=L.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[L[i],L[j]]=[L[j],L[i]];}}loops++;return[['bird','oro',4]].concat(L);}
+  function look(L){WX=L.wx;CLOCK=L.clk;TIME='cycle';if(CINE.film){CINE.film.clk=L.clk;CINE.film.envT=0.3;}applyEnv();}
+  // pedoni: nascono fra 60 e 230 m dal "giocatore", che quindi si mette poco lontano dal marciapiede inquadrato
+  function peds(x,z){const T=NWT&&NWT.TRF;if(!T)return;const a=Math.random()*6.283;pl.x=x+Math.cos(a)*100;pl.z=z+Math.sin(a)*100;try{for(let n=0;n<10;n++)T.step(0.26);}catch(e){}}
+  function next(){if(si>=seq.length){seq=nextSeq();si=0;}const[ty,lk,nb]=seq[si++];return mkShot(ty,lk,nb);}
+  function cut(){S=NX||next();NX=null;S.p0=bars+frac;S.end=Math.floor(S.p0+0.02)+S.nb;if(S.end-S.p0<0.6)S.end+=1;
+    look(S.look);if(S.ty==='walk'){const q=S.p.at(5);peds(q.x,q.z);}}
+  function prepareAll(){const T=NWT&&NWT.TRF;tops();roads();
+    // quartieri dettagliati anche lungo la linea del volo d'uccello (che va e viene sempre lungo lo stesso asse)
+    window.__tileFreeze=false;try{for(const k of[-1,1,0]){const x=P.x+Math.cos(BIRDA)*400*k,z=P.z+Math.sin(BIRDA)*400*k;camera.position.set(x,NW.H(x,z)+40,z);NWT.update(0,true);NWT.update(0,true);}}catch(e){}window.__tileFreeze=true;
+    pl.x=P.x+60;pl.z=P.z+60;pl.h=0;if(T){try{for(let n=0;n<45;n++)T.spawnNear(true,false,15,480);for(let n=0;n<45;n++)T.step(0.1);}catch(e){console.warn('intro traffico',e);}}}
+  // orologio musicale: se la sigla suona si segue il suo tempo, altrimenti un orologio interno alla stessa velocità
+  function clock(dt){T+=dt;const m=window.SIGLA&&SIGLA.pos?SIGLA.pos():null;let idx,f;
+    if(m!=null){const b=(m-OFF)/BAR;idx='m'+Math.floor(b);f=b-Math.floor(b);}else{idx='i'+Math.floor(T/BAR);f=T/BAR-Math.floor(T/BAR);}
+    if(lastIdx!==null&&idx!==lastIdx)bars++;lastIdx=idx;frac=f;return bars+frac;}
   function start(sp){try{if(on||!NW||!NWT)return;P=(window.__PIAZ||[]).find(q=>q.n==='Valdorna');if(!P){const C=NW.cities&&NW.cities.find(c=>c.n==='Valdorna');if(C)P={x:C.wx,z:C.wz,n:'Valdorna'};}if(!P)return;
-    sea0=window.__SEASON;wx0=WX;pl0={x:pl.x,z:pl.z,h:pl.h};on=true;k=0;loop=0;t=0;st='load';wait=2;shots=[];
+    wx0=WX;pl0={x:pl.x,z:pl.z,h:pl.h};BIRDA=Math.random()*6.283;NX=null;on=true;st='load';wait=2;seq=[];si=0;loops=0;S=null;T=0;lastIdx=null;bars=0;frac=0;
     root=document.createElement('div');root.style.cssText='position:absolute;inset:0;z-index:0;pointer-events:none';sp.insertBefore(root,sp.firstChild);
     shade=document.createElement('div');shade.style.cssText='position:absolute;inset:0;background:#000;opacity:1;transition:opacity 1s ease';root.appendChild(shade);}catch(e){console.warn('intro Valdorna',e);on=false;}}
   function frame(dt){if(!on)return false;dt=Math.min(dt,0.05);
-    if(st==='load'){if(wait-->0)return true;try{prepare();}catch(e){console.warn('intro Valdorna',e);}st='play';t=0;requestAnimationFrame(()=>{if(shade){shade.style.transition='opacity .6s ease';shade.style.opacity='0';}});}
-    const S=shots[k];t+=dt;
-    if(t>S.dur-0.45&&st==='play'){st='out';if(shade){shade.style.transition='opacity .4s ease';shade.style.opacity='1';}}
-    if(t>S.dur&&st==='out'){k++;if(k%LOOK.length===0)loop++;st='load';wait=1;return true;}
+    if(st==='load'){if(wait-->0)return true;try{prepareAll();}catch(e){console.warn('intro Valdorna',e);}clock(0);seq=nextSeq();si=0;cut();st='play';
+      requestAnimationFrame(()=>{if(shade){shade.style.transition='opacity 1.2s ease';shade.style.opacity='0';}});}
+    const p=clock(dt);if(p>=S.end)cut();else if(!NX&&p-S.p0>0.5)NX=next();   // la ripresa seguente si prepara in anticipo: sul tempo forte resta solo lo stacco
     try{if(NWT&&NWT.TRF)NWT.TRF.step(dt);}catch(e){}if(typeof updateRain==='function')updateRain(dt);
-    const u=Math.min(1,t/S.dur),e=u*u*(3-2*u),H=(x,z)=>NW.H(x,z);let px,py,pz,lx,ly,lz,fov=50;
-    if(S.ty==='orbit'){const R0=340,a=S.a0+S.dir*e*0.8,r=R0*(1.05-0.15*e);px=S.x+Math.cos(a)*r;pz=S.z+Math.sin(a)*r;py=S.g+200-e*25;lx=S.x;lz=S.z;ly=S.g;fov=52;}   // sopra i grattacieli del centro
-    else if(S.ty==='avenue'){const p=S.p,s=u*160,q=p.at(s),q2=p.at(s+75);px=q.x;pz=q.z;py=q.h+30-6*e;lx=q2.x;lz=q2.z;ly=q2.h+1;fov=56;}
-    else if(S.ty==='car'){const p=S.p,s=u*118,q=p.at(s),d=p.dir(s),o=Math.min(p.w/4,2.2)*S.side,q2=p.at(s+40),d2=p.dir(s+40);px=q.x-d.dz*o;pz=q.z+d.dx*o;py=q.h+1.25;lx=q2.x-d2.dz*o;lz=q2.z+d2.dx*o;ly=q2.h+1.05;fov=62;}
-    else if(S.ty==='walk'){const p=S.p,s=u*12,q=p.at(s),d=p.dir(s),o=(p.w/2+1.7)*S.side,b=Math.sin(t*5.6)*0.035;px=q.x-d.dz*o;pz=q.z+d.dx*o;py=q.h+1.7+b;
-      const q2=p.at(s+30),ox=o*0.45;lx=q2.x-d.dz*ox;lz=q2.z+d.dx*ox;ly=q2.h+1.5;fov=60;}
+    const u=Math.max(0,Math.min(1,(p-S.p0)/(S.end-S.p0))),e=u*u*(3-2*u),dur=(S.end-S.p0)*BAR,el=u*dur,H=(x,z)=>NW.H(x,z);let px,py,pz,lx,ly,lz,fov=50,roll=0;
+    if(S.ty==='bird'){const q=S.b.at(u),q2=S.b.at(u+0.06),q0=S.b.at(u-0.035);px=q[0];py=q[1];pz=q[2];lx=q2[0];lz=q2[2];ly=q2[1]-34;fov=62;
+      {const w=Math.max(0,Math.min(1,(u-0.5)/0.4)),k=w*w*(3-2*w);lx+=(S.x-lx)*k;lz+=(S.z-lz)*k;ly+=(S.g+45-ly)*k;}   // nel finale lo sguardo gira sui grattacieli del centro
+      // inclinazione in virata, come un uccello: dipende da quanto gira la traiettoria
+      const h1=Math.atan2(q[2]-q0[2],q[0]-q0[0]),h2=Math.atan2(q2[2]-q[2],q2[0]-q[0]);let dh=h2-h1;dh=Math.atan2(Math.sin(dh),Math.cos(dh));roll=Math.max(-0.22,Math.min(0.22,-dh*3));}
+    else if(S.ty==='orbit'){const a=S.a0+S.dir*e*0.55,r=340*(1.05-0.12*e);px=S.x+Math.cos(a)*r;pz=S.z+Math.sin(a)*r;py=S.g+200-e*30;lx=S.x;lz=S.z;ly=S.g;fov=52;}
+    else if(S.ty==='avenue'){const s=el*22,q=S.p.at(s),q2=S.p.at(s+75);px=q.x;pz=q.z;py=q.h+30-8*e;lx=q2.x;lz=q2.z;ly=q2.h+1;fov=56;}
+    else if(S.ty==='car'){const s=el*15,q=S.p.at(s),d=S.p.dir(s),o=Math.min(S.p.w/4,2.2)*S.side,q2=S.p.at(s+40),d2=S.p.dir(s+40);px=q.x-d.dz*o;pz=q.z+d.dx*o;py=q.h+1.25;lx=q2.x-d2.dz*o;lz=q2.z+d2.dx*o;ly=q2.h+1.05;fov=62;}
+    else if(S.ty==='walk'){const s=el*1.5,q=S.p.at(s),d=S.p.dir(s),o=(S.p.w/2+1.7)*S.side,b=Math.sin(el*5.6)*0.035;px=q.x-d.dz*o;pz=q.z+d.dx*o;py=q.h+1.7+b;
+      const q2=S.p.at(s+30),ox=o*0.45;lx=q2.x-d.dz*ox;lz=q2.z+d.dx*ox;ly=q2.h+1.5;fov=60;}
     else{const a=S.a0+S.dir*e*0.7,y=S.g+3+e*250,cx=S.x-Math.cos(a)*22,cz=S.z-Math.sin(a)*22;px=cx;pz=cz;py=y;const fwd=90*(1-e*0.88);lx=S.x+Math.cos(a)*fwd;lz=S.z+Math.sin(a)*fwd;ly=S.g+2+(y-S.g)*(1-e)*0.96;fov=54;}
-    py=Math.max(py,H(px,pz)+(S.ty==='walk'||S.ty==='car'?1.1:3));camera.position.set(px,py,pz);camera.lookAt(lx,ly,lz);if(Math.abs(camera.fov-fov)>0.1){camera.fov=fov;camera.updateProjectionMatrix();}
+    // colpo sul tempo forte: una piccola spinta di zoom all'inizio di ogni battuta
+    const kick=Math.exp(-(frac*BAR)*7);fov-=2.4*kick;
+    py=Math.max(py,H(px,pz)+(S.ty==='walk'||S.ty==='car'?1.1:3));camera.position.set(px,py,pz);camera.lookAt(lx,ly,lz);if(roll)camera.rotateZ(roll);
+    if(Math.abs(camera.fov-fov)>0.05){camera.fov=fov;camera.updateProjectionMatrix();}
     sun.position.set(px+SUNOFF.x,py+SUNOFF.y,pz+SUNOFF.z);sun.target.position.set(px,py,pz);return true;}
   function stop(){if(!on)return;on=false;window.__tileFreeze=false;if(root)root.remove();root=shade=null;
-    if(pl0){pl.x=pl0.x;pl.z=pl0.z;pl.h=pl0.h;pl0=null;}
-    {const sw=document.getElementById('selWx');WX=sw?sw.value:(wx0||'clear');}applyEnv();
-    if(sea0&&window.__setSeason){const ss=document.getElementById('selSea');__setSeason(ss?ss.value:sea0);}}
-  return{start,stop,frame,get on(){return on;},get shot(){return shots[k];},go(i){if(on){k=i;loop=Math.floor(i/LOOK.length);st='load';wait=0;}}};})();   // go: salta a una ripresa (per le prove)
+    if(pl0){pl.x=pl0.x;pl.z=pl0.z;pl.h=pl0.h;pl0=null;}{const sw=document.getElementById('selWx');WX=sw?sw.value:(wx0||'clear');}applyEnv();}
+  return{start,stop,frame,get on(){return on;},get shot(){return S;},go(i){if(on&&st==='play'){if(si>=seq.length)seq=nextSeq();si=i%seq.length;NX=null;cut();}}};})();   // go: salta a una ripresa (per le prove)
 window.__ckIntro=DRONE;
 
 function ckNeedles(){const C=CKO.cfg,kmh=Math.abs(pl.vx)*3.6,rpm=pl.rpm||0,dk=CKO.dark||0,key=Math.round(kmh)+'|'+Math.round(rpm/50)+'|'+Math.round(dk*20);if(key===CKO.nv)return;CKO.nv=key;
