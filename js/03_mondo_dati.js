@@ -45,6 +45,8 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
   // ---------- strade ----------
   const roads=J.roads.map(([c,o,w,ms,n,ref,b,t,p])=>{const N=p.length/3,X=new Float64Array(N),Z=new Float64Array(N),Hh=new Float32Array(N),cum=new Float32Array(N);
     for(let i=0;i<N;i++){X[i]=p[i*3];Z[i]=p[i*3+1];Hh[i]=p[i*3+2];if(i)cum[i]=cum[i-1]+Math.hypot(X[i]-X[i-1],Z[i]-Z[i-1]);}
+    // carreggiate più larghe: in campagna e in montagna +18% (almeno +1 m), in città +0.6 m (gli edifici restano dove sono)
+    if(c<8){let u=0,k=0;for(let i=0;i<N;i+=Math.max(1,(N/12)|0)){k++;if(cityAt(X[i],Z[i]))u++;}w=u/k>0.5?w+0.6:Math.max(w*1.18,w+1.0);}
     return {c,o,w,ms,n,ref,b,t,X,Z,Hh,cum,N};});
   // curve raccordate: nella realtà una strada non cambia mai direzione con uno spigolo, se non agli incroci.
   // Ogni vertice interno che non è condiviso con un'altra strada diventa un arco di cerchio, con il raggio minimo della sua categoria
@@ -114,7 +116,7 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
   // terreno spianato attorno alle strade (trincee e rilevati raccordati)
   function Hground(x,z){let g=Hg(x,z);if(!inside(x,z))return g;const L=near(x,z,60);if(!L.length)return g;
     const W=[];for(const q of L){if(q.R.t||q.R.c>=9)continue;const hw=q.R.w/2+1,dh=g-q.h;let w=0;
-      if(dh>=0)w=1-sstep(hw+3,Math.min(hw+15+1.6*dh,57),q.d);   // entro il raggio di ricerca (60 m): oltre, il terreno saltava di colpoelse w=(1-sstep(hw,hw+2+2*(-dh),q.d))*(1-sstep(3,7.5,-dh));
+      if(dh>=0)w=1-sstep(hw+3,Math.min(hw+15+1.6*dh,57),q.d);   // entro il raggio di ricerca (60 m): oltre, il terreno saltava di colpoelse w=q.R.b?0:(1-sstep(hw+0.6,Math.min(hw+2.6+2*(-dh),56),q.d))*(1-sstep(7,13,-dh));   // rilevato: banchina piana poi scarpata 1:2 (fino a una decina di metri; oltre servirebbe un viadotto)
       if(w>0)W.push([w,q.h-0.1]);}
     if(!W.length)return g;W.sort((a,b)=>a[0]-b[0]);for(const [w,t] of W)g=g*(1-w)+t*w;return g;}
   // superficie su cui poggia l'auto: tra terreno, strade, ponti e gallerie sceglie quella giusta in base alla quota attuale
@@ -132,10 +134,10 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
     // la strada alla quota dell'auto più vicina al proprio asse (non la più alta): niente gradini agli incroci, niente terreno nascosto
     {let best=null,bs=1e9;for(const q of L){if(!isNaN(yh)&&Math.abs(q.h-yh)>1.6)continue;if(isNaN(yh)&&q.h>g+2.5)continue;const s=q.d/(q.R.w/2+0.6);if(s<bs){bs=s;best=q;}}if(best)return best.h+0.05;}
     // nessuna strada alla quota dell'auto: si passa sopra o sotto (ponti e gallerie)
-    let tun=false;const C=[];for(const q of L){C.push(q.h+0.05);if(q.R.t)tun=true;}
+    let tun=false;const C=[],up=[];for(const q of L){C.push(q.h+0.05);up.push(!q.R.b&&!q.R.t&&q.d<q.R.w/2);if(q.R.t)tun=true;}
     if(!(tun&&g>(isNaN(yh)?-1e9:yh)+2.5))C.push(g);
     if(isNaN(yh)){let best=-1e9;for(const s of C)if(s<g+2.5&&s>best)best=s;return best>-1e9?best:g;}
-    let best=-1e9,low=1e9;for(const s of C){if(s<=yh+1.1&&s>best)best=s;if(s<low)low=s;}return best>-1e9?best:low;}
+    let best=-1e9,low=1e9;C.forEach((s,k)=>{if(s<=yh+(up[k]?2.2:1.1)&&s>best)best=s;if(s<low)low=s;});return best>-1e9?best:low;}   // dentro la carreggiata di una strada normale si risale sempre sull'asfalto (non si resta 'sotto')
   function roadAt(x,z,lim){const L=near(x,z,lim||0.3);if(!L.length)return null;const yh=api.yh;let best=null,bs=1e9;
     for(const q of L){const s=isNaN(yh)?q.d:Math.abs(q.h-yh)*4+q.d;if(s<bs){bs=s;best=q;}}return best;}
   function cityAt(x,z){for(const c of cities){const d=Math.hypot(x-c.wx,z-c.wz);if(d<c.r1)return c;}return null;}

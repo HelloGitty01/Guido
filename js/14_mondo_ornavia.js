@@ -61,10 +61,10 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
       if(pav){g.fillStyle='#b7b2a9';g.fillRect(0,0,n,n);for(let y=0;y<n;y+=32)for(let x=-(y/32%2)*32;x<n;x+=64){const v=168+Math.random()*26|0;g.fillStyle=`rgb(${v},${v-3},${v-9})`;g.fillRect(x+1,y+1,62,30);}for(let i=0;i<2000;i++){g.fillStyle='rgba(60,60,60,.1)';g.fillRect(Math.random()*n,Math.random()*n,1.5,1.5);}return;}
       if(pav){g.strokeStyle='rgba(70,64,58,.35)';g.lineWidth=1.5;for(let y=0;y<n;y+=16){g.beginPath();g.moveTo(0,y);g.lineTo(n,y);g.stroke();}return;}
       g.fillStyle='#e8e8e2';const E=kind==='pl'?0:1;
-      if(E){g.fillRect(n*0.025,0,n*0.03,n);g.fillRect(n*0.945,0,n*0.03,n);}
+      if(E){g.fillRect(n*0.07,0,n*0.028,n);g.fillRect(n*0.902,0,n*0.028,n);}   // linee di margine rientrate: resta asfalto oltre la linea
       const dash=(u)=>{g.fillRect(u*n-n*0.012,0,n*0.024,n*0.375);};
       if(kind==='r2')dash(0.5);
-      if(kind==='m'){for(let k=1;k<lanes;k++)dash(0.055+(0.89*k/lanes));}});
+      if(kind==='m'){for(let k=1;k<lanes;k++)dash(0.098+(0.804*k/lanes));}});
     t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;};
   const TEX={pl:roadTex('pl'),r2:roadTex('r2'),pv:roadTex('pv'),m1:roadTex('m',1),m2:roadTex('m',2),m3:roadTex('m',3),m4:roadTex('m',4),r1:roadTex('m',1)};
   const RANK=[9,7,8,7,6,5,4,3,2,1,0];
@@ -732,6 +732,22 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
         if(R.t)tun.push([R,a,b+2]);if(R.b)brg.push([R,a,b+2]);if(R.c===0&&!R.b&&!R.t&&!NW.cityAt(R.X[a],R.Z[a]))rails.push([R,a,b+2]);};
       if(R.t){list=list.filter(i=>NW.Hg((R.X[i]+R.X[i+1])/2,(R.Z[i]+R.Z[i+1])/2)-(R.Hh[i]+R.Hh[i+1])/2>3);if(!list.length)return;s=p=list[0];}
       for(let k=1;k<list.length;k++){if(list[k]!==p+1){emit(s,p);s=list[k];}p=list[k];}emit(s,p);});
+    // banchina e scarpata ai lati delle strade di campagna: una fascia di terreno fitta che segue il raccordo fra strada e pendio
+    // (la griglia del terreno è larga 10-20 m e non sa disegnarlo: l'auto che usciva di strada sprofondava sotto l'asfalto)
+    {const P=[],C=[],U=[],K=[],I=[],OF=[0,0.6,1.4,2.6,4.2,6.5,9.5,13.5,18];
+      runs.forEach((list,ri)=>{const R=NW.roads[ri];if(R.b||R.t||R.c>=8)return;list.forEach(i=>{if(i>=R.N-1)return;if(NW.cityAt(R.X[i],R.Z[i])&&NW.cityAt(R.X[i+1],R.Z[i+1]))return;
+        const L=Math.hypot(R.X[i+1]-R.X[i],R.Z[i+1]-R.Z[i]);if(L<0.05)return;const M=Math.max(1,Math.ceil(L/4));
+        for(const sd of [-1,1]){let prev=-1;for(let u=0;u<=M;u++){const f=u/M,j=f<1?i:i+1,ff=f<1?f:0;
+          // normale a mitra ai vertici, come il nastro
+          const nr=(k)=>{let nx=0,nz=0;for(const kk of [k-1,k]){if(kk<0||kk>=R.N-1)continue;const dx=R.X[kk+1]-R.X[kk],dz=R.Z[kk+1]-R.Z[kk],l=Math.hypot(dx,dz)||1;nx+=-dz/l;nz+=dx/l;}const l=Math.hypot(nx,nz)||1;return[nx/l,nz/l];};
+          const n0=nr(i),n1=nr(i+1),nx0=n0[0]*(1-f)+n1[0]*f,nz0=n0[1]*(1-f)+n1[1]*f,nl=Math.hypot(nx0,nz0)||1,nx=nx0/nl*sd,nz=nz0/nl*sd;
+          const cx=R.X[i]+(R.X[i+1]-R.X[i])*f,cz=R.Z[i]+(R.Z[i+1]-R.Z[i])*f,hr=R.Hh[i]+(R.Hh[i+1]-R.Hh[i])*f,base=P.length/3;
+          OF.forEach((o,k)=>{const d=R.w/2+o,x=cx+nx*d,z=cz+nz*d;let h=k===0?hr+0.02:k===1?hr-0.06:NW.Hground(x,z);if(k===OF.length-1)h-=0.4;
+            P.push(x-x0,h,z-z0);U.push(x/9,z/9);
+            if(k<=1){const v=0.42+0.05*hsh(x|0,z|0);C.push(v*1.05,v,v*0.9);K.push(0);}else{const tc=tcol(x,z,h,Math.abs(h-hr)/Math.max(1,o));C.push(tc[0],tc[1],tc[2]);K.push(TCR);}});
+          if(prev>=0){for(let k=0;k<OF.length-1;k++){const a=prev+k,b=base+k;if(sd>0)I.push(a,b,a+1,a+1,b,b+1);else I.push(a,a+1,b,a+1,b+1,b);}}prev=base;}}});});
+      if(I.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));if(ROCK)g.setAttribute('rk',new THREE.Float32BufferAttribute(K,1));g.setIndex(I);g.computeVertexNormals();
+        const m=new THREE.Mesh(g,terrM);m.position.set(x0,0,z0);m.receiveShadow=true;scene.add(m);T.objs.push(m);}}
     groups.forEach(G=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(G.P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(G.U,2));g.setIndex(G.I);g.computeVertexNormals();
       const m=new THREE.Mesh(g,roadMat(G.key,G.rank));m.position.set(x0,0,z0);m.receiveShadow=true;scene.add(m);T.objs.push(m);});
     // gallerie: pareti e volta con lampade
@@ -1912,7 +1928,7 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
     function nextEdge(c){const e=E[c.k>>1],node=c.k&1?e.a:e.b,opts=OUT[node].filter(k=>(k>>1)!==(c.k>>1)&&NW.roads[E[k>>1].ri].c<=8&&!NW.roads[E[k>>1].ri].priv);if(!opts.length)return c.k^1;
       // si preferisce restare su strade dello stesso tipo
       const R0=NW.roads[e.ri],w=opts.map(k=>{const R=NW.roads[E[k>>1].ri];return (R.c===R0.c?3:1)*(R.c===0&&R0.c!==0&&R0.c!==1?0.2:1)*(R.c===1&&R0.c===0?0.25:1);});let t=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<opts.length;i++){t-=w[i];if(t<=0)return opts[i];}return opts[0];}
-    function laneOff(R,c){if(c.em&&c.emPass)return R.o?(R.w>=9?-1.75:-0.6):-0.2;const b=R.o?(R.w>=9?(c.lane?1.75:-1.75):0):Math.min(R.w/4,2.1);return c.yld>simT?Math.min(b+1.1,R.w/2-1.0):b;}
+    function laneOff(R,c){if(c.em&&c.emPass)return R.o?(R.w>=9?-1.75:-0.6):-0.2;const b=R.o?(R.w>=9?(c.lane?1.75:-1.75):0):Math.min(R.w*0.21,2.1);return c.yld>simT?Math.min(b+1.1,R.w/2-1.0):b;}
     function spawnNear(fill,force,dmin,dmax){const cx=pl.x,cz=pl.z,ci=Math.floor(cx/ECELL),cj=Math.floor(cz/ECELL),cand=[];
       for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){if(Math.abs(a)+Math.abs(b)<1)continue;const l=eh.get(tk(ci+a,cj+b));if(l)for(const k of l)cand.push(k);}
       if(!cand.length)return;for(let tries=0;tries<6;tries++){const ek=cand[(Math.random()*cand.length)|0],e=E[ek],R=NW.roads[e.ri],dir=R.o?0:(Math.random()<0.5?0:1),k=ek*2+dir,s=Math.random()*e.len;if(R.priv)continue;
