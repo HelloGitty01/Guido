@@ -213,39 +213,61 @@ const CKINTRO=(()=>{let root=null,iv=null;
   function dip(){if(!root||!root.__shade)return;const sh=root.__shade;sh.style.transition='opacity .45s ease';sh.style.opacity='1';setTimeout(()=>{if(root){sh.style.transition='opacity .9s ease';sh.style.opacity='0';}},700);}
   function stop(){if(iv)clearInterval(iv);iv=null;if(root)root.remove();root=null;const cv=renderer.domElement;cv.style.filter='';cv.style.transition='';}
   return{start,stop,dip,get on(){return !!root;}};})();
-// ================= INTRO: orbite lente del drone =================
-// Il drone gira piano attorno a una piazza, a un paese di montagna, al porto o al lago. Girando attorno a un punto fisso la zona da disegnare
-// è sempre la stessa: si costruisce tutta a schermo nero prima della ripresa, poi durante il volo non si carica niente.
-// Ogni ripresa ha un'ora e una stagione diverse.
-const DRONE=(()=>{let on=false,root=null,shade=null,shots=[],k=-1,t=0,st='load',wait=0,sea0=null;
-  const LOOK=[{clk:10.5,sea:'estate'},{clk:18.6,sea:'autunno'},{clk:21.8,sea:'inverno'},{clk:8.2,sea:'primavera'},{clk:19.6,sea:'estate'},{clk:13,sea:'inverno'}];
-  function pick(){const P=(window.__PIAZ||[]).slice();if(!P.length)return[];const pri=['Valdorna','Pradalto','Lido Serena','Ravenzo','Porto Calvino','Collebruna','Vallombra','Castellago'];
-    // niente posti con cavalcavia nell'inquadratura (da certe angolazioni sembrano monchi)
-    const brg=q=>NW.roads.some(R=>R.b&&R.N>1&&Math.hypot(R.X[R.N>>1]-q.x,R.Z[R.N>>1]-q.z)<420);
-    const out=[];for(const n of pri){const q=P.find(p=>p.n===n);if(q&&!brg(q))out.push(q);}for(const q of P)if(!out.includes(q)&&!brg(q))out.push(q);
-    const sel=out.slice(0,3).concat(out.slice(3).sort(()=>Math.random()-0.5).slice(0,3)).sort(()=>Math.random()-0.5);
-    // per ogni posto tre tagli rapidi (orbita larga, passaggio radente, salita), come nel filmato di prima: 3 secondi l'uno, stacco netto fra l'uno e l'altro
-    return sel.map((q,i)=>{const big=q.S>=40,alp=q.st==='alp',R0=alp?150:big?240:170;return{x:q.x,z:q.z,g:NW.H(q.x,q.z),r:R0,h:alp?70:big?95:65,a0:Math.random()*6.283,dir:Math.random()<0.5?1:-1,dur:9.3,
-      cuts:[{d:3.1,ty:'orbit'},{d:3.1,ty:'low'},{d:3.1,ty:'rise'}].sort(()=>Math.random()-0.5),look:LOOK[i%LOOK.length]};});}
-  function prepare(){const S=shots[k];camera.position.set(S.x,S.g+30,S.z);if(window.__setSeason)__setSeason(S.look.sea);if(CINE.film){CINE.film.clk=S.look.clk;CINE.film.envT=0;}
-    window.__tileFreeze=false;try{NWT.update(0,true);NWT.update(0,true);}catch(e){}window.__tileFreeze=true;}
-  function start(sp){try{if(on||!NW||!NWT)return;shots=pick();if(!shots.length)return;sea0=window.__SEASON;on=true;k=0;t=0;st='load';wait=2;
+// ================= INTRO: Valdorna, un giorno nella capitale =================
+// Otto momenti della giornata (alba nella nebbia, mattina, mezzogiorno, pioggia, tramonto, crepuscolo, notte, notte di pioggia)
+// e cinque tipi di ripresa: drone attorno alla piazza, sorvolo dei viali sopra il traffico, ad altezza d'auto lungo la strada,
+// dal marciapiede tra i pedoni, salita verticale fino ai tetti. Prima di ogni ripresa, a schermo nero, si costruisce la zona,
+// si porta lì il traffico e si fanno uscire i pedoni; durante la ripresa non si carica niente.
+const DRONE=(()=>{let on=false,root=null,shade=null,shots=[],k=-1,t=0,st='load',wait=0,sea0=null,wx0=null,pl0=null,P=null,ROADS=null,loop=0;
+  const LOOK=[{clk:6.05,wx:'fog',sea:'autunno',ty:'walk'},{clk:8.8,wx:'clear',sea:'primavera',ty:'orbit'},{clk:12.6,wx:'clear',sea:'estate',ty:'avenue'},{clk:15.2,wx:'rain',sea:'autunno',ty:'car'},
+    {clk:19.1,wx:'clear',sea:'estate',ty:'rise'},{clk:20.15,wx:'clear',sea:'estate',ty:'orbit'},{clk:22.6,wx:'clear',sea:'estate',ty:'car'},{clk:23.4,wx:'rain',sea:'autunno',ty:'walk'}];
+  const ALT={orbit:'avenue',avenue:'rise',car:'walk',walk:'car',rise:'orbit'};   // al secondo giro le riprese cambiano (la nebbia resta a livello strada)
+  // tratti di strada di città attorno alla piazza: abbastanza lunghi, lontani dagli incroci all'inizio
+  function roads(){if(ROADS)return ROADS;const out=[];for(const R of NW.roads){if(R.t||R.b||R.priv||R.c<4||R.c>7||!R.cum)continue;const Ltot=R.cum[R.N-1];if(Ltot<60)continue;
+      for(let i=1;i<R.N-2;i+=4){const x=R.X[i],z=R.Z[i],d=Math.hypot(x-P.x,z-P.z);if(d>520||d<30)continue;if(NW.nearJ(x,z,18))continue;const left=Ltot-R.cum[i];if(left<60)continue;out.push({R,i,d,left,w:R.w||7});}}
+    return ROADS=out;}
+  function path(c,need){const R=c.R,X=[],Z=[],Y=[],S=[];let s=0;for(let i=c.i;i<R.N;i++){if(i>c.i)s+=Math.hypot(R.X[i]-R.X[i-1],R.Z[i]-R.Z[i-1]);X.push(R.X[i]);Z.push(R.Z[i]);Y.push(R.Hh?R.Hh[i]:NW.H(R.X[i],R.Z[i]));S.push(s);if(s>need)break;}
+    const at=q=>{q=Math.max(0,Math.min(S[S.length-1],q));let j=0;while(j<S.length-2&&S[j+1]<q)j++;const f=(q-S[j])/((S[j+1]-S[j])||1);return{x:X[j]+(X[j+1]-X[j])*f,z:Z[j]+(Z[j+1]-Z[j])*f,h:Y[j]+(Y[j+1]-Y[j])*f};};
+    const dir=q=>{const a=at(q-2),b=at(q+2),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;return{dx:dx/l,dz:dz/l};};return{at,dir,len:S[S.length-1],w:c.w};}
+  function pickRoad(need,wide){const L=roads().filter(c=>c.left>need+10&&(!wide||c.w>=10));const A=L.length?L:roads().filter(c=>c.left>need*0.6);if(!A.length)return null;
+    // preferisce i tratti vicini alla piazza, ma non sempre lo stesso
+    A.sort((a,b)=>a.d-b.d);const c=A[Math.floor(Math.pow(Math.random(),1.6)*Math.min(A.length,60))];return path(c,need+60);}
+  function mkShot(i){const L=LOOK[i%LOOK.length];let ty=L.ty;if(loop%2===1&&L.wx!=='fog')ty=ALT[ty]||ty;
+    const S={ty,look:L,dur:ty==='rise'?9:8,a0:Math.random()*6.283,dir:Math.random()<0.5?1:-1,x:P.x,z:P.z,g:NW.H(P.x,P.z)};
+    if(ty==='avenue')S.p=pickRoad(170,true);else if(ty==='car')S.p=pickRoad(120);else if(ty==='walk')S.p=pickRoad(30);
+    if((ty==='avenue'||ty==='car'||ty==='walk')&&!S.p)S.ty='orbit';
+    if(S.p){S.side=Math.random()<0.5?1:-1;const m=S.p.at(S.p.len*0.3);S.cx=m.x;S.cz=m.z;}else{S.cx=P.x;S.cz=P.z;}return S;}
+  // il "giocatore" fa da centro per traffico e pedoni: lo si sposta un po' di lato rispetto alla ripresa (pedoni e auto nascono ad almeno 60 m da lui)
+  function crowd(S){const T=NWT&&NWT.TRF;if(!T)return;const a=Math.random()*6.283;pl.x=S.cx+Math.cos(a)*90;pl.z=S.cz+Math.sin(a)*90;pl.h=0;
+    try{for(const c of T.list.slice())c.mesh.visible=true;for(let n=0;n<40;n++)T.spawnNear(true,false,15,320);for(let n=0;n<45;n++)T.step(0.1);}catch(e){console.warn('intro traffico',e);}}
+  function prepare(){const S=shots[k]=mkShot(k),L=S.look;
+    if(window.__setSeason)__setSeason(L.sea);WX=L.wx;if(CINE.film){CINE.film.clk=L.clk;CINE.film.envT=0;}CLOCK=L.clk;TIME='cycle';applyEnv();
+    camera.position.set(S.cx,NW.H(S.cx,S.cz)+30,S.cz);window.__tileFreeze=false;try{NWT.update(0,true);NWT.update(0,true);}catch(e){}window.__tileFreeze=true;
+    crowd(S);}
+  function start(sp){try{if(on||!NW||!NWT)return;P=(window.__PIAZ||[]).find(q=>q.n==='Valdorna');if(!P){const C=NW.cities&&NW.cities.find(c=>c.n==='Valdorna');if(C)P={x:C.wx,z:C.wz,n:'Valdorna'};}if(!P)return;
+    sea0=window.__SEASON;wx0=WX;pl0={x:pl.x,z:pl.z,h:pl.h};on=true;k=0;loop=0;t=0;st='load';wait=2;shots=[];
     root=document.createElement('div');root.style.cssText='position:absolute;inset:0;z-index:0;pointer-events:none';sp.insertBefore(root,sp.firstChild);
-    shade=document.createElement('div');shade.style.cssText='position:absolute;inset:0;background:#000;opacity:1;transition:opacity 1s ease';root.appendChild(shade);}catch(e){console.warn('intro drone',e);on=false;}}
+    shade=document.createElement('div');shade.style.cssText='position:absolute;inset:0;background:#000;opacity:1;transition:opacity 1s ease';root.appendChild(shade);}catch(e){console.warn('intro Valdorna',e);on=false;}}
   function frame(dt){if(!on)return false;dt=Math.min(dt,0.05);
-    if(st==='load'){if(wait-->0)return true;prepare();st='play';t=0;requestAnimationFrame(()=>{if(shade){shade.style.transition='opacity .4s ease';shade.style.opacity='0';}});}
+    if(st==='load'){if(wait-->0)return true;try{prepare();}catch(e){console.warn('intro Valdorna',e);}st='play';t=0;requestAnimationFrame(()=>{if(shade){shade.style.transition='opacity .6s ease';shade.style.opacity='0';}});}
     const S=shots[k];t+=dt;
-    if(t>S.dur-0.35&&st==='play'){st='out';if(shade){shade.style.transition='opacity .3s ease';shade.style.opacity='1';}}
-    if(t>S.dur&&st==='out'){k=(k+1)%shots.length;st='load';wait=1;return true;}
-    let ci=0,t0=0;while(ci<S.cuts.length-1&&t>t0+S.cuts[ci].d){t0+=S.cuts[ci].d;ci++;}const C=S.cuts[ci],u=Math.min(1,(t-t0)/C.d),e=u*u*(3-2*u),a0=S.a0+ci*2.1;
-    let px,py,pz,ly=S.g+8,fov=50;
-    if(C.ty==='orbit'){const a=a0+S.dir*e*1.15,r=S.r*(1.05-0.2*e);px=S.x+Math.cos(a)*r;pz=S.z+Math.sin(a)*r;py=S.g+S.h+10-e*20;}
-    else if(C.ty==='low'){const a=a0-S.dir*e*0.9,r=S.r*0.62;px=S.x+Math.cos(a)*r;pz=S.z+Math.sin(a)*r;py=S.g+16+4*e;ly=S.g+10;fov=56;}
-    else{const a=a0+S.dir*e*0.5,r=S.r*(0.55+0.35*e);px=S.x+Math.cos(a)*r;pz=S.z+Math.sin(a)*r;py=S.g+18+e*S.h*1.3;ly=S.g+4;}
-    py=Math.max(py,NW.H(px,pz)+10);camera.position.set(px,py,pz);camera.lookAt(S.x,ly,S.z);if(Math.abs(camera.fov-fov)>0.1){camera.fov=fov;camera.updateProjectionMatrix();}
-    sun.position.set(S.x+SUNOFF.x,S.g+SUNOFF.y,S.z+SUNOFF.z);sun.target.position.set(S.x,S.g,S.z);return true;}
-  function stop(){on=false;window.__tileFreeze=false;if(root)root.remove();root=shade=null;if(sea0&&window.__setSeason){const ss=document.getElementById('selSea');__setSeason(ss?ss.value:sea0);}}
-  return{start,stop,frame,get on(){return on;}};})();
+    if(t>S.dur-0.45&&st==='play'){st='out';if(shade){shade.style.transition='opacity .4s ease';shade.style.opacity='1';}}
+    if(t>S.dur&&st==='out'){k++;if(k%LOOK.length===0)loop++;st='load';wait=1;return true;}
+    try{if(NWT&&NWT.TRF)NWT.TRF.step(dt);}catch(e){}if(typeof updateRain==='function')updateRain(dt);
+    const u=Math.min(1,t/S.dur),e=u*u*(3-2*u),H=(x,z)=>NW.H(x,z);let px,py,pz,lx,ly,lz,fov=50;
+    if(S.ty==='orbit'){const R0=340,a=S.a0+S.dir*e*0.8,r=R0*(1.05-0.15*e);px=S.x+Math.cos(a)*r;pz=S.z+Math.sin(a)*r;py=S.g+200-e*25;lx=S.x;lz=S.z;ly=S.g;fov=52;}   // sopra i grattacieli del centro
+    else if(S.ty==='avenue'){const p=S.p,s=u*160,q=p.at(s),q2=p.at(s+75);px=q.x;pz=q.z;py=q.h+30-6*e;lx=q2.x;lz=q2.z;ly=q2.h+1;fov=56;}
+    else if(S.ty==='car'){const p=S.p,s=u*118,q=p.at(s),d=p.dir(s),o=Math.min(p.w/4,2.2)*S.side,q2=p.at(s+40),d2=p.dir(s+40);px=q.x-d.dz*o;pz=q.z+d.dx*o;py=q.h+1.25;lx=q2.x-d2.dz*o;lz=q2.z+d2.dx*o;ly=q2.h+1.05;fov=62;}
+    else if(S.ty==='walk'){const p=S.p,s=u*12,q=p.at(s),d=p.dir(s),o=(p.w/2+1.7)*S.side,b=Math.sin(t*5.6)*0.035;px=q.x-d.dz*o;pz=q.z+d.dx*o;py=q.h+1.7+b;
+      const q2=p.at(s+30),ox=o*0.45;lx=q2.x-d.dz*ox;lz=q2.z+d.dx*ox;ly=q2.h+1.5;fov=60;}
+    else{const a=S.a0+S.dir*e*0.7,y=S.g+3+e*250,cx=S.x-Math.cos(a)*22,cz=S.z-Math.sin(a)*22;px=cx;pz=cz;py=y;const fwd=90*(1-e*0.88);lx=S.x+Math.cos(a)*fwd;lz=S.z+Math.sin(a)*fwd;ly=S.g+2+(y-S.g)*(1-e)*0.96;fov=54;}
+    py=Math.max(py,H(px,pz)+(S.ty==='walk'||S.ty==='car'?1.1:3));camera.position.set(px,py,pz);camera.lookAt(lx,ly,lz);if(Math.abs(camera.fov-fov)>0.1){camera.fov=fov;camera.updateProjectionMatrix();}
+    sun.position.set(px+SUNOFF.x,py+SUNOFF.y,pz+SUNOFF.z);sun.target.position.set(px,py,pz);return true;}
+  function stop(){if(!on)return;on=false;window.__tileFreeze=false;if(root)root.remove();root=shade=null;
+    if(pl0){pl.x=pl0.x;pl.z=pl0.z;pl.h=pl0.h;pl0=null;}
+    {const sw=document.getElementById('selWx');WX=sw?sw.value:(wx0||'clear');}applyEnv();
+    if(sea0&&window.__setSeason){const ss=document.getElementById('selSea');__setSeason(ss?ss.value:sea0);}}
+  return{start,stop,frame,get on(){return on;},get shot(){return shots[k];},go(i){if(on){k=i;loop=Math.floor(i/LOOK.length);st='load';wait=0;}}};})();   // go: salta a una ripresa (per le prove)
 window.__ckIntro=DRONE;
 
 function ckNeedles(){const C=CKO.cfg,kmh=Math.abs(pl.vx)*3.6,rpm=pl.rpm||0,dk=CKO.dark||0,key=Math.round(kmh)+'|'+Math.round(rpm/50)+'|'+Math.round(dk*20);if(key===CKO.nv)return;CKO.nv=key;
