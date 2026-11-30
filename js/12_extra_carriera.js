@@ -89,6 +89,10 @@ function mapBase(){if(MAP.base||!NW)return MAP.base;const S=MAP.S,c=document.cre
   [8,7,6,5,4,3,2,1,0].forEach(cl=>{NW.roads.forEach(R=>{if(R.c!==cl&&!(cl===8&&R.c>8))return;g.strokeStyle=R.c===0?'#9c6c10':'rgba(60,60,60,.55)';g.lineWidth=wid(R.c)+1.6;g.beginPath();for(let i=0;i<R.N;i++){const x=(R.X[i]-W0)*k,z=(R.Z[i]-W0)*k;i?g.lineTo(x,z):g.moveTo(x,z);}g.stroke();
     g.strokeStyle=col(R.c);g.lineWidth=wid(R.c);g.stroke();});});}
   MAP.base=c;return c;}
+function mapDest(x,z){if(!NWT||!NWT.buildRoute)return;const r=NWT.buildRoute('pt_'+x.toFixed(1)+'_'+z.toFixed(1));if(!r){pl.navMsg='Nessuna strada per arrivare lì';pl.navMsgT=3;return;}
+  r.started=true;r.free=MODE!=='nav'&&MODE!=='race';route=r;MAP.dest={x,z};destMark.position.set(r.dest.x,TH(r.dest.x,r.dest.z)+30,r.dest.z);destMark.visible=true;
+  const c=NW.cityAt(r.dest.x,r.dest.z);let nm=c?c.n:null;if(!nm){let b=null,bd=1e18;for(const p of NW.places||[]){const d=(p.x-r.dest.x)**2+(p.z-r.dest.z)**2;if(d<bd){bd=d;b=p;}}nm=b&&bd<9e6?'vicino a '+b.n:'punto sulla mappa';}
+  const km=(r.P.cum[r.P.cum.length-1]/1000);say('Percorso calcolato: '+nm+', '+(km<1?Math.round(km*1000)+' metri':km.toFixed(1).replace('.',',')+' chilometri'));mapDraw();}
 function mapToggle(){const ov=document.getElementById('mapOv');if(!MAP.on){if(!started||!NW)return;MAP.on=true;MAP.wasPaused=paused;paused=true;if(AC)AC.suspend();setHorn(false);mapBase();MAP.cx=pl.x;MAP.cz=pl.z;MAP.sc=Math.min(innerWidth,innerHeight)/6000;ov.style.display='block';mapDraw();}
   else{MAP.on=false;ov.style.display='none';if(!MAP.wasPaused){paused=false;if(AC)AC.resume();}}}
 function mapDraw(){if(!MAP.on)return;const cv=document.getElementById('mapCv'),W=cv.width=innerWidth*devicePixelRatio,H=cv.height=innerHeight*devicePixelRatio,g=cv.getContext('2d'),dp=devicePixelRatio,sc=MAP.sc*dp,k=MAP.S/MAP.sz;
@@ -108,7 +112,11 @@ function mapDraw(){if(!MAP.on)return;const cv=document.getElementById('mapCv'),W
   g.fillStyle='rgba(0,0,0,.55)';g.fillRect(12*dp,H-44*dp,250*dp,32*dp);g.fillStyle='#fff';g.font=(13*dp)+'px sans-serif';g.textAlign='left';const km=Math.max(0.5,Math.round(160/MAP.sc/1000*2)/2);
   g.fillRect(22*dp,H-24*dp,km*1000*sc,3*dp);g.fillText(km+' km  ·  trascina per spostare, rotella o pizzico per lo zoom',22*dp,H-34*dp);}
 {const cv=()=>document.getElementById('mapCv');setTimeout(()=>{const c=cv();if(!c)return;
-  c.addEventListener('mousedown',e=>{MAP.drag={x:e.clientX,y:e.clientY};});addEventListener('mousemove',e=>{if(!MAP.drag)return;MAP.cx-=(e.clientX-MAP.drag.x)/MAP.sc;MAP.cz-=(e.clientY-MAP.drag.y)/MAP.sc;MAP.drag={x:e.clientX,y:e.clientY};mapDraw();});addEventListener('mouseup',()=>MAP.drag=null);
+  // tocco/clic senza trascinare = destinazione in quel punto (anche in gioco libero, anche lontano dai paesi)
+  const tapAt=(sx,sy)=>{const x=(sx-innerWidth/2)/MAP.sc+MAP.cx,z=(sy-innerHeight/2)/MAP.sc+MAP.cz;mapDest(x,z);};
+  c.addEventListener('mousedown',e=>{MAP.drag={x:e.clientX,y:e.clientY};MAP.down={x:e.clientX,y:e.clientY};});c.addEventListener('mouseup',e=>{const d=MAP.down;MAP.down=null;if(d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)tapAt(e.clientX,e.clientY);});
+  c.addEventListener('touchstart',e=>{const t=e.touches[0];MAP.tdown=e.touches.length===1?{x:t.clientX,y:t.clientY,mv:0}:null;},{passive:true});c.addEventListener('touchmove',e=>{const t=e.touches[0];if(MAP.tdown)MAP.tdown.mv=Math.max(MAP.tdown.mv,Math.hypot(t.clientX-MAP.tdown.x,t.clientY-MAP.tdown.y));},{passive:true});
+  c.addEventListener('touchend',e=>{const d=MAP.tdown;MAP.tdown=null;if(d&&d.mv<8&&!e.touches.length)tapAt(d.x,d.y);});addEventListener('mousemove',e=>{if(!MAP.drag)return;MAP.cx-=(e.clientX-MAP.drag.x)/MAP.sc;MAP.cz-=(e.clientY-MAP.drag.y)/MAP.sc;MAP.drag={x:e.clientX,y:e.clientY};mapDraw();});addEventListener('mouseup',()=>MAP.drag=null);
   c.addEventListener('wheel',e=>{e.preventDefault();const f=Math.exp(-e.deltaY*0.0015),mx=(e.clientX-innerWidth/2)/MAP.sc+MAP.cx,mz=(e.clientY-innerHeight/2)/MAP.sc+MAP.cz;MAP.sc=Math.max(0.03,Math.min(2.5,MAP.sc*f));MAP.cx=mx-(e.clientX-innerWidth/2)/MAP.sc;MAP.cz=mz-(e.clientY-innerHeight/2)/MAP.sc;mapDraw();},{passive:false});
   c.addEventListener('touchstart',e=>{const t=e.touches[0];MAP.drag={x:t.clientX,y:t.clientY};if(e.touches.length===2)MAP.pinch=t2(e).d;e.preventDefault();},{passive:false});
   c.addEventListener('touchmove',e=>{if(e.touches.length===2&&MAP.pinch){const d=t2(e).d;MAP.sc=Math.max(0.03,Math.min(2.5,MAP.sc*d/MAP.pinch));MAP.pinch=d;}else if(MAP.drag){const t=e.touches[0];MAP.cx-=(t.clientX-MAP.drag.x)/MAP.sc;MAP.cz-=(t.clientY-MAP.drag.y)/MAP.sc;MAP.drag={x:t.clientX,y:t.clientY};}mapDraw();e.preventDefault();},{passive:false});

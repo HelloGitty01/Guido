@@ -285,6 +285,20 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
   const stoneTex=canvasTex(128,(g,n)=>{g.fillStyle='#fff';g.fillRect(0,0,n,n);for(let x=0;x<n;x+=16){g.fillStyle='rgba(90,80,70,.25)';g.fillRect(x,0,3,n);g.fillStyle='rgba(255,255,255,.5)';g.fillRect(x+3,0,2,n);}
     g.fillStyle='rgba(60,60,70,.35)';for(let x=6;x<n;x+=32){g.beginPath();g.moveTo(x,n*0.95);g.lineTo(x,n*0.35);g.quadraticCurveTo(x+6,n*0.15,x+12,n*0.35);g.lineTo(x+12,n*0.95);g.fill();}});
   stoneTex.wrapS=stoneTex.wrapT=THREE.RepeatWrapping;const stoneM=addRelief(new THREE.MeshStandardMaterial({map:stoneTex,vertexColors:true,roughness:0.8,side:THREE.DoubleSide}),5,0.9);
+  // piano terra dei palazzi: zoccolo con bugnato, portoni e finestrelle alte con inferriata (le finestre "vere" partono dal primo piano). Una tessera = 8 m × 3.6 m
+  const baseFloorM=(()=>{const t=canvasTex(512,(g,n)=>{const W=n,H=n/2;g.clearRect(0,0,n,n);g.fillStyle='#efebe4';g.fillRect(0,0,W,n);
+      for(let y=0;y<n;y+=n/9){g.fillStyle='rgba(70,60,50,.18)';g.fillRect(0,y,W,3);}                       // bugnato orizzontale
+      g.fillStyle='#b9b2a7';g.fillRect(0,n*0.86,W,n*0.14);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(0,n*0.86,W,4);   // zoccolo in pietra
+      g.fillStyle='#d9d3c9';g.fillRect(0,0,W,n*0.05);                                                        // cornice marcapiano
+      // portone ad arco al centro
+      const dx=W*0.41,dw=W*0.18,dy=n*0.24,dh=n*0.62;g.fillStyle='#cfc8bc';g.fillRect(dx-10,dy-6,dw+20,dh+6);
+      g.fillStyle='#4a2e1c';g.beginPath();g.moveTo(dx,dy+dh);g.lineTo(dx,dy+dw/2);g.arc(dx+dw/2,dy+dw/2,dw/2,Math.PI,0);g.lineTo(dx+dw,dy+dh);g.closePath();g.fill();
+      g.fillStyle='rgba(0,0,0,.25)';g.fillRect(dx+dw/2-1.5,dy+dw/2,3,dh-dw/2);for(let k=1;k<5;k++)g.fillRect(dx+4,dy+dw/2+k*(dh-dw/2)/5,dw-8,2);
+      g.fillStyle='#c8a44a';g.fillRect(dx+dw/2+6,dy+dh*0.6,5,10);
+      // finestrelle alte con inferriata ai lati
+      for(const fx of [W*0.1,W*0.74]){const fw=W*0.16,fy=n*0.2,fh=n*0.36;g.fillStyle='#cfc8bc';g.fillRect(fx-8,fy-8,fw+16,fh+16);g.fillStyle='#1e2226';g.fillRect(fx,fy,fw,fh);
+        g.fillStyle='rgba(150,170,185,.35)';g.fillRect(fx+4,fy+4,fw*0.4,fh*0.5);g.fillStyle='#2b2b2b';for(let k=1;k<5;k++)g.fillRect(fx+k*fw/5-2,fy,4,fh);g.fillRect(fx,fy+fh*0.5-2,fw,4);}});
+    t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;return addRelief(new THREE.MeshStandardMaterial({map:t,vertexColors:true,roughness:0.88}),4,0.6);})();
   const parkM=new THREE.MeshStandardMaterial({map:grassTex,color:0x8fb36b,roughness:1,polygonOffset:true,polygonOffsetFactor:-0.6,polygonOffsetUnits:-1.5});parkM.onBeforeCompile=sh=>grassFrag(sh);parkM.customProgramCacheKey=()=>'park2';
   const houseG=new THREE.BoxGeometry(1,1,1).translate(0,0.5,0);
   const roofG=(()=>{const g=new THREE.BufferGeometry();const p=[-.5,0,-.5,.5,0,-.5,0,1,-.5, -.5,0,.5,0,1,.5,.5,0,.5, -.5,0,-.5,0,1,-.5,0,1,.5, -.5,0,-.5,0,1,.5,-.5,0,.5, .5,0,-.5,.5,0,.5,0,1,.5, .5,0,-.5,0,1,.5,0,1,-.5];
@@ -1586,7 +1600,7 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
   function detail(T){if(T.det)return;T.det=true;T.dobj=[];T.segs=[];furniture(T);VX.tile(T);const x0=T.i*TS,z0=T.j*TS,rnd=a=>hsh(T.i*131+a,T.j*977+a*7);
     if(HIDE){(bldT.get(T.key)||[]).forEach(bi=>{const b=NW.J.blds[bi],rg=b[3],n=rg.length/2;if(b[6]>2)return;for(let q=0;q<n;q++)addSeg(T,rg[q*2],rg[q*2+1],rg[(q+1)%n*2],rg[(q+1)%n*2+1]);});return;}
     // edifici: facciate per tipo, negozi al piano terra sul lato della strada, tetti a falde o piani
-    const bl=bldT.get(T.key);if(bl){const GG=FAC.map(()=>({P:[],C:[],U:[],I:[]})),G1={P:[],C:[],U:[],I:[]},RP=[],RC=[],RI=[],TP=[],TU=[],TI=[],TC=[],DP=[],DU=[],DI=[],XP=[],XU=[],XI=[],SP=[],SU=[],SI=[],AP=[],AC=[],AI=[],NP=[],NU=[],NI=[],DH=[],ENT=[],LGP=[],LGU=[],LGI=[],CRP=[],SPI=[],PSP=[],PSU=[],PSI=[],col=new THREE.Color();
+    const bl=bldT.get(T.key);if(bl){const GG=FAC.map(()=>({P:[],C:[],U:[],I:[]})),G1={P:[],C:[],U:[],I:[]},GB={P:[],C:[],U:[],I:[]},RP=[],RC=[],RI=[],TP=[],TU=[],TI=[],TC=[],DP=[],DU=[],DI=[],XP=[],XU=[],XI=[],SP=[],SU=[],SI=[],AP=[],AC=[],AI=[],NP=[],NU=[],NI=[],DH=[],ENT=[],LGP=[],LGU=[],LGI=[],CRP=[],SPI=[],PSP=[],PSU=[],PSI=[],col=new THREE.Color();
       const quad=(G,ax,az,bx,bz,ya,yb,u0,u1,va,vb)=>{const s=G.P.length/3;G.P.push(ax-x0,ya,az-z0,bx-x0,ya,bz-z0,ax-x0,yb,az-z0,bx-x0,yb,bz-z0);G.U.push(u0,va,u1,va,u0,vb,u1,vb);for(let t=0;t<4;t++)G.C.push(col.r,col.g,col.b);G.I.push(s,s+1,s+2,s+1,s+3,s+2);};
       const tri=(A,Uv,I,pts,uvs)=>{const s=A.length/3;pts.forEach(p=>A.push(p[0]-x0,p[1],p[2]-z0));uvs.forEach(u=>Uv.push(u[0],u[1]));I.push(s,s+1,s+2);};
       bl.forEach(bi=>{const b=NW.J.blds[bi],h=b[0],cc=b[1],gnd=b[2],ring=b[3],church=b[4],holes=b[5],mh=b[6]||0,kd=b[7]==null?0:b[7],roof=b[8]||0;const n=ring.length/2;if(n<3)return;
@@ -1594,16 +1608,18 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
         const k00=(kd&15)%FAC_N,k0=!FAC_HD&&[0,1,4,8,9].includes(k00)&&hsh(bi,77)<0.75?[8,9,0,1,4][(blk*5)|0]:k00,kind=church!==1&&h<40&&hsh(bi,313)<0.25&&inRough(ring[0],ring[1])?FAC_DER:FAC_HD?hdKind(k0,(NW.cityAt(ring[0],ring[1])||{}).st,h,bseed):k0,shopF=kind!==FAC_DER&&(kd&16)&&mh<0.5&&h>6,[FM,su,sv]=FAC[kind],G=GG[kind];
         col.setHex(church===1?0xe4ddd0:cc).convertSRGBToLinear();if(kind===11||kind===12||kind===13||kind===17||kind===18||kind===14||kind===19||kind===16||kind===20||kind===15||kind===21||kind===22||(!FAC_HD&&[0,1,4,8,9,6].includes(kind))){
           // tinte realistiche (ocra, terracotta, salmone, crema, giallino, verde salvia, grigi, azzurrino), simili nello stesso isolato
-          const PAL=[0xe3c590,0xd59a78,0xe8b49a,0xefe3c8,0xf0dc9c,0xc9d3b0,0xcfcac2,0xbfcad0,0xc98a6a,0xf2efe8,0xdcc8a8,0xb9a48a],pi=hsh(bi,3)<0.6?((blk*PAL.length)|0):((hsh(bi,5)*PAL.length)|0);
-          col.setHex(PAL[pi%PAL.length]).convertSRGBToLinear();const w=kind===13||kind===16||kind===20||kind===14||kind===19?0.35:0.75;col.setRGB(1-w+w*col.r*(0.94+0.12*hsh(bi,4)),1-w+w*col.g*(0.94+0.12*hsh(bi,4)),1-w+w*col.b*(0.94+0.12*hsh(bi,4)));}if((k00===3||k00===5)&&kind!==FAC_DER){const IP=[0xb8b2a6,0x9aa5ad,0x8f9a8a,0xa86a50,0x7d8a96,0xc9c2b0,0x6f7b72,0xd8d2c2,0x8a7a66],iv=hsh(bi,91);col.setHex(IP[(iv*IP.length)|0]).convertSRGBToLinear().multiplyScalar(0.8+0.25*hsh(bi,92));}const y0=mh>0.5?gnd:gnd-1.5,y1=gnd+h;
+          const PAL=[0xe3c590,0xd59a78,0xe8b49a,0xefe3c8,0xf0dc9c,0xc9d3b0,0xcfcac2,0xbfcad0,0xc98a6a,0xf2efe8,0xdcc8a8,0xb9a48a,0xb8543c,0xd49a3e,0xdcb44c,0xc46a40,0xa85c38,0xe4a8a0,0xeeb27e,0xa9ba8e,0xf2e08c,0x9c4c34,0xe9c9a4,0xc7b07a,0xd8826a,0xb6c3c8],pi=hsh(bi,3)<0.3?((blk*PAL.length)|0):((hsh(bi,5)*PAL.length)|0);   // intonaci italiani: ocre, rosso pompeiano, senape, terracotta, rosa, albicocca, salvia, giallo, mattone
+          col.setHex(PAL[pi%PAL.length]).convertSRGBToLinear();const w=kind===13||kind===16||kind===20||kind===14||kind===19?0.35:0.92;col.setRGB(1-w+w*col.r*(0.94+0.12*hsh(bi,4)),1-w+w*col.g*(0.94+0.12*hsh(bi,4)),1-w+w*col.b*(0.94+0.12*hsh(bi,4)));}if((k00===3||k00===5)&&kind!==FAC_DER){const IP=[0xb8b2a6,0x9aa5ad,0x8f9a8a,0xa86a50,0x7d8a96,0xc9c2b0,0x6f7b72,0xd8d2c2,0x8a7a66],iv=hsh(bi,91);col.setHex(IP[(iv*IP.length)|0]).convertSRGBToLinear().multiplyScalar(0.8+0.25*hsh(bi,92));}const y0=mh>0.5?gnd:gnd-1.5,y1=gnd+h;
         let cx=0,cz=0;for(let q=0;q<n;q++){cx+=ring[q*2];cz+=ring[q*2+1];}cx/=n;cz/=n;
         // grattacieli tutti diversi: vetri colorati, gradoni, guglie e corone
         const tower=kind===2&&n===4&&h>45&&!church,tv=hsh(bi,61);let yTop=y1;
         if(tower){col.setHex([0x9fc3e8,0xa8d8c8,0xd8b890,0xe8e8ec,0x7a8494,0x8fd0d8,0xc8a0a8][(hsh(bi,63)*7)|0]).convertSRGBToLinear();if(tv<0.5&&h>70)yTop=gnd+h*(0.55+0.15*hsh(bi,64));}
+        const GFok=!church&&!tower&&h>=6.5&&![2,5,7,20,FAC_DER].includes(kind)&&k00!==3&&k00!==5;   // piano terra con portoni: le file di finestre partono dal primo piano
         [ring].concat(holes||[]).forEach(rg=>{const n=rg.length/2;let per=0;for(let q=0;q<n;q++){const ax=rg[q*2],az=rg[q*2+1],bx=rg[(q+1)%n*2],bz=rg[(q+1)%n*2+1],L=Math.hypot(bx-ax,bz-az);
           const u0=per/su,u1=(per+L)/su;per+=L;
           if(church)quad(G1,ax,az,bx,bz,y0,y1,per/7-L/7,per/7,(y0-gnd)/6.4,h/6.4);
           else if(tower){const fu=[1,0.72,1.3,0.86,1.15][(hsh(bi,71)*5)|0],fv=[1,0.8,1.25,0.9][(hsh(bi,72)*4)|0];quad(G,ax,az,bx,bz,y0,yTop,u0*fu,u1*fu,sv?(y0-gnd)/sv*fv:0,sv?(yTop-gnd)/sv*fv:1);}
+          else if(GFok){const GF=3.6,ub=(per-L)/8,ue=per/8;quad(GB,ax,az,bx,bz,y0,gnd+GF,ub,ue,(y0-gnd)/GF,1);quad(G,ax,az,bx,bz,gnd+GF,yTop,u0,u1,0,sv?(yTop-gnd-GF)/sv:1);}
           else quad(G,ax,az,bx,bz,y0,yTop,u0,u1,sv?(y0-gnd)/sv:0,sv?(yTop-gnd)/sv:1);
           if(!(mh>2))addSeg(T,ax,az,bx,bz);}});
         if(tower){const sh=yTop<y1?0.62+0.12*hsh(bi,65):1,rr=[];for(let q=0;q<4;q++)rr.push([cx+(ring[q*2]-cx)*sh,cz+(ring[q*2+1]-cz)*sh]);
@@ -1665,7 +1681,7 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
             quad(G,ax+ox,az+oz,bx+ox,bz+oz,y1-0.5,y1+0.6,0.02,0.04,0.02,0.04);}}}});
       const put=(A,Uv,I,M,Cc)=>{if(!I.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(A,3));if(Uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(Uv,2));if(Cc)g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.setIndex(I);g.computeVertexNormals();
         const m=new THREE.Mesh(g,M);m.position.set(x0,0,z0);m.castShadow=true;m.receiveShadow=true;scene.add(m);T.dobj.push(m);};
-      GG.forEach((G,k)=>put(G.P,G.U,G.I,FAC[k][0],G.C));put(G1.P,G1.U,G1.I,stoneM,G1.C);put(RP,null,RI,roofM,RC);put(TP,TU,TI,tileRoofVM,TC);put(DP,DU,DI,darkRoofM);put(XP,XU,XI,snowRoofM);put(SP,SU,SI,shopM);put(AP,null,AI,awnM,AC);put(NP,NU,NI,NEON.m);put(LGP,LGU,LGI,LOGO);put(PSP,PSU,PSI,POSTER);T.deh=DH.length?DH:null;if(ENT.length){const by={};const G0=new THREE.BoxGeometry(1,1,1),mm=new THREE.Mesh(G0),M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),UPv=new THREE.Vector3(0,1,0);for(const[M,w,hh,d,x,y,z,ry]of ENT){M4.compose(new THREE.Vector3(x,y,z),Q.setFromAxisAngle(UPv,ry),new THREE.Vector3(w,hh,d));(by[M]||(by[M]=[])).push(gBake(mm,M4));}for(const k in by){const me=new THREE.Mesh(gMerge(by[k]),ENTM[k]);me.castShadow=true;me.receiveShadow=true;scene.add(me);T.objs.push(me);}}TOWERX(T,CRP,SPI,x0,z0);}
+      GG.forEach((G,k)=>put(G.P,G.U,G.I,FAC[k][0],G.C));put(G1.P,G1.U,G1.I,stoneM,G1.C);put(GB.P,GB.U,GB.I,baseFloorM,GB.C);put(RP,null,RI,roofM,RC);put(TP,TU,TI,tileRoofVM,TC);put(DP,DU,DI,darkRoofM);put(XP,XU,XI,snowRoofM);put(SP,SU,SI,shopM);put(AP,null,AI,awnM,AC);put(NP,NU,NI,NEON.m);put(LGP,LGU,LGI,LOGO);put(PSP,PSU,PSI,POSTER);T.deh=DH.length?DH:null;if(ENT.length){const by={};const G0=new THREE.BoxGeometry(1,1,1),mm=new THREE.Mesh(G0),M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),UPv=new THREE.Vector3(0,1,0);for(const[M,w,hh,d,x,y,z,ry]of ENT){M4.compose(new THREE.Vector3(x,y,z),Q.setFromAxisAngle(UPv,ry),new THREE.Vector3(w,hh,d));(by[M]||(by[M]=[])).push(gBake(mm,M4));}for(const k in by){const me=new THREE.Mesh(gMerge(by[k]),ENTM[k]);me.castShadow=true;me.receiveShadow=true;scene.add(me);T.objs.push(me);}}TOWERX(T,CRP,SPI,x0,z0);}
     // alberi veri (censimento e filari)
     const tl=treeT.get(T.key);if(tl&&tl.length){const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S3=new THREE.Vector3(),co=new THREE.Color(),UPV=new THREE.Vector3(0,1,0);
       const by=[[],[],[],[],[],[]];tl.forEach(ti=>{if(inPiaz(TR[ti*2],TR[ti*2+1],1))return;const C=NW.cityAt(TR[ti*2],TR[ti*2+1]),st=C&&C.st,r=hsh(ti,3);let v=r<0.82?0:1;
@@ -1854,7 +1870,7 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
     src.forEach(([n,c,k])=>{if(c<dist[n]){dist[n]=c;prev[n]=-2-k;push(c,n);}});
     while(heap.length){const [d,u]=pop();if(d>dist[u])continue;if(u===dst)break;for(const k of OUT[u]){const e=E[k>>1],v=k&1?e.a:e.b,cl=NW.roads[e.ri].c,pen=cl===8?2.2:cl===7?1.25:1;const nd=d+e.len*pen;if(nd<dist[v]){dist[v]=nd;prev[v]=k;push(nd,v);}}}
     if(dist[dst]>=1e18)return null;const ks=[];let v=dst;while(prev[v]>=0){const k=prev[v];ks.unshift(k);const e=E[k>>1];v=k&1?e.b:e.a;}return {ks,first:-2-prev[v],start:v};}
-  function buildRoute(dst){const m=/^nwp_(\d+)$/.exec(dst||'');if(!m)return null;const P0=NW.places[+m[1]];if(!P0)return null;const dn=nearestNode(P0.x,P0.z);if(dn<0)return null;
+  function buildRoute(dst){const m=/^nwp_(\d+)$/.exec(dst||''),mp=/^pt_(-?[\d.]+)_(-?[\d.]+)$/.exec(dst||'');if(!m&&!mp)return null;const P0=m?NW.places[+m[1]]:{x:+mp[1],z:+mp[2]};if(!P0)return null;const dn=nearestNode(P0.x,P0.z);if(dn<0)return null;   // pt_x_z: punto qualunque scelto sulla mappa (si arriva al nodo stradale più vicino)
     // partenza: il segmento di strada su cui si trova l'auto
     const hx=Math.cos(pl.h),hz=-Math.sin(pl.h);let best=null;for(const q of NW.near(pl.x,pl.z,25)){if(q.R.c>8)continue;if(!best||q.d<best.d)best=q;}
     const src=[];if(best){const R=best.R,ri=NW.roads.indexOf(R);E.forEach((e,k)=>{if(e.ri!==ri||e.i0>best.i||e.i1<=best.i)return;const sAt=R.cum[best.i]+(R.cum[best.i+1]-R.cum[best.i])*best.t,dx=R.X[best.i+1]-R.X[best.i],dz=R.Z[best.i+1]-R.Z[best.i],fwd=dx*hx+dz*hz>=0;
