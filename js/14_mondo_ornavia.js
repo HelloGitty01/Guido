@@ -778,6 +778,8 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
         // di notte niente sole: l'ombra di contatto resta appena accennata
         tick(){const d=Math.max(0,Math.min(1,typeof DAYLV!=='undefined'?DAYLV:1));sm.opacity=0.35+0.5*d;
           const cx=camera.position.x,cz=camera.position.z;for(let i=list.length-1;i>=0;i--){const u=list[i];if(!u.parent){list.splice(i,1);continue;}u.visible=Math.abs(u.userData.cx-cx)+Math.abs(u.userData.cz-cz)<520;}}};})();
+  const TVARY=(()=>{const EL=new THREE.Euler(),QL=new THREE.Quaternion();return (x,z,y,s)=>{const r1=hsh(x|0,(z|0)+3),r2=hsh((z|0)+5,x|0),lean=r1<0.18?0.04+r2*0.06:r2*0.025,la=hsh((x|0)+9,z|0)*6.283,HG=NW.Hg,h0=HG(x,z),dn=h0-Math.min(HG(x+1.2,z),HG(x-1.2,z),HG(x,z+1.2),HG(x,z-1.2));
+      EL.set(Math.cos(la)*lean,r2*6.283,Math.sin(la)*lean,'YXZ');QL.setFromEuler(EL);return{y:y-Math.max(0,dn)-0.12,k:0.78+r1*0.5,q:QL};};})();
   setInterval(()=>{try{TUND.tick();}catch(e){}},400);window.__tund=TUND;
   const TR=NW.J.trees||[],treeT=new Map(),FZ=(NW.J.lms||[]).filter(l=>l[0]==='fuel').map(l=>[l[1]+Math.cos(l[3])*30,l[2]+Math.sin(l[3])*30,l[5]==='hw'?62:28]);   // niente alberi dentro bar, pompe e parcheggi
   for(let i=0;i<TR.length/2;i++){if(FZ.some(f=>Math.hypot(TR[i*2]-f[0],TR[i*2+1]-f[1])<f[2]))continue;const k=tk(Math.floor(TR[i*2]/TS),Math.floor(TR[i*2+1]/TS));let l=treeT.get(k);if(!l)treeT.set(k,l=[]);l.push(i);}
@@ -1823,9 +1825,9 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
       const by=[[],[],[],[],[],[]];tl.forEach(ti=>{if(inPiaz(TR[ti*2],TR[ti*2+1],1))return;const C=NW.cityAt(TR[ti*2],TR[ti*2+1]),st=C&&C.st,r=hsh(ti,3);let v=r<0.82?0:1;
         if(st==='lido'||st==='porto')v=r<0.7?4:v;else if(st==='arte'||st==='terme')v=r<0.55?5:v;else if(st==='alpino')v=r<0.7?2:v;by[v].push(ti);});
       by.forEach((L,vi)=>{if(!L.length)return;const im=new THREE.InstancedMesh(TREEV[vi],treeVM,L.length);
-        L.forEach((ti,q)=>{const x=TR[ti*2],z=TR[ti*2+1],g=gH(x,z),v=hsh(ti,7),s=(vi===4?10:vi===5?12:vi===2?10:vi?11:8)+v*5;Q.setFromAxisAngle(UPV,v*6.28);im.setMatrixAt(q,M4.compose(V.set(x,g-0.1,z),Q,S3.set(s*(0.9+0.2*hsh(ti,9)),s,s*(0.9+0.2*hsh(ti,5)))));
+        L.forEach((ti,q)=>{const x=TR[ti*2],z=TR[ti*2+1],g=gH(x,z),v=hsh(ti,7),s=(vi===4?10:vi===5?12:vi===2?10:vi?11:8)+v*5;const vv=TVARY(x,z,g,s);Q.copy(vv.q);im.setMatrixAt(q,M4.compose(V.set(x,vv.y+0.02,z),Q,S3.set(s*(0.9+0.2*hsh(ti,9)),s,s*(0.9+0.2*hsh(ti,5)))));
           co.setRGB(0.85+0.3*v,0.9+0.2*hsh(ti,4),0.85+0.2*v);im.setColorAt(q,co);addSeg(T,x-0.25,z,x+0.25,z);
-          if(HDT){const hv=['lin','pop','fir','lin','palm','cyp'][vi];if(hv){const k=hv==='lin'?0.95:hv==='fir'?1.25:hv==='cyp'?0.95:1.05;HDT.add(T,{v:hv,x,z,m:new THREE.Matrix4().compose(V.set(x,g-0.15,z),Q,S3.set(s*k*(0.9+0.2*hsh(ti,9)),s*k,s*k*(0.9+0.2*hsh(ti,5)))),c:new THREE.Color(0.9+0.15*v,0.92+0.12*hsh(ti,4),0.88+0.12*v),im,q});}}});
+          if(HDT){const hv=['lin','pop','fir','lin','palm','cyp'][vi];if(hv){const k=hv==='lin'?0.95:hv==='fir'?1.25:hv==='cyp'?0.95:1.05;HDT.add(T,{v:hv,x,z,m:new THREE.Matrix4().compose(V.set(x,vv.y-0.03,z),Q,S3.set(s*k*(0.9+0.2*hsh(ti,9)),s*k,s*k*(0.9+0.2*hsh(ti,5)))),c:new THREE.Color(0.9+0.15*v,0.92+0.12*hsh(ti,4),0.88+0.12*v),im,q});}}});
         im.castShadow=true;im.receiveShadow=true;scene.add(im);T.dobj.push(im);});
       {const it=[];by.forEach((L,vi)=>L.forEach(ti=>{const x=TR[ti*2],z=TR[ti*2+1],v=hsh(ti,7),sc=(vi===4?10:vi===5?12:vi===2?10:vi?11:8)+v*5;it.push([x,gH(x,z),z,sc,vi===2||vi===5?1:0]);}));TUND.build(T,it);}
       if(HDT)HDT.buildFar(T);}
@@ -1865,6 +1867,14 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
       if(ff<0.3&&rnd(k+500)>0.006+0.3*CLUMP(x,z,h)){if(!herd&&ff<0.1&&h>90&&h<600&&sl<0.12&&rnd(k+77)>0.995&&COWX&&free(x,z,25))herd={x,z};continue;}
       if(!free(x,z,5))continue;const g=gH(x,z);
       if(h>420||(h>200&&rnd(k+3)>0.55)){if(fr.length<260)fr.push([x,g,z,6+rnd(k)*8]);}else if(tr.length<230)tr.push([x,g,z,3.5+rnd(k+5)*4.5]);}
+    // filari: alberi in fila lungo le strade vicinali e le statali di pianura (come nella campagna italiana), con qualche buco; e ogni tanto un grande albero isolato in mezzo a un campo
+    {const l2=segT.get(T.key)||[];let nf=0;
+      for(let q=0;q<l2.length&&nf<90;q+=2){const R=NW.roads[l2[q]],i=l2[q+1];if(R.t||R.b||!(R.c===8||R.c===5||R.c===6))continue;if(hsh(l2[q],7)>(R.c===8?0.7:0.35))continue;
+        const a=R.cum[i],b=R.cum[i+1],L=b-a;if(L<6)continue;const tx=(R.X[i+1]-R.X[i])/L,tz=(R.Z[i+1]-R.Z[i])/L,sd=hsh(l2[q],9)<0.5?1:-1,both=R.c===8&&hsh(l2[q],11)<0.3,sp=R.c===8?7:9;
+        for(let u=Math.ceil(a/sp)*sp;u<b;u+=sp){if(hsh(l2[q],(u|0)+1)<0.18)continue;const f=(u-a)/L,x0r=R.X[i]+tx*(u-a),z0r=R.Z[i]+tz*(u-a);
+          for(const s2 of both?[1,-1]:[sd]){const off=R.w/2+(R.c===8?2.4:4.5),x=x0r-tz*s2*off,z=z0r+tx*s2*off,h=NW.Hg(x,z);if(h>380||NW.cityAt(x,z)||NW.nearJ(x,z,14)||!free(x,z,1.2))continue;
+            tr.push([x,gH(x,z),z,R.c===8?4+hsh(u|0,3)*1.5:5+hsh(u|0,4)*2]);nf++;}}}
+      if(rnd(901)<0.55){const x=x0+40+rnd(902)*(TS-80),z=z0+40+rnd(903)*(TS-80),h=NW.Hg(x,z);if(h<400&&!NW.cityAt(x,z)&&forestF(x,z,h,0)<0.1&&free(x,z,30))tr.push([x,gH(x,z),z,8+rnd(904)*2.5]);}}   // il grande gelso o la quercia in mezzo al campo
     // fast food lungo le provinciali vicino alle città (pacchetto HD)
     if(HDX&&HDX.food&&rnd(901)<0.14){const C=NW.cities.find(c=>{const d=Math.hypot(c.wx-(x0+TS/2),c.wz-(z0+TS/2));return d>c.R*0.9&&d<c.R+1800;});
       if(C)for(let k=0;k<30;k++){const x=x0+40+rnd(k*11+903)*(TS-80),z=z0+40+rnd(k*11+904)*(TS-80);let best=null;for(const q of NW.near(x,z,60))if(q.R.c>=2&&q.R.c<=5&&!q.R.t&&!q.R.b&&(!best||q.d<best.d))best=q;if(!best)continue;
@@ -1884,8 +1894,10 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
     if(H.length){const im=new THREE.InstancedMesh(houseG,houseM,H.length);H.forEach(([x,y,z,w,h,d,rot,big],q)=>{Q.setFromAxisAngle(UP,rot);im.setMatrixAt(q,M4.compose(V.set(x,y,z),Q,S3.set(w,h,d)));const v=hsh(q,x|0);co.setHex([0xe6d0a8,0xd9b98a,0xeee0c4,0xcf9f7a,0xe2c79c,0xd4c0a0][(v*6)|0]).convertSRGBToLinear();im.setColorAt(q,co);});
       im.castShadow=true;im.receiveShadow=true;scene.add(im);T.dobj.push(im);}
     if(R.length){const im=new THREE.InstancedMesh(roofG,hroofM,R.length);R.forEach(([x,y,z,w,h,d,rot],q)=>{Q.setFromAxisAngle(UP,rot+Math.PI/2);im.setMatrixAt(q,M4.compose(V.set(x,y,z),Q,S3.set(d,h,w)));co.setRGB(0.42+0.12*hsh(q,3),0.15+0.04*hsh(q,4),0.08);im.setColorAt(q,co);});im.castShadow=true;scene.add(im);T.dobj.push(im);}
-    const inst=(geo,m,list,sx,ys,cf,hv)=>{if(!list.length)return;const im=new THREE.InstancedMesh(geo,m,list.length);list.forEach(([x,y,z,s],q)=>{im.setMatrixAt(q,M4.compose(V.set(x,y+ys*s,z),Q.identity(),S3.set(s*sx,s,s*sx)));cf(co,hsh(q,x|0));im.setColorAt(q,co);
-      if(HDT&&hv){const r=hsh(q,(z|0)+7),v=hv(x,z,r);if(v){const k=v==='lin'?1.05:v==='fir'?1.2:v==='pop'?1.0:0.95,Qr=new THREE.Quaternion().setFromAxisAngle(UP,r*6.28);HDT.add(T,{v,x,z,m:new THREE.Matrix4().compose(new THREE.Vector3(x,y-0.15,z),Qr,new THREE.Vector3(s*k*(0.9+0.2*r),s*k,s*k*(1.1-0.2*r))),c:co.clone(),im,q});}}});im.castShadow=true;scene.add(im);T.dobj.push(im);};
+    // varietà: altezze più diverse, qualche albero un filo inclinato; sui pendii il piede scende fino al punto più basso attorno al tronco (niente albero sospeso a valle)
+    const vary=TVARY;
+    const inst=(geo,m,list,sx,ys,cf,hv)=>{if(!list.length)return;const im=new THREE.InstancedMesh(geo,m,list.length);list.forEach(([x,y0,z,s0],q)=>{const vv=vary(x,z,y0,s0),y=vv.y,s=s0*vv.k;im.setMatrixAt(q,M4.compose(V.set(x,y+ys*s,z),vv.q,S3.set(s*sx,s,s*sx)));cf(co,hsh(q,x|0));im.setColorAt(q,co);
+      if(HDT&&hv){const r=hsh(q,(z|0)+7),v=hv(x,z,r);if(v){const k=v==='lin'?1.05:v==='fir'?1.2:v==='pop'?1.0:0.95,Qr=vv.q.clone();HDT.add(T,{v,x,z,m:new THREE.Matrix4().compose(new THREE.Vector3(x,y-0.05,z),Qr,new THREE.Vector3(s*k*(0.9+0.2*r),s*k,s*k*(1.1-0.2*r))),c:co.clone(),im,q});}}});im.castShadow=true;scene.add(im);T.dobj.push(im);};
     // vicino ai laghi e al mare le latifoglie diventano palme
     const nearWater=(x,z)=>{for(const[dx,dz]of[[0,0],[50,0],[-50,0],[0,50],[0,-50]]){const lk=NW.lakeAt(x+dx,z+dz);if(lk&&NW.Hg(x+dx,z+dz)<NW.lakes[lk-1].lv+0.3)return true;}return false;};
     inst(TREEV[3],treeVM,tr.map(([x,y,z,s])=>[x,y,z,s*1.3]),1.15,0,(c,v)=>c.setRGB(0.8+0.3*v,0.85+0.25*v,0.8),(x,z,r)=>nearWater(x,z)&&NW.Hg(x,z)<260?(r<0.5?'palm':'pop'):r<0.12?'pop':'lin');
