@@ -182,7 +182,7 @@ th.addEventListener('touchstart',e=>{setHorn(true);e.preventDefault();},{passive
 th.addEventListener('mousedown',()=>setHorn(true));th.addEventListener('mouseup',()=>setHorn(false));
 // ---- dispositivo di guida: ognuno ha le sue regolazioni (pagina Comandi) ----
 // devRap: rapidità con cui il volante segue il comando; devExp: quanto è dolce il comando vicino al centro
-function devRap(d){d=d||pl.inDev;return d==='pad'?(CFG.psteer==='prog'?(CFG.prap??0.8):4):d==='touch'?(CFG.trap??CFG.rap??1):d==='mouse'?(CFG.mrap??1):(CFG.rap??1);}
+function devRap(d){d=d||pl.inDev;return d==='pad'?(CFG.psteer==='prog'?(CFG.prap??0.8):(CFG.pdrap??1.6)):d==='touch'?(CFG.trap??CFG.rap??1):d==='mouse'?(CFG.mrap??1):(CFG.rap??1);}
 function devExp(d){d=d||pl.inDev;return d==='pad'?(CFG.psteer==='prog'?1.6+0.5*(CFG.pprec??1.2):1):d==='touch'?1.2+0.5*(CFG.tprec??CFG.prec??1):d==='mouse'?1.2+0.5*(CFG.mprec??1):1.6+0.5*(CFG.prec??1);}
 // mouse: posizione orizzontale rispetto al centro = sterzo, tasto sinistro gas, tasto destro freno (solo se il dispositivo scelto è il mouse)
 const MOUSE={x:null,l:false,r:false};
