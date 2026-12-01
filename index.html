@@ -57,6 +57,7 @@
   body.photo #dashW,body.cine #dashW{display:none!important}
   #ext{position:fixed;right:12px;bottom:12px;background:rgba(0,0,0,.5);padding:8px 12px;border-radius:10px;font-variant-numeric:tabular-nums;display:none;pointer-events:none}
   #ext b{font-size:26px}
+.optNote{margin:2px 0 10px!important;line-height:1.45;max-width:760px}
   .devSel{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.devSel button{flex:1 1 140px;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:inherit;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
   .devSel button.on{background:rgba(179,36,43,.45);border-color:rgba(255,150,150,.6);color:#fff}.devPg{display:none}.devPg.on{display:block}
   #kbBody table,#padBody table{border-collapse:collapse;margin:8px 0}#kbBody td,#padBody td{padding:3px 8px 3px 0;font-size:14px}#kbBody h3,#padBody h3{margin:12px 0 4px;font-size:15px}
@@ -422,8 +423,14 @@
       </div>
       <div class="devPg" data-d="pad">
         <div id="padDevs"></div>
-        <div class="row"><label>Rapidità sterzo <input type="range" id="cfgPrap" min="0.2" max="2" step="0.05"></label><label>Precisione al centro <input type="range" id="cfgPprec" min="0.5" max="2.5" step="0.1"></label></div>
+        <div class="row"><label>Sterzo <select id="cfgPsteer"><option value="dir">Diretto (1:1)</option><option value="prog">Progressivo</option></select></label></div>
+        <p class="note optNote" id="psteerNote"></p>
+        <div class="row" id="psteerProg"><label>Rapidità sterzo <input type="range" id="cfgPrap" min="0.2" max="2" step="0.05"></label><label>Precisione al centro <input type="range" id="cfgPprec" min="0.5" max="2.5" step="0.1"></label></div>
         <div class="row"><label>Sensibilità levetta <input type="range" id="cfgJgain" min="0.4" max="1.6" step="0.05"></label><label>Zona morta <input type="range" id="cfgJdz" min="0" max="0.3" step="0.01"></label></div>
+        <p class="note optNote">Sensibilità: sotto il valore centrale la levetta a fondo corsa non dà tutto lo sterzo, sopra lo dà prima del fondo. Zona morta: quanto movimento al centro viene ignorato (alzala se l'auto sbanda da sola con la levetta lasciata).</p>
+        <div class="row"><label>Acceleratore <select id="cfgPthr"><option value="vel">Velocità</option><option value="ped">Pedale</option></select></label></div>
+        <p class="note optNote" id="pthrNote"></p>
+        <div class="row" id="pthrVel"><label>Velocità a fondo corsa <input type="range" id="cfgPvmax" min="60" max="200" step="10"> <b id="pvmaxV"></b></label></div>
         <div id="padBody"></div>
         <div class="row"><button id="ctrlResetPad" class="sm">Ripristina il gamepad predefinito</button></div>
       </div>
@@ -472,7 +479,7 @@
 <ul style="padding-left:18px;margin:0"><li>Sigla: "Driving" – nastelbom</li><li>Radio Guido: "Broken Radio" – mangmaru · "Radio Active" – BearStockMusic · "Radio Jingle" – Alex Morgan · "Got a Space Shuttle Parked in My Yard" (cover) – Tim Kraaijvanger</li></ul>
 <p style="opacity:.7;margin:10px 0 0">Licenza CC BY 4.0: creativecommons.org/licenses/by/4.0 · Tutto il resto (mondo, fisica, audio, plancia) è generato dal programma.</p>
 </div></div></section><section class="card span sup supSm"><h2>♥ Supporta Guido !</h2><p>Guido è gratis e senza pubblicità. Se ti diverte, offrici da bere !</p><a class="supBtn" href="https://buy.stripe.com/eVqaEZanK0EKcA38ZcejK01" target="_blank" rel="noopener">🍹 Offrici da bere</a></section></div>
-  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v129 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
+  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v130 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
 </div></div>
 <div id="hud"></div>
 <canvas id="mini" width="200" height="200" style="position:fixed;right:12px;top:56px;width:170px;height:170px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:none;pointer-events:none;z-index:2"></canvas>

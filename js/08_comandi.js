@@ -182,8 +182,8 @@ th.addEventListener('touchstart',e=>{setHorn(true);e.preventDefault();},{passive
 th.addEventListener('mousedown',()=>setHorn(true));th.addEventListener('mouseup',()=>setHorn(false));
 // ---- dispositivo di guida: ognuno ha le sue regolazioni (pagina Comandi) ----
 // devRap: rapidità con cui il volante segue il comando; devExp: quanto è dolce il comando vicino al centro
-function devRap(d){d=d||pl.inDev;return d==='pad'?(CFG.prap??0.8):d==='touch'?(CFG.trap??CFG.rap??1):d==='mouse'?(CFG.mrap??1):(CFG.rap??1);}
-function devExp(d){d=d||pl.inDev;return d==='pad'?1.6+0.5*(CFG.pprec??1.2):d==='touch'?1.2+0.5*(CFG.tprec??CFG.prec??1):d==='mouse'?1.2+0.5*(CFG.mprec??1):1.6+0.5*(CFG.prec??1);}
+function devRap(d){d=d||pl.inDev;return d==='pad'?(CFG.psteer==='prog'?(CFG.prap??0.8):4):d==='touch'?(CFG.trap??CFG.rap??1):d==='mouse'?(CFG.mrap??1):(CFG.rap??1);}
+function devExp(d){d=d||pl.inDev;return d==='pad'?(CFG.psteer==='prog'?1.6+0.5*(CFG.pprec??1.2):1):d==='touch'?1.2+0.5*(CFG.tprec??CFG.prec??1):d==='mouse'?1.2+0.5*(CFG.mprec??1):1.6+0.5*(CFG.prec??1);}
 // mouse: posizione orizzontale rispetto al centro = sterzo, tasto sinistro gas, tasto destro freno (solo se il dispositivo scelto è il mouse)
 const MOUSE={x:null,l:false,r:false};
 addEventListener('mousemove',e=>{MOUSE.x=e.clientX;});
@@ -221,7 +221,12 @@ function readInput(dt){
     if(CP.pedal.mode==='two'){const nv=(A)=>{if(A.a<0)return 0;const r=gp.axes[A.a]||0,d=(A.full-A.rest)||1;return Math.max(0,Math.min(1,(r-A.rest)/d));};gT=nv(CP.thrA);gB=nv(CP.brkA);}
     else{const yAx=CP.pedal.a==='auto'?((gp.axes.length>3&&Math.abs(gp.axes[3])>0.02)?gp.axes[3]:(gp.axes[1]||0)):(gp.axes[CP.pedal.a]||0);const yv=yAx*(CP.pedal.a==='auto'?-1:CP.pedal.s);gT=Math.max(0,yv);gB=Math.max(0,-yv);}
     const jdz=CFG.jdz??0.08,jg=CFG.jgain??1;if(Math.abs(ax)>jdz||gT>0.06||gB>0.06){analog=true;pl.inDev='pad';pl.steerTgt=Math.sign(ax)*Math.min(1,Math.max(0,Math.abs(ax)-jdz)/(1-jdz)*jg);
-      if(gT>0.06)thr=Math.max(thr,(gT-0.06)/0.94);if(gB>0.06)brk=Math.max(brk,(gB-0.06)/0.94);}break;}
+      if(gT>0.06){const x=(gT-0.06)/0.94;
+        if((CFG.pthr||'vel')==='vel'){// levetta = velocità voluta (1/4 ≈ 15, 1/2 ≈ 50, 3/4 ≈ 90 km/h, fondo = CFG.pvmax): gas e freno dosati per arrivarci e tenerla
+          const rev=pl.sel==='R',vt=Math.pow(Math.min(1,gT),1.6)*(rev?22:(CFG.pvmax??150))/3.6,vs=rev?-pl.vx:pl.vx,e=vt-vs;
+          pl.pvI=Math.max(-0.3,Math.min(0.6,(pl.pvI||0)+e*0.3*dt));thr=Math.max(thr,Math.max(0,Math.min(1,0.15+e*0.45+pl.pvI)));if(e<-1.5)brk=Math.max(brk,Math.min(0.4,(-e-1.5)*0.12));}
+        else thr=Math.max(thr,x);}else pl.pvI=0;
+      if(gB>0.06)brk=Math.max(brk,(gB-0.06)/0.94);}break;}
   if(touch.on){analog=true;thr=Math.max(thr,touch.thr);brk=Math.max(brk,touch.brk);pl.steerTgt=touch.steer;}
   if(touch.on)pl.inDev='touch';
   else if(CFG.dev==='mouse'&&MOUSE.x!=null&&!paused){const W=innerWidth||1,dx=(MOUSE.x-W/2)/(W*0.42)*(CFG.msens??1);analog=true;pl.inDev='mouse';pl.steerTgt=Math.max(-1,Math.min(1,dx));

@@ -242,6 +242,17 @@ window.addEventListener('gamepadconnected',()=>padDevs());window.addEventListene
 document.getElementById('ctrlResetKb').onclick=()=>{CTRL.keys=JSON.parse(JSON.stringify(CTRL_DEF.keys));Object.keys(KEYMAP).forEach(k=>delete KEYMAP[k]);Object.assign(KEYMAP,CTRL.keys);CTRL.keys=KEYMAP;saveCtrl();ctrlUI();};
 document.getElementById('ctrlResetPad').onclick=()=>{CTRL.pad=JSON.parse(JSON.stringify(CTRL_DEF.pad));saveCtrl();ctrlUI();};
 devShow();
+// opzioni del gamepad, con una descrizione per ciascuna scelta
+{const NS={dir:'La levetta comanda direttamente il volante: a metà corsa metà sterzo, e il volante la segue subito. In velocità l\'angolo massimo si riduce, così un millimetro di levetta non ti manda fuori strada. Consigliato con levette precise (a effetto Hall o di buona qualità).',
+  prog:'Vicino al centro la levetta sterza poco e il pieno arriva verso il fondo corsa; il volante la segue con un po\' di ritardo, regolabile. Utile con gamepad economici, il cui centro oscilla un po\'.'};
+ const NT={vel:'La levetta in avanti sceglie la velocità, con più precisione alle basse velocità: con 150 km/h a fondo corsa, un quarto di corsa vale circa 15 km/h, metà circa 50, tre quarti circa 95. L\'auto ci arriva da sola e la mantiene, anche in salita e in discesa. Tirando indietro si frena; lasciata al centro, l\'auto va per inerzia.',
+  ped:'La levetta è il pedale del gas: a metà corsa metà gas. Come in un\'auto vera la velocità non resta costante: in piano sale, in salita cala. Tirando indietro si frena.'};
+ const ps=document.getElementById('cfgPsteer'),pt=document.getElementById('cfgPthr'),vm=document.getElementById('cfgPvmax'),vv=document.getElementById('pvmaxV');
+ const upd=()=>{document.getElementById('psteerNote').textContent=NS[ps.value];document.getElementById('psteerProg').style.display=ps.value==='prog'?'':'none';
+   document.getElementById('pthrNote').textContent=NT[pt.value];document.getElementById('pthrVel').style.display=pt.value==='vel'?'':'none';vv.textContent=vm.value+' km/h';};
+ ps.value=CFG.psteer||'dir';pt.value=CFG.pthr||'vel';vm.value=CFG.pvmax??150;upd();
+ ps.onchange=()=>{CFG.psteer=ps.value;savePrefs();upd();};pt.onchange=()=>{CFG.pthr=pt.value;savePrefs();upd();};vm.oninput=()=>{CFG.pvmax=+vm.value;savePrefs();upd();};}
+
 document.getElementById('ctrlClose').onclick=()=>{ctrlWait=null;document.getElementById('ctrlOv').style.display='none';};
 document.getElementById('ctrlReset').onclick=()=>{CTRL=JSON.parse(JSON.stringify(CTRL_DEF));Object.keys(KEYMAP).forEach(k=>delete KEYMAP[k]);Object.assign(KEYMAP,CTRL.keys);CTRL.keys=KEYMAP;saveCtrl();ctrlUI();};
 [['cfgRap','rap',1],['cfgRit','rit',1],['cfgPrap','prap',0.8],['cfgPprec','pprec',1.2],['cfgJdz','jdz',0.08],['cfgJgain','jgain',1],['cfgMsens','msens',1],['cfgMprec','mprec',1],['cfgMrap','mrap',1],['cfgTrap','trap',CFG.rap??1],['cfgTprec','tprec',CFG.prec??1]].forEach(([id,k,d])=>{const el=document.getElementById(id);if(!el)return;el.value=CFG[k]??d;el.oninput=()=>{CFG[k]=+el.value;savePrefs();};});
