@@ -57,6 +57,7 @@
   body.photo #dashW,body.cine #dashW{display:none!important}
   #ext{position:fixed;right:12px;bottom:12px;background:rgba(0,0,0,.5);padding:8px 12px;border-radius:10px;font-variant-numeric:tabular-nums;display:none;pointer-events:none}
   #ext b{font-size:26px}
+  .tabp .supSm{justify-self:center;width:min(420px,100%);padding:12px 16px!important;text-align:center}.tabp .supSm h2{font-size:16px!important;margin:0!important;justify-content:center;text-align:center}.tabp .supSm p{font-size:13px;margin:4px 0 8px!important}.tabp .supSm .supBtn{padding:7px 16px!important;font-size:13px!important}
   .tabp .sup{background:linear-gradient(135deg,rgba(179,36,43,.32),rgba(30,20,22,.7))!important;border:1px solid rgba(255,255,255,.16)!important}.tabp .sup h2{color:#fff!important}.tabp .sup h2::first-letter{color:#e0565d}.tabp .sup p{color:#c9ccd1;margin:6px 0 12px}.supBtn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:#fff!important;text-decoration:none;font-weight:600}.supBtn:hover{background:rgba(255,255,255,.1)}
   .credBox{padding:0!important;overflow:hidden}.credWin{position:relative;height:min(52vh,460px);overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
   .credRoll{position:absolute;left:0;right:0;text-align:center;padding:0 18px;will-change:transform;font-size:14px;line-height:1.5}
@@ -424,7 +425,7 @@
   </div>
   <div class="mgrid tabp" data-t="cart"><section class="card span"><h2>Foto e clip</h2><p class="note">Tasto O (o il pulsante Foto) per scattare, J per registrare una clip: finiscono qui. Tocca per ingrandire e salvare.</p><div id="mediaAlbum" class="pcGrid"></div></section></div>
 <div id="lbx"><div class="in"><div class="media"></div><div class="cap"></div><div class="bt"><button id="lbxSave">⬇ Salva</button><button id="lbxDel" class="sm">Elimina</button><button id="lbxClose" class="sm">Chiudi</button></div></div></div>
-  <div class="mgrid tabp" data-t="info"><section class="card span sup"><h2>♥ Supporta Guido !</h2><p>Guido è gratis e senza pubblicità. Se ti diverte, offrici da bere !</p><a class="supBtn" href="https://buy.stripe.com/eVqaEZanK0EKcA38ZcejK01" target="_blank" rel="noopener">🍹 Offrici da bere</a></section><div style="text-align:center;font-size:12px;color:#8a9099;margin:-4px 0 6px" class="span">Versione 125</div><section class="card span credBox"><div class="row" style="padding:12px 16px 0;justify-content:center"><button id="instBtn" class="sm" style="display:none">📲 Installa sul telefono</button></div><div class="credWin" id="credWin"><div class="credRoll" id="credRoll">
+  <div class="mgrid tabp" data-t="info"><section class="card span credBox"><div class="row" style="padding:12px 16px 0;justify-content:center"><button id="instBtn" class="sm" style="display:none">📲 Installa sul telefono</button></div><div class="credWin" id="credWin"><div class="credRoll" id="credRoll">
 <div class="studio"><img src="img/logo_plate.webp" alt="Guido"><div><div class="by">Un gioco realizzato da</div><div class="st">HOPTHOP STUDIO</div><div class="yr">© 2026 · ideazione, programmazione, mondo di Valdovia</div></div></div>
 <h2 style="margin:0 0 8px">Crediti dei modelli 3D</h2><p style="opacity:.8;margin:0 0 10px">Modelli scaricati da Sketchfab, usati con licenza Creative Commons Attribution 4.0 (CC BY 4.0) salvo dove indicato. Sono stati ridotti e ottimizzati per il browser.</p>
 <ul style="padding-left:18px;margin:0">
@@ -448,8 +449,8 @@
 <h2 style="margin:14px 0 6px">Musica</h2><p style="opacity:.8;margin:0 0 6px">Brani da Pixabay, licenza Pixabay Content License.</p>
 <ul style="padding-left:18px;margin:0"><li>Sigla: "Driving" – nastelbom</li><li>Radio Guido: "Broken Radio" – mangmaru · "Radio Active" – BearStockMusic · "Radio Jingle" – Alex Morgan · "Got a Space Shuttle Parked in My Yard" (cover) – Tim Kraaijvanger</li></ul>
 <p style="opacity:.7;margin:10px 0 0">Licenza CC BY 4.0: creativecommons.org/licenses/by/4.0 · Tutto il resto (mondo, fisica, audio, plancia) è generato dal programma.</p>
-</div></div></section></div>
-  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido · © 2026, Hopthop Studio</footer>
+</div></div></section><section class="card span sup supSm"><h2>♥ Supporta Guido !</h2><p>Guido è gratis e senza pubblicità. Se ti diverte, offrici da bere !</p><a class="supBtn" href="https://buy.stripe.com/eVqaEZanK0EKcA38ZcejK01" target="_blank" rel="noopener">🍹 Offrici da bere</a></section></div>
+  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v126 · © 2026, Hopthop Studio</footer>
 </div></div>
 <div id="hud"></div>
 <canvas id="mini" width="200" height="200" style="position:fixed;right:12px;top:56px;width:170px;height:170px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:none;pointer-events:none;z-index:2"></canvas>
