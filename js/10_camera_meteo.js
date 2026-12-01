@@ -239,7 +239,7 @@ const DRONE=(()=>{let BIRDA=0,NX=null,on=false,root=null,shade=null,S=null,seq=[
   function path(c,need){const R=c.R,X=[],Z=[],Y=[],L=[];let s=0;for(let i=c.i;i<R.N;i++){if(i>c.i)s+=Math.hypot(R.X[i]-R.X[i-1],R.Z[i]-R.Z[i-1]);X.push(R.X[i]);Z.push(R.Z[i]);Y.push(R.Hh?R.Hh[i]:NW.H(R.X[i],R.Z[i]));L.push(s);if(s>need)break;}
     const at=q=>{q=Math.max(0,Math.min(L[L.length-1],q));let j=0;while(j<L.length-2&&L[j+1]<q)j++;const f=(q-L[j])/((L[j+1]-L[j])||1);return{x:X[j]+(X[j+1]-X[j])*f,z:Z[j]+(Z[j+1]-Z[j])*f,h:Y[j]+(Y[j+1]-Y[j])*f};};
     const dir=q=>{const a=at(q-2),b=at(q+2),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;return{dx:dx/l,dz:dz/l};};return{at,dir,len:L[L.length-1],w:c.w};}
-  function pickRoad(need,wide){const L=roads().filter(c=>c.left>need+10&&(!wide||c.w>=10));const A=L.length?L:roads().filter(c=>c.left>need*0.6);if(!A.length)return null;
+  function pickRoad(need,wide,dbl){const ok=c=>!dbl||!c.R.o;const L=roads().filter(c=>ok(c)&&c.left>need+10&&(!wide||c.w>=10));const A=L.length?L:roads().filter(c=>ok(c)&&c.left>need*0.6);   // dbl: solo strade a doppio senso (si sta sulla corsia di destra come il traffico)if(!A.length)return null;
     A.sort((a,b)=>a.d-b.d);const c=A[Math.floor(Math.pow(Math.random(),1.6)*Math.min(A.length,60))];return path(c,need+60);}
   // ---------- volo d'uccello: curva morbida che arriva da fuori, scende fra i grattacieli, vira sulla piazza e risale ----------
   function bird(a){const f=[Math.cos(a),Math.sin(a)],n=[-f[1],f[0]],sd=Math.random()<0.5?1:-1,g=NW.H(P.x,P.z);
@@ -254,14 +254,15 @@ const DRONE=(()=>{let BIRDA=0,NX=null,on=false,root=null,shade=null,S=null,seq=[
     const at=u=>{const s=Math.max(0,Math.min(1,u))*M,i=Math.min(M-1,Math.floor(s)),t=s-i;return[X[i]+(X[i+1]-X[i])*t,Y[i]+(Y[i+1]-Y[i])*t,Z[i]+(Z[i+1]-Z[i])*t];};return{at};}
   // ---------- riprese ----------
   function mkShot(ty,lk,nb){const s={ty,look:LK[lk],nb,a0:Math.random()*6.283,dir:Math.random()<0.5?1:-1,x:P.x,z:P.z,g:NW.H(P.x,P.z),side:Math.random()<0.5?1:-1};
-    const dur=nb*BAR;if(ty==='avenue')s.p=pickRoad(dur*22+80,true);else if(ty==='car')s.p=pickRoad(dur*15+50);else if(ty==='walk')s.p=pickRoad(20);else if(ty==='bird')s.b=bird(BIRDA);
+    if(ty==='car')s.side=1;   // a destra del senso di marcia, come si guida in Valdovia
+    const dur=nb*BAR;if(ty==='avenue')s.p=pickRoad(dur*22+80,true);else if(ty==='car')s.p=pickRoad(dur*13+50,false,true);else if(ty==='walk')s.p=pickRoad(20);else if(ty==='bird')s.b=bird(BIRDA);
     if((ty==='avenue'||ty==='car'||ty==='walk')&&!s.p)s.ty='orbit';return s;}
-  function nextSeq(){const L=SEQ.map(x=>x.slice());if(loops>0){for(let i=L.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[L[i],L[j]]=[L[j],L[i]];}}loops++;return[['bird','oro',4]].concat(L);}
+  function nextSeq(){const L=SEQ.map(x=>x.slice());if(loops>0){for(let i=L.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[L[i],L[j]]=[L[j],L[i]];}}loops++;return L;}
   function look(L){WX=L.wx;CLOCK=L.clk;TIME='cycle';if(CINE.film){CINE.film.clk=L.clk;CINE.film.envT=0.3;}applyEnv();}
   // pedoni: nascono fra 60 e 230 m dal "giocatore", che quindi si mette poco lontano dal marciapiede inquadrato
   function peds(x,z){const T=NWT&&NWT.TRF;if(!T)return;const a=Math.random()*6.283;pl.x=x+Math.cos(a)*100;pl.z=z+Math.sin(a)*100;try{for(let n=0;n<10;n++)T.step(0.26);}catch(e){}}
   function next(){if(si>=seq.length){seq=nextSeq();si=0;}const[ty,lk,nb]=seq[si++];return mkShot(ty,lk,nb);}
-  function cut(){S=NX||next();NX=null;S.p0=bars+frac;S.end=Math.floor(S.p0+0.02)+S.nb;if(S.end-S.p0<(S.ty==='bird'?3.5:0.6))S.end+=1;
+  function cut(){S=NX||next();NX=null;S.p0=bars+frac;S.end=Math.floor(S.p0+0.02)+S.nb;if(S.end-S.p0<0.6)S.end+=1;
     look(S.look);if(S.ty==='walk'){const q=S.p.at(5);peds(q.x,q.z);}}
   function prepareAll(){const T=NWT&&NWT.TRF;tops();roads();
     // quartieri dettagliati anche lungo la linea del volo d'uccello (che va e viene sempre lungo lo stesso asse)
@@ -287,7 +288,12 @@ const DRONE=(()=>{let BIRDA=0,NX=null,on=false,root=null,shade=null,S=null,seq=[
     if(S.ty==='bird'){const q=S.b.at(u),q2=S.b.at(u+0.06);px=q[0];py=q[1];pz=q[2];lx=q2[0];lz=q2[2];ly=q2[1]-34;fov=62;}
     else if(S.ty==='orbit'){const a=S.a0+S.dir*e*0.55,r=340*(1.05-0.12*e);px=S.x+Math.cos(a)*r;pz=S.z+Math.sin(a)*r;py=S.g+200-e*30;lx=S.x;lz=S.z;ly=S.g;fov=52;}
     else if(S.ty==='avenue'){const s=el*22,q=S.p.at(s),q2=S.p.at(s+75);px=q.x;pz=q.z;py=q.h+30-8*e;lx=q2.x;lz=q2.z;ly=q2.h+1;fov=56;}
-    else if(S.ty==='car'){const s=el*15,q=S.p.at(s),d=S.p.dir(s),o=Math.min(S.p.w/4,2.2)*S.side,q2=S.p.at(s+40),d2=S.p.dir(s+40);px=q.x-d.dz*o;pz=q.z+d.dx*o;py=q.h+1.25;lx=q2.x-d2.dz*o;lz=q2.z+d2.dx*o;ly=q2.h+1.05;fov=62;}
+    else if(S.ty==='car'){if(S.s==null){S.s=0;S.v=13;}
+      // si segue il traffico a distanza: se c'è un'auto davanti sulla nostra corsia si rallenta e si resta ad almeno 20 m
+      {let gap=1e9;const q0=S.p.at(S.s),d0=S.p.dir(S.s),o0=Math.min(S.p.w*0.21,2.1);const cx=q0.x-d0.dz*o0,cz=q0.z+d0.dx*o0;
+        try{for(const c of NWT.TRF.list){const m=c.mesh;if(!m||!m.visible)continue;const rx=m.position.x-cx,rz=m.position.z-cz,ah=rx*d0.dx+rz*d0.dz,lat=Math.abs(-rx*d0.dz+rz*d0.dx);if(ah>0&&ah<70&&lat<2.4&&ah<gap)gap=ah;}}catch(e){}
+        const vt=gap<1e8?Math.max(0,Math.min(13,(gap-20)*0.9)):13;S.v+=(vt-S.v)*Math.min(1,dt*2.5);S.s+=S.v*dt;}
+      const s=S.s,q=S.p.at(s),d=S.p.dir(s),o=Math.min(S.p.w*0.21,2.1),q2=S.p.at(s+40),d2=S.p.dir(s+40);px=q.x-d.dz*o;pz=q.z+d.dx*o;py=q.h+1.25;lx=q2.x-d2.dz*o;lz=q2.z+d2.dx*o;ly=q2.h+1.05;fov=62;}
     else if(S.ty==='walk'){const s=el*1.5,q=S.p.at(s),d=S.p.dir(s),o=(S.p.w/2+1.7)*S.side,b=0;px=q.x-d.dz*o;pz=q.z+d.dx*o;py=q.h+1.7+b;
       const q2=S.p.at(s+30),ox=o*0.45;lx=q2.x-d.dz*ox;lz=q2.z+d.dx*ox;ly=q2.h+1.5;fov=60;}
     else{const a=S.a0+S.dir*e*0.7,y=S.g+3+e*250,cx=S.x-Math.cos(a)*22,cz=S.z-Math.sin(a)*22;px=cx;pz=cz;py=y;const fwd=90*(1-e*0.88);lx=S.x+Math.cos(a)*fwd;lz=S.z+Math.sin(a)*fwd;ly=S.g+2+(y-S.g)*(1-e)*0.96;fov=54;}
