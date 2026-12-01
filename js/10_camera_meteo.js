@@ -221,7 +221,7 @@ const CKINTRO=(()=>{let root=null,iv=null;
 // tramonto, crepuscolo, notte, notte di pioggia). Tutta la zona si costruisce una volta sola a schermo nero, all'inizio.
 const DRONE=(()=>{let BIRDA=0,NX=null,on=false,root=null,shade=null,S=null,seq=[],si=0,st='load',wait=0,wx0=null,pl0=null,P=null,ROADS=null,TOP=null,loops=0;
   const BEAT=60/115,BAR=BEAT*4,OFF=1.088;   // griglia della sigla: primo tempo forte a 1,088 s (misurata sul file)
-  let T=0,lastIdx=null,bars=0,frac=0,useM=null;
+  let RL=0,mS=null,CP=null,CL=null,T=0,lastIdx=null,bars=0,frac=0,useM=null;
   const LK={alba:{clk:6.05,wx:'fog'},mattina:{clk:8.4,wx:'clear'},oro:{clk:17.4,wx:'clear'},mezzodi:{clk:12.6,wx:'clear'},pioggia:{clk:15.2,wx:'rain'},
     tramonto:{clk:19.1,wx:'clear'},crepuscolo:{clk:20.15,wx:'clear'},notte:{clk:22.6,wx:'clear'},nottepioggia:{clk:23.4,wx:'rain'}};
   const SEQ=[['avenue','mezzodi',2],['car','mattina',2],['orbit','tramonto',2],['walk','alba',1],['car','pioggia',1],['rise','crepuscolo',2],['avenue','notte',2],['walk','nottepioggia',1],['car','notte',1],['orbit','crepuscolo',2]];
@@ -267,10 +267,12 @@ const DRONE=(()=>{let BIRDA=0,NX=null,on=false,root=null,shade=null,S=null,seq=[
     pl.x=P.x+60;pl.z=P.z+60;pl.h=0;if(T){try{for(let n=0;n<45;n++)T.spawnNear(true,false,15,480);for(let n=0;n<45;n++)T.step(0.1);}catch(e){console.warn('intro traffico',e);}}}
   // orologio musicale: se la sigla suona si segue il suo tempo, altrimenti un orologio interno alla stessa velocità
   function clock(dt){T+=dt;const m=window.SIGLA&&SIGLA.pos?SIGLA.pos():null;let idx,f;
-    if(m!=null){const b=(m-OFF)/BAR;idx='m'+Math.floor(b);f=b-Math.floor(b);}else{idx='i'+Math.floor(T/BAR);f=T/BAR-Math.floor(T/BAR);}
+    // il tempo della musica arriva a scatti (l'audio lo aggiorna a pacchetti): si segue con un orologio liscio che lo insegue piano
+    if(m!=null){if(mS==null||Math.abs(m-mS)>0.25)mS=m;else mS+=dt+(m-mS)*Math.min(1,dt*2);}else mS=null;
+    if(m!=null){const b=(mS-OFF)/BAR;idx='m'+Math.floor(b);f=b-Math.floor(b);}else{idx='i'+Math.floor(T/BAR);f=T/BAR-Math.floor(T/BAR);}
     if(lastIdx!==null&&idx!==lastIdx)bars++;lastIdx=idx;frac=f;return bars+frac;}
   function start(sp){try{if(on||!NW||!NWT)return;P=(window.__PIAZ||[]).find(q=>q.n==='Valdorna');if(!P){const C=NW.cities&&NW.cities.find(c=>c.n==='Valdorna');if(C)P={x:C.wx,z:C.wz,n:'Valdorna'};}if(!P)return;
-    wx0=WX;pl0={x:pl.x,z:pl.z,h:pl.h};BIRDA=Math.random()*6.283;NX=null;on=true;st='load';wait=2;seq=[];si=0;loops=0;S=null;T=0;lastIdx=null;bars=0;frac=0;
+    wx0=WX;pl0={x:pl.x,z:pl.z,h:pl.h};BIRDA=Math.random()*6.283;NX=null;on=true;st='load';wait=2;seq=[];si=0;loops=0;S=null;T=0;lastIdx=null;bars=0;frac=0;mS=null;CP=null;
     root=document.createElement('div');root.style.cssText='position:absolute;inset:0;z-index:0;pointer-events:none';sp.insertBefore(root,sp.firstChild);
     shade=document.createElement('div');shade.style.cssText='position:absolute;inset:0;background:#000;opacity:1;transition:opacity 1s ease';root.appendChild(shade);}catch(e){console.warn('intro Valdorna',e);on=false;}}
   function frame(dt){if(!on)return false;dt=Math.min(dt,0.05);
@@ -286,12 +288,13 @@ const DRONE=(()=>{let BIRDA=0,NX=null,on=false,root=null,shade=null,S=null,seq=[
     else if(S.ty==='orbit'){const a=S.a0+S.dir*e*0.55,r=340*(1.05-0.12*e);px=S.x+Math.cos(a)*r;pz=S.z+Math.sin(a)*r;py=S.g+200-e*30;lx=S.x;lz=S.z;ly=S.g;fov=52;}
     else if(S.ty==='avenue'){const s=el*22,q=S.p.at(s),q2=S.p.at(s+75);px=q.x;pz=q.z;py=q.h+30-8*e;lx=q2.x;lz=q2.z;ly=q2.h+1;fov=56;}
     else if(S.ty==='car'){const s=el*15,q=S.p.at(s),d=S.p.dir(s),o=Math.min(S.p.w/4,2.2)*S.side,q2=S.p.at(s+40),d2=S.p.dir(s+40);px=q.x-d.dz*o;pz=q.z+d.dx*o;py=q.h+1.25;lx=q2.x-d2.dz*o;lz=q2.z+d2.dx*o;ly=q2.h+1.05;fov=62;}
-    else if(S.ty==='walk'){const s=el*1.5,q=S.p.at(s),d=S.p.dir(s),o=(S.p.w/2+1.7)*S.side,b=Math.sin(el*5.6)*0.035;px=q.x-d.dz*o;pz=q.z+d.dx*o;py=q.h+1.7+b;
+    else if(S.ty==='walk'){const s=el*1.5,q=S.p.at(s),d=S.p.dir(s),o=(S.p.w/2+1.7)*S.side,b=0;px=q.x-d.dz*o;pz=q.z+d.dx*o;py=q.h+1.7+b;
       const q2=S.p.at(s+30),ox=o*0.45;lx=q2.x-d.dz*ox;lz=q2.z+d.dx*ox;ly=q2.h+1.5;fov=60;}
     else{const a=S.a0+S.dir*e*0.7,y=S.g+3+e*250,cx=S.x-Math.cos(a)*22,cz=S.z-Math.sin(a)*22;px=cx;pz=cz;py=y;const fwd=90*(1-e*0.88);lx=S.x+Math.cos(a)*fwd;lz=S.z+Math.sin(a)*fwd;ly=S.g+2+(y-S.g)*(1-e)*0.96;fov=54;}
-    // colpo sul tempo forte: una piccola spinta di zoom all'inizio di ogni battuta
-    const kick=Math.exp(-(frac*BAR)*7);fov-=2.4*kick;
-    py=Math.max(py,H(px,pz)+(S.ty==='walk'||S.ty==='car'?1.1:3));camera.position.set(px,py,pz);camera.lookAt(lx,ly,lz);if(roll)camera.rotateZ(roll);
+    py=Math.max(py,H(px,pz)+(S.ty==='walk'||S.ty==='car'?1.1:3));
+    // movimento morbido: posizione e punto guardato filtrati (come una testa stabilizzata); a ogni stacco si riparte dal punto esatto
+    if(!CP||S.__new!==false){CP=[px,py,pz];CL=[lx,ly,lz];S.__new=false;}else{const k=1-Math.exp(-dt/0.12),kl=1-Math.exp(-dt/0.22);CP[0]+=(px-CP[0])*k;CP[1]+=(py-CP[1])*k;CP[2]+=(pz-CP[2])*k;CL[0]+=(lx-CL[0])*kl;CL[1]+=(ly-CL[1])*kl;CL[2]+=(lz-CL[2])*kl;}
+    px=CP[0];py=CP[1];pz=CP[2];camera.position.set(px,py,pz);camera.lookAt(CL[0],CL[1],CL[2]);RL=(S.__r0===undefined?(S.__r0=1,roll):RL+(roll-RL)*(1-Math.exp(-dt/0.3)));if(Math.abs(RL)>1e-4)camera.rotateZ(RL);
     if(Math.abs(camera.fov-fov)>0.05){camera.fov=fov;camera.updateProjectionMatrix();}
     sun.position.set(px+SUNOFF.x,py+SUNOFF.y,pz+SUNOFF.z);sun.target.position.set(px,py,pz);return true;}
   function stop(){if(!on)return;on=false;window.__tileFreeze=false;if(root)root.remove();root=shade=null;
