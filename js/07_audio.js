@@ -106,11 +106,12 @@ function updateAudio(st){if(!eng||!AC)return;const P=eng.P,t=AC.currentTime;
   updateTrafficVoices(t);}
 // ---- voci dei veicoli vicini: motore + rotolamento, con distanza ed effetto Doppler ----
 let tVoices=[],tvT=0;
-function initTrafficVoices(){tVoices.forEach(v=>{try{v.o.stop();v.n.stop();}catch(e){}});tVoices=[];
+function initTrafficVoices(){tVoices.forEach(v=>{try{v.o.stop();v.n.stop();if(v.o2)v.o2.stop();}catch(e){}});tVoices=[];
   for(let i=0;i<3;i++){const g=AC.createGain();g.gain.value=0;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;lp.connect(g);g.connect(ACOUT());
-    const o=AC.createOscillator();o.type='triangle';const og=AC.createGain();og.gain.value=0.5;o.connect(og).connect(lp);o.start();
+    const o=AC.createOscillator();o.type='sawtooth';const og=AC.createGain();og.gain.value=0.32;o.connect(og).connect(lp);o.start();   // dente di sega: armoniche udibili anche dagli altoparlanti di un portatile (prima una triangolare a 30-60 Hz, che non si sentiva)
+    const o2=AC.createOscillator();o2.type='square';const og2=AC.createGain();og2.gain.value=0.12;o2.connect(og2).connect(lp);o2.start();
     const n=AC.createBufferSource();n.buffer=eng?null:null;const b=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),d=b.getChannelData(0);let q=0;for(let k=0;k<d.length;k++){q=0.95*q+0.05*(Math.random()*2-1);d[k]=q*4;}
-    n.buffer=b;n.loop=true;const ng=AC.createGain();ng.gain.value=0.6;n.connect(ng).connect(lp);n.start();tVoices.push({g,lp,o,n,car:null});}}
+    n.buffer=b;n.loop=true;const ng=AC.createGain();ng.gain.value=0.6;n.connect(ng).connect(lp);n.start();tVoices.push({g,lp,o,o2,n,car:null});}}
 let sirens=[];
 function initSirens(){sirens.forEach(sv=>{try{sv.o.stop();}catch(e){}});sirens=EMS.map(c=>{const o=AC.createOscillator();o.type=c.em.kind==='fire'?'sawtooth':'square';const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=2200;
   const g=AC.createGain();g.gain.value=0;const pn=AC.createStereoPanner?AC.createStereoPanner():null;o.connect(f).connect(g);if(pn){g.connect(pn).connect(ACOUT());}else g.connect(ACOUT());o.start();return{c,o,g,pn};});}
@@ -127,15 +128,15 @@ let pbCar=null,pbT=0;function passBy(t,v){if(!eng.pbg)return;pbT-=1/60;
     g=Math.min(0.32,Math.pow(Math.min(1,rel/35),2)*0.42/(1+d*d/10));
     pan=Math.max(-0.9,Math.min(0.9,(dx*Math.sin(pl.h)+dz*Math.cos(pl.h))/d));
     if(!isFinite(g))g=0;}
-  eng.pbg.gain.setTargetAtTime(g*(view==='cockpit'?0.8:1),t,0.05);eng.pbf.frequency.setTargetAtTime(700+Math.min(900,v*12),t,0.1);if(eng.pbp)eng.pbp.pan.setTargetAtTime(pan,t,0.05);}
+  eng.pbg.gain.setTargetAtTime(g*(view==='cockpit'?0.8:1)*(CFG.vTraf??1),t,0.05);eng.pbf.frequency.setTargetAtTime(700+Math.min(900,v*12),t,0.1);if(eng.pbp)eng.pbp.pan.setTargetAtTime(pan,t,0.05);}
 function updateTrafficVoices(t){updateSirens(t);if(!tVoices.length)return;tvT-=1/60;
   if(tvT<=0){tvT=0.3;const near=cars.filter(c=>c.mesh.visible).map(c=>[c,Math.hypot(c.mesh.position.x-pl.x,c.mesh.position.z-pl.z)]).filter(a=>a[1]<70).sort((a,b)=>a[1]-b[1]).slice(0,3);
     tVoices.forEach((v,i)=>v.car=near[i]?near[i][0]:null);}
   tVoices.forEach(v=>{const c=v.car;if(!c){v.g.gain.setTargetAtTime(0,t,0.2);return;}
     const dx=c.mesh.position.x-pl.x,dz=c.mesh.position.z-pl.z,d=Math.hypot(dx,dz)||1,[pwx,pwz]=getWorldVel();
     const vr=((c.dx*c.v-pwx)*dx+(c.dz*c.v-pwz)*dz)/d;const dop=343/(343+vr);
-    const rpm=900+(c.v||0)*95+Math.max(0,c.a||0)*400,fq=rpm/60*2*dop;if(!isFinite(fq)||!isFinite(d)){v.g.gain.setTargetAtTime(0,t,0.2);return;}v.o.frequency.setTargetAtTime(fq,t,0.08);
-    v.lp.frequency.setTargetAtTime(300+c.v*25,t,0.1);v.g.gain.setTargetAtTime(Math.min(0.18,(0.05+c.v*0.008)*8/(8+d*d*0.15)),t,0.15);});}
+    const rpm=900+(c.v||0)*95+Math.max(0,c.a||0)*400,fq=rpm/60*2*dop;if(!isFinite(fq)||!isFinite(d)){v.g.gain.setTargetAtTime(0,t,0.2);return;}v.o.frequency.setTargetAtTime(fq,t,0.08);if(v.o2)v.o2.frequency.setTargetAtTime(fq*1.5,t,0.08);
+    v.lp.frequency.setTargetAtTime(520+c.v*40,t,0.1);v.g.gain.setTargetAtTime(Math.min(0.22,(0.07+c.v*0.009)/(1+(d/9)**2))*(CFG.vTraf??1),t,0.15);});}
 // avviso morbido "dong" (superamento del limite): due note calde e basse che sfumano, a volume contenuto
 function dong(){if(!AC)return;const t0=AC.currentTime,out=ACOUT();[[587,0],[440,0.36]].forEach(([f,dt])=>{const t=t0+dt;
   [[1,0.085],[2.01,0.02],[2.98,0.008]].forEach(([k,a])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f*k;
@@ -211,7 +212,7 @@ const AMB={on:false,t:0,g:null,
   dog(v){const t=AC.currentTime,n=1+(Math.random()*3|0);for(let i=0;i<n;i++){const t0=t+i*(0.35+Math.random()*0.2),o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(420,t0);o.frequency.exponentialRampToValueAtTime(260,t0+0.14);f.type='bandpass';f.frequency.value=800;f.Q.value=1.5;
     g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+0.01);g.gain.exponentialRampToValueAtTime(0.0003,t0+0.18);o.connect(f).connect(g).connect(this.g);o.start(t0);o.stop(t0+0.2);}},
   tick(dt){SIREN.tick();if(!AC||!started||!NW)return;const on=CFG.amb!==false&&!paused&&!pl.ended&&AC.state==='running';if(!this.g){if(!on)return;this.init();}
-    const t=AC.currentTime;this.g.gain.setTargetAtTime(on?(view==='cockpit'?0.55:1)*Math.max(0.25,1-Math.abs(pl.vx)/38):0,t,0.4);if(!on)return;
+    const t=AC.currentTime;this.g.gain.setTargetAtTime(on?(view==='cockpit'?0.55:1)*Math.max(0.25,1-Math.abs(pl.vx)/38)*(CFG.vAmb??1):0,t,0.4);if(!on)return;
     const day=Math.max(0,Math.min(1,DAYLV)),act=0.35+0.65*day,L=this.lv;   // di notte tutto più quieto
     this.t-=dt;if(this.t<=0){bellsTick();this.t=0.5;const x=pl.x,z=pl.z,C=NW.cityAt(x,z),ind=NWT&&NWT.indAt&&NWT.indAt(x,z),city=!!C&&!ind,h=pl.terrH||0,rain=WX==='rain';
       let sea=0,lake=0;for(const[a,b]of[[90,0],[-90,0],[0,90],[0,-90],[0,0],[60,60],[-60,-60]]){const w=waterLv(x+a,z+b);if(w){if(w.lv<1)sea++;else lake++;}}

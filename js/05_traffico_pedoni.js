@@ -91,7 +91,7 @@ lanes.filter(l=>l.ring).forEach(ln=>{const n=12;for(let i=0;i<n;i++){spawn(ln,i*
 function aiHonk(c,dur){if(!AC||c.honkCd>0)return;c.honkCd=3+Math.random()*2;
   const p=c.mesh.position,dist=Math.hypot(p.x-pl.x,p.z-pl.z);if(dist>70)return;
   const H=c.horn,t=AC.currentTime,g=AC.createGain(),f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=H.cut;f.Q.value=2;
-  const vol=0.32/(1+dist/9);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.02);g.gain.setValueAtTime(vol,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+0.05);
+  const vol=0.32/(1+dist/9)*(CFG.vHorn??0.5);if(vol<0.002)return;   // volume regolabile (Audio → Clacson degli altri veicoli); predefinito metà di primag.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.02);g.gain.setValueAtTime(vol,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+0.05);
   f.connect(g).connect(ACOUT());
   (H.single?[H.f]:[H.f,H.f*H.ratio]).forEach(fr=>{const o=AC.createOscillator();o.type=H.wave;o.frequency.value=fr;o.detune.value=H.det;o.connect(f);o.start(t);o.stop(t+dur+0.1);});
   if(dur<0.4&&Math.random()<0.6){c.honkCd=0;setTimeout(()=>{aiHonk(c,0.25);c.honkCd=4;},380);}}
