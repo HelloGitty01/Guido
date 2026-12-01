@@ -211,7 +211,9 @@ const CKINTRO=(()=>{let root=null,iv=null;
   }catch(e){console.warn('intro abitacolo',e);}}
   // stacco fra un'inquadratura e l'altra: il parabrezza va al nero e torna
   function dip(){if(!root||!root.__shade)return;const sh=root.__shade;sh.style.transition='opacity .45s ease';sh.style.opacity='1';setTimeout(()=>{if(root){sh.style.transition='opacity .9s ease';sh.style.opacity='0';}},700);}
-  function stop(){if(iv)clearInterval(iv);iv=null;if(root)root.remove();root=null;const cv=renderer.domElement;cv.style.filter='';cv.style.transition='';}
+  // finale dopo circa 30 s (sempre su un tempo forte): sfuma al nero e torna il logo al centro, col pulsante che batte come un cuore
+  function finale(){st='end';if(shade){shade.style.transition='opacity 1.6s ease';shade.style.opacity='1';}const sp=root&&root.parentNode;if(sp){const lg=sp.querySelector('img.logo');if(lg){lg.style.transition='opacity 1.2s';lg.style.opacity='0';}setTimeout(()=>{if(on&&lg)lg.style.cssText='';if(on)sp.classList.add('fine');},1700);}}
+  function stop(){const sp=root&&root.parentNode;if(sp)sp.classList.remove('fine');if(iv)clearInterval(iv);iv=null;if(root)root.remove();root=null;const cv=renderer.domElement;cv.style.filter='';cv.style.transition='';}
   return{start,stop,dip,get on(){return !!root;}};})();
 // ================= INTRO: Valdorna, un giorno nella capitale, a tempo con la sigla =================
 // Si apre con un volo d'uccello sulla città, poi tagli secchi a tempo di musica ("Driving", 115 battiti al minuto):
@@ -221,7 +223,7 @@ const CKINTRO=(()=>{let root=null,iv=null;
 // tramonto, crepuscolo, notte, notte di pioggia). Tutta la zona si costruisce una volta sola a schermo nero, all'inizio.
 const DRONE=(()=>{let BIRDA=0,NX=null,on=false,root=null,shade=null,S=null,seq=[],si=0,st='load',wait=0,wx0=null,pl0=null,P=null,ROADS=null,TOP=null,loops=0;
   const BEAT=60/115,BAR=BEAT*4,OFF=1.088;   // griglia della sigla: primo tempo forte a 1,088 s (misurata sul file)
-  let mS=null,CP=null,CL=null,T=0,lastIdx=null,bars=0,frac=0,useM=null;
+  let Tr=null,mS=null,CP=null,CL=null,T=0,lastIdx=null,bars=0,frac=0,useM=null;
   const LK={alba:{clk:6.05,wx:'fog'},mattina:{clk:8.4,wx:'clear'},oro:{clk:17.4,wx:'clear'},mezzodi:{clk:12.6,wx:'clear'},pioggia:{clk:15.2,wx:'rain'},
     tramonto:{clk:19.1,wx:'clear'},crepuscolo:{clk:20.15,wx:'clear'},notte:{clk:22.6,wx:'clear'},nottepioggia:{clk:23.4,wx:'rain'}};
   const SEQ=[['avenue','mezzodi',2],['car','mattina',2],['orbit','tramonto',2],['walk','alba',1],['car','pioggia',1],['rise','crepuscolo',2],['avenue','notte',2],['walk','nottepioggia',1],['car','notte',1],['orbit','crepuscolo',2]];
@@ -240,8 +242,8 @@ const DRONE=(()=>{let BIRDA=0,NX=null,on=false,root=null,shade=null,S=null,seq=[
   function pickRoad(need,wide){const L=roads().filter(c=>c.left>need+10&&(!wide||c.w>=10));const A=L.length?L:roads().filter(c=>c.left>need*0.6);if(!A.length)return null;
     A.sort((a,b)=>a.d-b.d);const c=A[Math.floor(Math.pow(Math.random(),1.6)*Math.min(A.length,60))];return path(c,need+60);}
   // ---------- volo d'uccello: curva morbida che arriva da fuori, scende fra i grattacieli, vira sulla piazza e risale ----------
-  function bird(a){f=[Math.cos(a),Math.sin(a)],n=[-f[1],f[0]],sd=Math.random()<0.5?1:-1,g=NW.H(P.x,P.z);
-    const K=[[-950,0,300],[-620,170,200],[-300,190,120],[0,200,90],[250,140,105],[390,-40,150],[330,-300,215]].map(([u,v,h])=>[P.x+f[0]*u+n[0]*v*sd,P.z+f[1]*u+n[1]*v*sd,g+h]);
+  function bird(a){const f=[Math.cos(a),Math.sin(a)],n=[-f[1],f[0]],sd=Math.random()<0.5?1:-1,g=NW.H(P.x,P.z);
+    const K=[[-800,80,270],[-520,105,215],[-260,130,160],[0,155,118],[230,170,100],[430,180,108],[650,185,130]].map(([u,v,h])=>[P.x+f[0]*u+n[0]*v*sd,P.z+f[1]*u+n[1]*v*sd,g+h]);   // planata quasi diritta, niente virate
     const cr=(p0,p1,p2,p3,t)=>{const t2=t*t,t3=t2*t;return 0.5*(2*p1+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);};
     const M=240,X=[],Y=[],Z=[],top=tops();for(let i=0;i<=M;i++){const s=i/M*(K.length-3),k=Math.min(K.length-4,Math.floor(s)),t=s-k,q=[0,1,2].map(c=>cr(K[k][c],K[k+1][c],K[k+2][c],K[k+3][c],t));
       X.push(q[0]);Z.push(q[1]);Y.push(Math.max(q[2],top(q[0],q[1])+28,NW.H(q[0],q[1])+40));}
@@ -259,7 +261,7 @@ const DRONE=(()=>{let BIRDA=0,NX=null,on=false,root=null,shade=null,S=null,seq=[
   // pedoni: nascono fra 60 e 230 m dal "giocatore", che quindi si mette poco lontano dal marciapiede inquadrato
   function peds(x,z){const T=NWT&&NWT.TRF;if(!T)return;const a=Math.random()*6.283;pl.x=x+Math.cos(a)*100;pl.z=z+Math.sin(a)*100;try{for(let n=0;n<10;n++)T.step(0.26);}catch(e){}}
   function next(){if(si>=seq.length){seq=nextSeq();si=0;}const[ty,lk,nb]=seq[si++];return mkShot(ty,lk,nb);}
-  function cut(){S=NX||next();NX=null;S.p0=bars+frac;S.end=Math.floor(S.p0+0.02)+S.nb;if(S.end-S.p0<0.6)S.end+=1;
+  function cut(){S=NX||next();NX=null;S.p0=bars+frac;S.end=Math.floor(S.p0+0.02)+S.nb;if(S.end-S.p0<(S.ty==='bird'?3.5:0.6))S.end+=1;
     look(S.look);if(S.ty==='walk'){const q=S.p.at(5);peds(q.x,q.z);}}
   function prepareAll(){const T=NWT&&NWT.TRF;tops();roads();
     // quartieri dettagliati anche lungo la linea del volo d'uccello (che va e viene sempre lungo lo stesso asse)
@@ -272,17 +274,17 @@ const DRONE=(()=>{let BIRDA=0,NX=null,on=false,root=null,shade=null,S=null,seq=[
     if(m!=null){const b=(mS-OFF)/BAR;idx='m'+Math.floor(b);f=b-Math.floor(b);}else{idx='i'+Math.floor(T/BAR);f=T/BAR-Math.floor(T/BAR);}
     if(lastIdx!==null&&idx!==lastIdx)bars++;lastIdx=idx;frac=f;return bars+frac;}
   function start(sp){try{if(on||!NW||!NWT)return;P=(window.__PIAZ||[]).find(q=>q.n==='Valdorna');if(!P){const C=NW.cities&&NW.cities.find(c=>c.n==='Valdorna');if(C)P={x:C.wx,z:C.wz,n:'Valdorna'};}if(!P)return;
-    wx0=WX;pl0={x:pl.x,z:pl.z,h:pl.h};BIRDA=Math.random()*6.283;NX=null;on=true;st='load';wait=2;seq=[];si=0;loops=0;S=null;T=0;lastIdx=null;bars=0;frac=0;mS=null;CP=null;
+    wx0=WX;pl0={x:pl.x,z:pl.z,h:pl.h};BIRDA=Math.random()*6.283;NX=null;on=true;st='load';wait=2;seq=[];si=0;loops=0;S=null;T=0;Tr=null;lastIdx=null;bars=0;frac=0;mS=null;CP=null;
     root=document.createElement('div');root.style.cssText='position:absolute;inset:0;z-index:0;pointer-events:none';sp.insertBefore(root,sp.firstChild);
     shade=document.createElement('div');shade.style.cssText='position:absolute;inset:0;background:#000;opacity:1;transition:opacity 1s ease';root.appendChild(shade);}catch(e){console.warn('intro Valdorna',e);on=false;}}
   function frame(dt){if(!on)return false;dt=Math.min(dt,0.05);
     if(st==='load'){if(wait-->0)return true;try{prepareAll();}catch(e){console.warn('intro Valdorna',e);}clock(0);seq=nextSeq();si=0;cut();st='play';
       requestAnimationFrame(()=>{if(shade){shade.style.transition='opacity 1.2s ease';shade.style.opacity='0';}});}
-    const p=clock(dt);if(p>=S.end)cut();else if(!NX&&p-S.p0>0.5)NX=next();   // la ripresa seguente si prepara in anticipo: sul tempo forte resta solo lo stacco
+    if(st==='end')return true;
+    const p=clock(dt);if(Tr==null)Tr=p;if(p>=S.end){if(p-Tr>=13.5){finale();return true;}cut();}   // ~14 battute = circa 30 s di siglaelse if(!NX&&p-S.p0>0.5)NX=next();   // la ripresa seguente si prepara in anticipo: sul tempo forte resta solo lo stacco
     try{if(NWT&&NWT.TRF)NWT.TRF.step(dt);}catch(e){}if(typeof updateRain==='function')updateRain(dt);
     const u=Math.max(0,Math.min(1,(p-S.p0)/(S.end-S.p0))),e=u*u*(3-2*u),dur=(S.end-S.p0)*BAR,el=u*dur,H=(x,z)=>NW.H(x,z);let px,py,pz,lx,ly,lz,fov=50;
-    if(S.ty==='bird'){const q=S.b.at(u),q2=S.b.at(u+0.06);px=q[0];py=q[1];pz=q[2];lx=q2[0];lz=q2[2];ly=q2[1]-34;fov=62;
-      {const w=Math.max(0,Math.min(1,(u-0.5)/0.4)),k=w*w*(3-2*w);lx+=(S.x-lx)*k;lz+=(S.z-lz)*k;ly+=(S.g+45-ly)*k;}}   // nel finale lo sguardo gira sui grattacieli del centro
+    if(S.ty==='bird'){const q=S.b.at(u),q2=S.b.at(u+0.06);px=q[0];py=q[1];pz=q[2];lx=q2[0];lz=q2[2];ly=q2[1]-34;fov=62;}
     else if(S.ty==='orbit'){const a=S.a0+S.dir*e*0.55,r=340*(1.05-0.12*e);px=S.x+Math.cos(a)*r;pz=S.z+Math.sin(a)*r;py=S.g+200-e*30;lx=S.x;lz=S.z;ly=S.g;fov=52;}
     else if(S.ty==='avenue'){const s=el*22,q=S.p.at(s),q2=S.p.at(s+75);px=q.x;pz=q.z;py=q.h+30-8*e;lx=q2.x;lz=q2.z;ly=q2.h+1;fov=56;}
     else if(S.ty==='car'){const s=el*15,q=S.p.at(s),d=S.p.dir(s),o=Math.min(S.p.w/4,2.2)*S.side,q2=S.p.at(s+40),d2=S.p.dir(s+40);px=q.x-d.dz*o;pz=q.z+d.dx*o;py=q.h+1.25;lx=q2.x-d2.dz*o;lz=q2.z+d2.dx*o;ly=q2.h+1.05;fov=62;}
@@ -295,9 +297,11 @@ const DRONE=(()=>{let BIRDA=0,NX=null,on=false,root=null,shade=null,S=null,seq=[
     px=CP[0];py=CP[1];pz=CP[2];camera.position.set(px,py,pz);camera.lookAt(CL[0],CL[1],CL[2]);
     if(Math.abs(camera.fov-fov)>0.05){camera.fov=fov;camera.updateProjectionMatrix();}
     sun.position.set(px+SUNOFF.x,py+SUNOFF.y,pz+SUNOFF.z);sun.target.position.set(px,py,pz);return true;}
-  function stop(){if(!on)return;on=false;window.__tileFreeze=false;if(root)root.remove();root=shade=null;
+  // finale dopo circa 30 s (sempre su un tempo forte): sfuma al nero e torna il logo al centro, col pulsante che batte come un cuore
+  function finale(){st='end';if(shade){shade.style.transition='opacity 1.6s ease';shade.style.opacity='1';}const sp=root&&root.parentNode;if(sp){const lg=sp.querySelector('img.logo');if(lg){lg.style.transition='opacity 1.2s';lg.style.opacity='0';}setTimeout(()=>{if(on&&lg)lg.style.cssText='';if(on)sp.classList.add('fine');},1700);}}
+  function stop(){const sp=root&&root.parentNode;if(sp)sp.classList.remove('fine');if(!on)return;on=false;window.__tileFreeze=false;if(root)root.remove();root=shade=null;
     if(pl0){pl.x=pl0.x;pl.z=pl0.z;pl.h=pl0.h;pl0=null;}{const sw=document.getElementById('selWx');WX=sw?sw.value:(wx0||'clear');}applyEnv();}
-  return{start,stop,frame,get on(){return on;},get shot(){return S;},go(i){if(on&&st==='play'){if(si>=seq.length)seq=nextSeq();si=i%seq.length;NX=null;cut();}}};})();   // go: salta a una ripresa (per le prove)
+  return{start,stop,frame,get on(){return on;},get st(){return st;},get shot(){return S;},go(i){if(on&&st==='play'){if(si>=seq.length)seq=nextSeq();si=i%seq.length;NX=null;cut();}}};})();   // go: salta a una ripresa (per le prove)
 window.__ckIntro=DRONE;
 
 function ckNeedles(){const C=CKO.cfg,kmh=Math.abs(pl.vx)*3.6,rpm=pl.rpm||0,dk=CKO.dark||0,key=Math.round(kmh)+'|'+Math.round(rpm/50)+'|'+Math.round(dk*20);if(key===CKO.nv)return;CKO.nv=key;
