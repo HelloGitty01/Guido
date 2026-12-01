@@ -11,6 +11,8 @@ const CTRL_LBL={thr:'Acceleratore',brk:'Freno',hold:'Mantieni velocità (tenere 
 let CTRL=JSON.parse(JSON.stringify(CTRL_DEF));
 try{const sv=JSON.parse(localStorage.getItem('sim_ctrl')||'null');if(sv){Object.assign(CTRL.keys,sv.keys||{});if(sv.pad){Object.assign(CTRL.pad,sv.pad);CTRL.pad.btn=Object.assign({},CTRL_DEF.pad.btn,sv.pad.btn||{});}}}catch(e){}
 function saveCtrl(){try{localStorage.setItem('sim_ctrl',JSON.stringify(CTRL));}catch(e){}}
+// niente più volante e pedaliera: una vecchia calibrazione faceva trattare anche il gamepad come un volante (levetta = angolo delle ruote, sterzo istantaneo)
+if(CTRL.pad&&CTRL.pad.cal){delete CTRL.pad.cal;saveCtrl();}
 const actOf=code=>{for(const k in CTRL.keys)if(CTRL.keys[k].includes(code)&&code)return k;return null;};
 const keyName=c=>!c?'—':({ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'}[c])||c.replace(/^Key/,'').replace(/^Digit/,'').replace('Arrow','Freccia ').replace('Comma',',').replace('Period','.').replace('Space','Spazio').replace('Enter','Invio').replace('Shift','Maiusc ').replace('Control','Ctrl ');
 let ctrlWait=null;   // {kind:'key',act,slot} | {kind:'btn',act} | {kind:'axis',what}
@@ -18,9 +20,7 @@ function ctrlUI(){const ov=document.getElementById('ctrlOv'),bx=document.getElem
   const P=CTRL.pad,ax=a=>a==='auto'?'auto':(a<0?'—':'asse '+a);
   let h='<h3>Tastiera</h3><table>';
   Object.keys(CTRL.keys).forEach(k=>{h+=`<tr><td>${CTRL_LBL[k]}</td>`+[0,1].map(i=>`<td><button class="sm cb" data-k="${k}" data-i="${i}">${ctrlWait&&ctrlWait.act===k&&ctrlWait.slot===i?'premi…':keyName(CTRL.keys[k][i])}</button></td>`).join('')+'</tr>';});
-  h+='</table><h3>Gamepad / volante</h3>';
-  {const C=CTRL.pad.cal;h+=`<div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0 10px"><button class="sm" id="calGo">🎮 Calibra volante e pedali</button>`+(C&&C.ok?`<span style="color:#9fdc9f">✓ calibrato</span><button class="sm" id="calDel">Togli calibrazione</button>`:'')+`</div>`;
-   if(C&&C.ok)h+=`<div class="row" style="gap:10px;flex-wrap:wrap;font-size:13px"><label>Curva sterzo <input type="range" id="calGs" min="1" max="2" step="0.05" value="${C.gs}"> <b id="calGsV">${C.gs.toFixed(2)}</b></label><label>Curva freno <input type="range" id="calGb" min="1" max="2.5" step="0.05" value="${C.gb}"> <b id="calGbV">${C.gb.toFixed(2)}</b></label><label>Zona morta <input type="range" id="calDz" min="0" max="0.1" step="0.005" value="${C.dz}"> <b id="calDzV">${Math.round(C.dz*100)}%</b></label></div>`;}
+  h+='</table><h3>Gamepad</h3>';
   h+='<table>';
   h+=`<tr><td>Sterzo</td><td colspan=2><button class="sm ca" data-w="steer">${ctrlWait&&ctrlWait.what==='steer'?'gira a destra…':ax(P.steer.a)+(P.steer.s<0?' (invertito)':'')}</button></td></tr>`;
   h+=`<tr><td>Pedali</td><td colspan=2><select id="pedMode"><option value="one"${P.pedal.mode==='one'?' selected':''}>un asse (su gas, giù freno)</option><option value="two"${P.pedal.mode==='two'?' selected':''}>due assi separati</option></select></td></tr>`;
