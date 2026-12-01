@@ -183,6 +183,8 @@ th.addEventListener('mousedown',()=>setHorn(true));th.addEventListener('mouseup'
 // ---- dispositivo di guida: ognuno ha le sue regolazioni (pagina Comandi) ----
 // devRap: rapidità con cui il volante segue il comando; devExp: quanto è dolce il comando vicino al centro
 function devRap(d){d=d||pl.inDev;return d==='pad'?(CFG.psteer==='prog'?(CFG.prap??0.8):(CFG.pdrap??1.6)):d==='touch'?(CFG.trap??CFG.rap??1):d==='mouse'?(CFG.mrap??1):(CFG.rap??1);}
+// ritorno al centro del gamepad: quando il comando torna verso il centro il volante si raddrizza più in fretta di quanto gira (come in un'auto vera)
+function devRet(tgt,cur){return pl.inDev==='pad'&&Math.abs(tgt)<Math.abs(cur)-1e-3?(CFG.pret??2.5):1;}
 function devExp(d){d=d||pl.inDev;return d==='pad'?(CFG.psteer==='prog'?1.6+0.5*(CFG.pprec??1.2):1):d==='touch'?1.2+0.5*(CFG.tprec??CFG.prec??1):d==='mouse'?1.2+0.5*(CFG.mprec??1):1.6+0.5*(CFG.prec??1);}
 // mouse: posizione orizzontale rispetto al centro = sterzo, tasto sinistro gas, tasto destro freno (solo se il dispositivo scelto è il mouse)
 const MOUSE={x:null,l:false,r:false};
@@ -232,7 +234,7 @@ function readInput(dt){
   else if(CFG.dev==='mouse'&&MOUSE.x!=null&&!paused){const W=innerWidth||1,dx=(MOUSE.x-W/2)/(W*0.42)*(CFG.msens??1);analog=true;pl.inDev='mouse';pl.steerTgt=Math.max(-1,Math.min(1,dx));
     {const ramp=[0.8,0.6,0.45][CFG.aids??1]||0.6;pl.mT=MOUSE.l?Math.min(1,(pl.mT||0)+dt/ramp):0;pl.mB=MOUSE.r?Math.min(1,(pl.mB||0)+dt/(ramp*0.85)):0;if(MOUSE.l)thr=Math.max(thr,0.3+0.7*pl.mT);if(MOUSE.r)brk=Math.max(brk,0.25+0.75*pl.mB);}}
   if(!analog)pl.inDev='kb';
-  if(analog){const d=pl.steerTgt-pl.steerIn;pl.steerIn+=Math.sign(d)*Math.min(Math.abs(d),1.8*devRap()*dt);pl.steerAnalog=true;}
+  if(analog){const d=pl.steerTgt-pl.steerIn;pl.steerIn+=Math.sign(d)*Math.min(Math.abs(d),1.8*devRap()*devRet(pl.steerTgt,pl.steerIn)*dt);pl.steerAnalog=true;}
   else{
     pl.steerAnalog=false;
     if(steerT!==0){

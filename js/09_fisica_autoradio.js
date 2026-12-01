@@ -228,7 +228,7 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
     const fx=Math.cos(pl.h),fz=-Math.sin(pl.h),fw=fx*tx+fz*tz;if(Math.abs(fw)>0.9){const sg=Math.sign(fw),rx=-tz*sg,rz=tx*sg,lat=(pl.x-R.X[i])*rx+(pl.z-R.Z[i])*rz,want=R.o?(R.w>=9?(lat>0?1.75:-1.75):0):Math.min(R.w/4,2.1),e=lat-want,psi=fx*rx+fz*rz;
       if(Math.abs(e)<2.2){const corr=Math.max(-0.03,Math.min(0.03,(-0.03*e-0.35*psi)/(1+v/25)))*(1-Math.abs(si)/0.12);tgtD+=corr;pl.lka=corr;}}}}
   if(AID>0&&avx>7&&pl.vx>0){const bF=Math.atan2(pl.vy+pl.r*a,avx),lim=AID===2?0.19:0.24;tgtD=Math.max(bF-lim,Math.min(bF+lim,tgtD));}
-  const dd=tgtD-pl.delta,rateD=0.9*devRap()*(P.steerRate||1)/(1+v/13);
+  const dd=tgtD-pl.delta,rateD=0.9*devRap()*devRet(tgtD,pl.delta)*(P.steerRate||1)/(1+v/13);
   pl.delta+=Math.sign(dd)*Math.min(Math.abs(dd),rateD*dt);
   const d=pl.delta+pl.pull,td=Math.tan(d);
   // gomme: curva di aderenza (tipo Pacejka) e forza laterale con ritardo di risposta
