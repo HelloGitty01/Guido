@@ -16,12 +16,12 @@ if(CTRL.pad&&CTRL.pad.cal){delete CTRL.pad.cal;saveCtrl();}
 const actOf=code=>{for(const k in CTRL.keys)if(CTRL.keys[k].includes(code)&&code)return k;return null;};
 const keyName=c=>!c?'—':({ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'}[c])||c.replace(/^Key/,'').replace(/^Digit/,'').replace('Arrow','Freccia ').replace('Comma',',').replace('Period','.').replace('Space','Spazio').replace('Enter','Invio').replace('Shift','Maiusc ').replace('Control','Ctrl ');
 let ctrlWait=null;   // {kind:'key',act,slot} | {kind:'btn',act} | {kind:'axis',what}
-function ctrlUI(){const ov=document.getElementById('ctrlOv'),bx=document.getElementById('ctrlBody');if(!ov)return;
+function ctrlUI(){const kb=document.getElementById('kbBody'),bx=document.getElementById('padBody');if(!kb||!bx)return;
   const P=CTRL.pad,ax=a=>a==='auto'?'auto':(a<0?'—':'asse '+a);
-  let h='<h3>Tastiera</h3><table>';
+  let h='<h3>Tasti</h3><table>';
   Object.keys(CTRL.keys).forEach(k=>{h+=`<tr><td>${CTRL_LBL[k]}</td>`+[0,1].map(i=>`<td><button class="sm cb" data-k="${k}" data-i="${i}">${ctrlWait&&ctrlWait.act===k&&ctrlWait.slot===i?'premi…':keyName(CTRL.keys[k][i])}</button></td>`).join('')+'</tr>';});
-  h+='</table><h3>Gamepad</h3>';
-  h+='<table>';
+  h+='</table><p class="note">Clicca un comando e premi il tasto. Canc toglie il tasto, Esc annulla.</p>';kb.innerHTML=h;
+  h='<h3>Comandi del gamepad</h3><table>';
   h+=`<tr><td>Sterzo</td><td colspan=2><button class="sm ca" data-w="steer">${ctrlWait&&ctrlWait.what==='steer'?'gira a destra…':ax(P.steer.a)+(P.steer.s<0?' (invertito)':'')}</button></td></tr>`;
   h+=`<tr><td>Pedali</td><td colspan=2><select id="pedMode"><option value="one"${P.pedal.mode==='one'?' selected':''}>un asse (su gas, giù freno)</option><option value="two"${P.pedal.mode==='two'?' selected':''}>due assi separati</option></select></td></tr>`;
   if(P.pedal.mode==='one')h+=`<tr><td>Asse gas/freno</td><td colspan=2><button class="sm ca" data-w="pedal">${ctrlWait&&ctrlWait.what==='pedal'?'spingi verso il gas…':ax(P.pedal.a)}</button></td></tr>`;
@@ -31,41 +31,45 @@ function ctrlUI(){const ov=document.getElementById('ctrlOv'),bx=document.getElem
    h+=`<tr><td>Leva del cambio</td><td colspan=2><select id="levMode"><option value="one"${L.mode!=='two'?' selected':''}>un comando: alterna D e R</option><option value="two"${L.mode==='two'?' selected':''}>indietro = D, avanti = R</option></select></td></tr>`;
    if(L.mode==='two'){h+=`<tr><td>Leva indietro → D</td><td colspan=2><button class="sm cl" data-w="D">${w('D')?'tira la leva indietro…':nm(L.D)}</button></td></tr>`;h+=`<tr><td>Leva avanti → R</td><td colspan=2><button class="sm cl" data-w="R">${w('R')?'spingi la leva avanti…':nm(L.R)}</button></td></tr>`;}}
   Object.keys(P.btn).forEach(k=>{if(P.lever&&P.lever.mode==='two'&&(k==='gear'||k==='gD'||k==='gR'))return;h+=`<tr><td>${CTRL_LBL[k]}</td><td colspan=2><button class="sm cp" data-k="${k}">${ctrlWait&&ctrlWait.kind==='btn'&&ctrlWait.act===k?'premi un pulsante…':(P.btn[k]<0?'—':'pulsante '+P.btn[k])}</button></td></tr>`;});
-  h+='</table><p style="opacity:.7;font-size:12px">Clicca un comando e premi il tasto (o muovi l\'asse, o premi il pulsante). Canc toglie il tasto, Esc annulla.</p>';
-  bx.innerHTML=h;
-  bx.querySelectorAll('.cb').forEach(b=>b.onclick=()=>{ctrlWait={kind:'key',act:b.dataset.k,slot:+b.dataset.i};ctrlUI();});
+  h+='</table><p class="note">Clicca un comando, poi muovi la levetta o premi il pulsante sul gamepad. Esc annulla.</p>';
+  bx.innerHTML=h;if(typeof padDevs==='function')padDevs();
+  kb.querySelectorAll('.cb').forEach(b=>b.onclick=()=>{ctrlWait={kind:'key',act:b.dataset.k,slot:+b.dataset.i};ctrlUI();});
   bx.querySelectorAll('.cp').forEach(b=>b.onclick=()=>{ctrlWait={kind:'btn',act:b.dataset.k,base:padSnap()};ctrlUI();});
   bx.querySelectorAll('.cl').forEach(b=>b.onclick=()=>{ctrlWait={kind:'lever',which:b.dataset.w,base:padSnap()};ctrlUI();});
   {const lm=document.getElementById('levMode');if(lm)lm.onchange=()=>{P.lever.mode=lm.value;saveCtrl();ctrlUI();};}
   bx.querySelectorAll('.ca').forEach(b=>b.onclick=()=>{ctrlWait={kind:'axis',what:b.dataset.w,base:padSnap()};ctrlUI();});
   const pm=document.getElementById('pedMode');if(pm)pm.onchange=()=>{P.pedal.mode=pm.value;saveCtrl();ctrlUI();};
-  const cg=document.getElementById('calGo');if(cg)cg.onclick=()=>CAL.start();const cd=document.getElementById('calDel');if(cd)cd.onclick=()=>{CTRL.pad.cal=null;saveCtrl();ctrlUI();};
-  [['calGs','gs',v=>v.toFixed(2)],['calGb','gb',v=>v.toFixed(2)],['calDz','dz',v=>Math.round(v*100)+'%']].forEach(([id,k,f])=>{const e=document.getElementById(id);if(e)e.oninput=()=>{CTRL.pad.cal[k]=+e.value;document.getElementById(id+'V').textContent=f(+e.value);saveCtrl();};});}
+}
 // volante/pedaliera: tra i dispositivi collegati sceglie quello vero (con assi), preferendo quello calibrato; ignora cuffie, tastiere e dispositivi virtuali senza assi
-function padMain(){const L=(navigator.getGamepads?[...navigator.getGamepads()]:[]).filter(g=>g&&g.connected!==false);if(!L.length)return null;const id=CTRL&&CTRL.pad&&CTRL.pad.cal&&CTRL.pad.cal.id;
+function padList(){return(navigator.getGamepads?[...navigator.getGamepads()]:[]).filter(g=>g&&g.connected!==false);}
+// il gamepad scelto nella pagina Comandi (CFG.padId); se non c'è, quello con più assi
+function padMain(){const L=padList();if(!L.length)return null;const id=CFG.padId;
   if(id){const m=L.find(g=>g.id===id&&g.axes.length);if(m)return m;}
-  const A=L.filter(g=>g.axes.length>=1);if(!A.length)return L[0];return A.sort((a,b)=>(b.axes.length-a.axes.length)||(b.timestamp-a.timestamp))[0];}
-function padSnap(){const gp=padMain();return gp?{ax:[...gp.axes],bt:gp.buttons.map(b=>b.pressed||b.value>0.5)}:{ax:[],bt:[]};}
+  const A=L.filter(g=>g.axes.length>=1);if(!A.length)return L[0];const sc=g=>(g.mapping==='standard'?100:0)+Math.min(g.buttons.length,20)*3+Math.min(g.axes.length,8);   // un gamepad vero: mappatura standard e tanti pulsanti (i dispositivi virtuali hanno tanti assi ma niente pulsanti)
+  return A.sort((a,b)=>(sc(b)-sc(a))||(b.timestamp-a.timestamp))[0];}
+function padSnap(){const m={};for(const g of padList())m[g.index]={ax:[...g.axes],bt:g.buttons.map(b=>b.pressed||b.value>0.5)};return m;}
 // cattura dei tasti prima del gioco
-addEventListener('keydown',e=>{if(!ctrlWait||ctrlWait.kind!=='key')return;e.preventDefault();e.stopImmediatePropagation();
+addEventListener('keydown',e=>{if(ctrlWait&&ctrlWait.kind!=='key'&&e.code==='Escape'){ctrlWait=null;ctrlUI();return;}if(!ctrlWait||ctrlWait.kind!=='key')return;e.preventDefault();e.stopImmediatePropagation();
   if(e.code==='Escape'){ctrlWait=null;ctrlUI();return;}
   const {act,slot}=ctrlWait;if(e.code==='Delete'||e.code==='Backspace')CTRL.keys[act][slot]='';
   else{for(const k in CTRL.keys)CTRL.keys[k]=CTRL.keys[k].map(c=>c===e.code?'':c);CTRL.keys[act][slot]=e.code;}
   ctrlWait=null;saveCtrl();ctrlUI();},true);
 // cattura di assi e pulsanti del gamepad
-(function padPoll(){if(ctrlWait&&ctrlWait.kind!=='key'){const gp=padMain();
-    if(gp){const B=ctrlWait.base;
+// si ascoltano tutti i gamepad collegati: quello che si muove diventa il gamepad scelto
+(function padPoll(){if(ctrlWait&&ctrlWait.kind!=='key'){for(const gp of padList()){if(!ctrlWait)break;
+    if(!ctrlWait.base[gp.index]){ctrlWait.base[gp.index]={ax:[...gp.axes],bt:gp.buttons.map(b=>b.pressed||b.value>0.5)};continue;}
+    {const B=ctrlWait.base[gp.index],pick=()=>{if(CFG.padId!==gp.id){CFG.padId=gp.id;try{localStorage.setItem('sim_cfg',JSON.stringify(CFG));}catch(e){}}};
       if(ctrlWait.kind==='lever'){const P=CTRL.pad,L=P.lever||(P.lever={mode:'two'});let q=null;const i=gp.buttons.findIndex((b,j)=>(b.pressed||b.value>0.5)&&!B.bt[j]);
         if(i>=0){q={t:'b',i};Object.keys(P.btn).forEach(k=>{if(P.btn[k]===i)P.btn[k]=-1;});}
         else{let bi=-1,bd=0;gp.axes.forEach((v,j)=>{const d=v-(B.ax[j]||0);if(Math.abs(d)>Math.abs(bd)){bd=d;bi=j;}});if(bi>=0&&Math.abs(bd)>0.5&&bi!==P.steer.a)q={t:'a',i:bi,s:bd>0?1:-1,rest:B.ax[bi]||0};}
-        if(q){L[ctrlWait.which]=q;ctrlWait=null;saveCtrl();ctrlUI();}}
-      else if(ctrlWait.kind==='btn'){const i=gp.buttons.findIndex((b,j)=>(b.pressed||b.value>0.5)&&!B.bt[j]);if(i>=0){CTRL.pad.btn[ctrlWait.act]=i;ctrlWait=null;saveCtrl();ctrlUI();}}
+        if(q){pick();L[ctrlWait.which]=q;ctrlWait=null;saveCtrl();ctrlUI();}}
+      else if(ctrlWait.kind==='btn'){const i=gp.buttons.findIndex((b,j)=>(b.pressed||b.value>0.5)&&!B.bt[j]);if(i>=0){pick();CTRL.pad.btn[ctrlWait.act]=i;ctrlWait=null;saveCtrl();ctrlUI();}}
       else{let bi=-1,bd=0;gp.axes.forEach((v,j)=>{const d=v-(B.ax[j]||0);if(Math.abs(d)>Math.abs(bd)){bd=d;bi=j;}});
         if(bi>=0&&Math.abs(bd)>0.6){const w=ctrlWait.what,P=CTRL.pad;
           if(w==='steer')P.steer={a:bi,s:bd>0?1:-1};
           else if(w==='pedal')P.pedal={mode:'one',a:bi,s:bd>0?1:-1};
           else P[w]={a:bi,rest:B.ax[bi]||0,full:gp.axes[bi]};
-          ctrlWait=null;saveCtrl();ctrlUI();}}}}
+          pick();ctrlWait=null;saveCtrl();ctrlUI();}}}}}
   requestAnimationFrame(padPoll);})();
 const KEYMAP=CTRL.keys;
 const kd=list=>list.some(k=>keys[k]);
@@ -176,6 +180,17 @@ document.getElementById('tMenu').onclick=()=>showMenu();
 const th=document.getElementById('tHorn');
 th.addEventListener('touchstart',e=>{setHorn(true);e.preventDefault();},{passive:false});th.addEventListener('touchend',()=>setHorn(false));
 th.addEventListener('mousedown',()=>setHorn(true));th.addEventListener('mouseup',()=>setHorn(false));
+// ---- dispositivo di guida: ognuno ha le sue regolazioni (pagina Comandi) ----
+// devRap: rapidità con cui il volante segue il comando; devExp: quanto è dolce il comando vicino al centro
+function devRap(d){d=d||pl.inDev;return d==='pad'?(CFG.prap??0.8):d==='touch'?(CFG.trap??CFG.rap??1):d==='mouse'?(CFG.mrap??1):(CFG.rap??1);}
+function devExp(d){d=d||pl.inDev;return d==='pad'?1.6+0.5*(CFG.pprec??1.2):d==='touch'?1.2+0.5*(CFG.tprec??CFG.prec??1):d==='mouse'?1.2+0.5*(CFG.mprec??1):1.6+0.5*(CFG.prec??1);}
+// mouse: posizione orizzontale rispetto al centro = sterzo, tasto sinistro gas, tasto destro freno (solo se il dispositivo scelto è il mouse)
+const MOUSE={x:null,l:false,r:false};
+addEventListener('mousemove',e=>{MOUSE.x=e.clientX;});
+renderer.domElement.addEventListener('mousedown',e=>{if(CFG.dev!=='mouse')return;if(e.button===0)MOUSE.l=true;if(e.button===2)MOUSE.r=true;});
+addEventListener('mouseup',e=>{if(e.button===0)MOUSE.l=false;if(e.button===2)MOUSE.r=false;});
+renderer.domElement.addEventListener('contextmenu',e=>{if(CFG.dev==='mouse')e.preventDefault();});
+addEventListener('blur',()=>{MOUSE.l=MOUSE.r=false;});
 function readInput(dt){
   if(CINE.intro){pl.thrIn=0;pl.brkIn=1;pl.steerIn*=0.9;return;}
   pl.hb=kd(KEYMAP.hb);pl.flash=kd(KEYMAP.flash||[]);let thr=kd(KEYMAP.thr)?1:0,brk=kd(KEYMAP.brk)?1:0,steerT=(kd(KEYMAP.right)?1:0)-(kd(KEYMAP.left)?1:0),analog=false;
@@ -205,16 +220,20 @@ function readInput(dt){
     pl.wheelIn=false;
     if(CP.pedal.mode==='two'){const nv=(A)=>{if(A.a<0)return 0;const r=gp.axes[A.a]||0,d=(A.full-A.rest)||1;return Math.max(0,Math.min(1,(r-A.rest)/d));};gT=nv(CP.thrA);gB=nv(CP.brkA);}
     else{const yAx=CP.pedal.a==='auto'?((gp.axes.length>3&&Math.abs(gp.axes[3])>0.02)?gp.axes[3]:(gp.axes[1]||0)):(gp.axes[CP.pedal.a]||0);const yv=yAx*(CP.pedal.a==='auto'?-1:CP.pedal.s);gT=Math.max(0,yv);gB=Math.max(0,-yv);}
-    const jdz=CFG.jdz??0.08,jg=CFG.jgain??1;if(Math.abs(ax)>jdz||gT>0.06||gB>0.06){analog=true;pl.steerTgt=Math.sign(ax)*Math.min(1,Math.max(0,Math.abs(ax)-jdz)/(1-jdz)*jg);
+    const jdz=CFG.jdz??0.08,jg=CFG.jgain??1;if(Math.abs(ax)>jdz||gT>0.06||gB>0.06){analog=true;pl.inDev='pad';pl.steerTgt=Math.sign(ax)*Math.min(1,Math.max(0,Math.abs(ax)-jdz)/(1-jdz)*jg);
       if(gT>0.06)thr=Math.max(thr,(gT-0.06)/0.94);if(gB>0.06)brk=Math.max(brk,(gB-0.06)/0.94);}break;}
   if(touch.on){analog=true;thr=Math.max(thr,touch.thr);brk=Math.max(brk,touch.brk);pl.steerTgt=touch.steer;}
-  if(analog){const d=pl.steerTgt-pl.steerIn;pl.steerIn+=Math.sign(d)*Math.min(Math.abs(d),(pl.wheelIn&&!touch.on?12:1.8*CFG.rap)*dt);pl.steerAnalog=true;}
+  if(touch.on)pl.inDev='touch';
+  else if(CFG.dev==='mouse'&&MOUSE.x!=null&&!paused){const W=innerWidth||1,dx=(MOUSE.x-W/2)/(W*0.42)*(CFG.msens??1);analog=true;pl.inDev='mouse';pl.steerTgt=Math.max(-1,Math.min(1,dx));
+    {const ramp=[0.8,0.6,0.45][CFG.aids??1]||0.6;pl.mT=MOUSE.l?Math.min(1,(pl.mT||0)+dt/ramp):0;pl.mB=MOUSE.r?Math.min(1,(pl.mB||0)+dt/(ramp*0.85)):0;if(MOUSE.l)thr=Math.max(thr,0.3+0.7*pl.mT);if(MOUSE.r)brk=Math.max(brk,0.25+0.75*pl.mB);}}
+  if(!analog)pl.inDev='kb';
+  if(analog){const d=pl.steerTgt-pl.steerIn;pl.steerIn+=Math.sign(d)*Math.min(Math.abs(d),1.8*devRap()*dt);pl.steerAnalog=true;}
   else{
     pl.steerAnalog=false;
     if(steerT!==0){
       // tasto premuto: si arriva in circa due decimi di secondo alla "curva giusta" per la velocità (vedi stepPhysics), controsterzo ancora più rapido
       const opp=pl.steerIn!==0&&Math.sign(steerT)!==Math.sign(pl.steerIn);
-      const rate=(opp?9:5)*CFG.rap;
+      const rate=(opp?9:5)*devRap('kb');
       pl.steerIn=Math.max(-1,Math.min(1,pl.steerIn+steerT*rate*dt));
       // tenendo premuto oltre mezzo secondo la curva si stringe gradualmente (come girare di più il volante)
       pl.kbHold=opp?0:Math.abs(pl.steerIn)>0.99?Math.min(1.4,(pl.kbHold||0)+dt):0;

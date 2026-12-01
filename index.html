@@ -57,6 +57,11 @@
   body.photo #dashW,body.cine #dashW{display:none!important}
   #ext{position:fixed;right:12px;bottom:12px;background:rgba(0,0,0,.5);padding:8px 12px;border-radius:10px;font-variant-numeric:tabular-nums;display:none;pointer-events:none}
   #ext b{font-size:26px}
+  .devSel{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.devSel button{flex:1 1 140px;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:inherit;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+  .devSel button.on{background:rgba(179,36,43,.45);border-color:rgba(255,150,150,.6);color:#fff}.devPg{display:none}.devPg.on{display:block}
+  #kbBody table,#padBody table{border-collapse:collapse;margin:8px 0}#kbBody td,#padBody td{padding:3px 8px 3px 0;font-size:14px}#kbBody h3,#padBody h3{margin:12px 0 4px;font-size:15px}
+  .padDev{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid rgba(255,255,255,.12);border-radius:8px;margin:0 0 8px;font-size:13px}.padDev.on{border-color:rgba(255,150,150,.6);background:rgba(179,36,43,.15)}
+  .padDev .nm{flex:1 1 220px;word-break:break-all}.padMon{display:flex;gap:4px;flex-wrap:wrap;align-items:center}.padMon i{display:inline-block;width:34px;height:8px;background:rgba(255,255,255,.12);border-radius:4px;position:relative;overflow:hidden}.padMon i b{position:absolute;top:0;bottom:0;left:50%;background:#e0565d}.padMon u{text-decoration:none;font:11px monospace;padding:1px 4px;border-radius:3px;background:rgba(255,255,255,.08)}.padMon u.p{background:#e0565d;color:#fff}
   .tabp .supSm{justify-self:center;width:min(420px,100%);padding:12px 16px!important;text-align:center}.tabp .supSm h2{font-size:16px!important;margin:0!important;justify-content:center;text-align:center}.tabp .supSm p{font-size:13px;margin:4px 0 8px!important}.tabp .supSm .supBtn{padding:7px 16px!important;font-size:13px!important}
   .tabp .sup{background:linear-gradient(135deg,rgba(179,36,43,.32),rgba(30,20,22,.7))!important;border:1px solid rgba(255,255,255,.16)!important}.tabp .sup h2{color:#fff!important}.tabp .sup h2::first-letter{color:#e0565d}.tabp .sup p{color:#c9ccd1;margin:6px 0 12px}.supBtn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);color:#fff!important;text-decoration:none;font-weight:600}.supBtn:hover{background:rgba(255,255,255,.1)}
   .credBox{padding:0!important;overflow:hidden}.credWin{position:relative;height:min(52vh,460px);overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
@@ -408,12 +413,29 @@
     </section>
   </div>
   <div class="mgrid tabp" data-t="comandi">
-    <section class="card span"><h2>Volante e pedali</h2>
-      <div class="row"><label>Rapidità sterzo <input type="range" id="cfgRap" min="0.5" max="2" step="0.1"></label><label>Precisione al centro <input type="range" id="cfgPrec" min="0.5" max="2" step="0.1"></label></div>
-      <div class="row"><label>Zona morta joystick <input type="range" id="cfgJdz" min="0" max="0.3" step="0.01"></label><label>Sensibilità joystick <input type="range" id="cfgJgain" min="0.6" max="1.6" step="0.05"></label></div>
-      <div class="row"><label>Ritorno al centro <input type="range" id="cfgRit" min="0.3" max="2" step="0.1"></label></div>
-      <div class="row"><label>Comandi su smartphone <select id="cfgTouch"><option value="arco">Velocità e arco (consigliato)</option><option value="volante">Volante e pedali</option><option value="tilt">Inclina il telefono e pedali</option><option value="cursori">Due cursori</option></select></label></div>
-      <div class="row"><button id="ctrlBtn" class="sm">Tasti, gamepad e volante…</button></div>
+    <section class="card span"><h2>Dispositivo di guida</h2>
+      <div class="devSel" id="devSel"><button data-d="kb">⌨️ Tastiera</button><button data-d="pad">🎮 Gamepad / joystick</button><button data-d="mouse">🖱️ Mouse</button><button data-d="touch">📱 Touch</button></div>
+      <div class="devPg" data-d="kb">
+        <div class="row"><label>Rapidità sterzo <input type="range" id="cfgRap" min="0.3" max="2" step="0.1"></label><label>Ritorno al centro <input type="range" id="cfgRit" min="0.3" max="2" step="0.1"></label></div>
+        <div id="kbBody"></div>
+        <div class="row"><button id="ctrlResetKb" class="sm">Ripristina i tasti predefiniti</button></div>
+      </div>
+      <div class="devPg" data-d="pad">
+        <div id="padDevs"></div>
+        <div class="row"><label>Rapidità sterzo <input type="range" id="cfgPrap" min="0.2" max="2" step="0.05"></label><label>Precisione al centro <input type="range" id="cfgPprec" min="0.5" max="2.5" step="0.1"></label></div>
+        <div class="row"><label>Sensibilità levetta <input type="range" id="cfgJgain" min="0.4" max="1.6" step="0.05"></label><label>Zona morta <input type="range" id="cfgJdz" min="0" max="0.3" step="0.01"></label></div>
+        <div id="padBody"></div>
+        <div class="row"><button id="ctrlResetPad" class="sm">Ripristina il gamepad predefinito</button></div>
+      </div>
+      <div class="devPg" data-d="mouse">
+        <p class="note" style="margin:4px 0 10px">Sposta il mouse a sinistra o a destra del centro dello schermo per sterzare · tasto sinistro acceleratore · tasto destro freno · rotella zoom. Marce, frecce e luci restano sui tasti.</p>
+        <div class="row"><label>Sensibilità <input type="range" id="cfgMsens" min="0.4" max="2" step="0.05"></label><label>Precisione al centro <input type="range" id="cfgMprec" min="0.5" max="2.5" step="0.1"></label></div>
+        <div class="row"><label>Rapidità sterzo <input type="range" id="cfgMrap" min="0.3" max="2" step="0.1"></label></div>
+      </div>
+      <div class="devPg" data-d="touch">
+        <div class="row"><label>Comandi su smartphone <select id="cfgTouch"><option value="arco">Velocità e arco (consigliato)</option><option value="volante">Volante e pedali</option><option value="tilt">Inclina il telefono e pedali</option><option value="cursori">Due cursori</option></select></label></div>
+        <div class="row"><label>Rapidità sterzo <input type="range" id="cfgTrap" min="0.3" max="2" step="0.1"></label><label>Precisione al centro <input type="range" id="cfgTprec" min="0.5" max="2" step="0.1"></label></div>
+      </div>
     </section>
   <details class="keys"><summary>Come si guida</summary>
     <kbd>A</kbd> acceleratore · <kbd>Z</kbd> freno · <kbd>,</kbd> sterzo a sinistra · <kbd>.</kbd> sterzo a destra (rilasciando, il volante torna al centro)<br>
@@ -450,7 +472,7 @@
 <ul style="padding-left:18px;margin:0"><li>Sigla: "Driving" – nastelbom</li><li>Radio Guido: "Broken Radio" – mangmaru · "Radio Active" – BearStockMusic · "Radio Jingle" – Alex Morgan · "Got a Space Shuttle Parked in My Yard" (cover) – Tim Kraaijvanger</li></ul>
 <p style="opacity:.7;margin:10px 0 0">Licenza CC BY 4.0: creativecommons.org/licenses/by/4.0 · Tutto il resto (mondo, fisica, audio, plancia) è generato dal programma.</p>
 </div></div></section><section class="card span sup supSm"><h2>♥ Supporta Guido !</h2><p>Guido è gratis e senza pubblicità. Se ti diverte, offrici da bere !</p><a class="supBtn" href="https://buy.stripe.com/eVqaEZanK0EKcA38ZcejK01" target="_blank" rel="noopener">🍹 Offrici da bere</a></section></div>
-  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v128 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
+  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v129 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
 </div></div>
 <div id="hud"></div>
 <canvas id="mini" width="200" height="200" style="position:fixed;right:12px;top:56px;width:170px;height:170px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:none;pointer-events:none;z-index:2"></canvas>

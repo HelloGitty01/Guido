@@ -225,10 +225,26 @@ document.getElementById('tuneReset').onclick=()=>{delete TUNES[selKey];applyTune
 {const w=null;if(w){w.checked=CFG.wg!==false;w.onchange=()=>{CFG.wg=w.checked?null:false;window.__wgOff=false;savePrefs();try{if(AC)initAudio();}catch(e){}};}}
 {const e=null;if(e){e.value=CFG.voce||'nat';e.onchange=()=>{CFG.voce=e.value;savePrefs();VOCE.load();};}const b=document.getElementById('voceTest');if(b)b.onclick=()=>{if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(x){}}VOCE.load().then(()=>VOCE.speak('Tra 300 metri, alla rotatoria prendi la seconda uscita',{cancel:true}));};}
 {const el=document.getElementById('cfgMir');el.checked=CFG.mir!==false;el.onchange=()=>{CFG.mir=el.checked;savePrefs();};}
-document.getElementById('ctrlBtn').onclick=()=>{document.getElementById('ctrlOv').style.display='flex';ctrlUI();};
+// ---- pagina Comandi: scelta del dispositivo e regolazioni del dispositivo scelto ----
+if(!CFG.dev){CFG.dev=matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches?'touch':(padList().length?'pad':'kb');}
+function devShow(){document.querySelectorAll('#devSel button').forEach(b=>b.classList.toggle('on',b.dataset.d===CFG.dev));document.querySelectorAll('.devPg').forEach(g=>g.classList.toggle('on',g.dataset.d===CFG.dev));ctrlWait=null;ctrlUI();padDevs();}
+document.querySelectorAll('#devSel button').forEach(b=>b.onclick=()=>{CFG.dev=b.dataset.d;savePrefs();devShow();});
+// gamepad collegati: si sceglie quale usare e se ne vedono levette e pulsanti dal vivo (utile per capire se il browser lo vede)
+function padDevs(){const el=document.getElementById('padDevs');if(!el)return;const L=padList();
+  if(!L.length){el.innerHTML='<p class="note">Nessun gamepad visto dal browser. Collegalo e <b>premi un pulsante</b>: i browser lo mostrano solo dopo il primo tasto.</p>';el._n=0;return;}
+  const cur=padMain();el.innerHTML=L.map(g=>`<div class="padDev${cur&&g.index===cur.index?' on':''}" data-i="${g.index}"><label class="nm"><input type="radio" name="padSel" ${cur&&g.index===cur.index?'checked':''}> ${g.id.replace(/[<>&]/g,'')}</label><span class="padMon"></span></div>`).join('');el._n=L.length;
+  el.querySelectorAll('.padDev input').forEach(r=>r.onchange=()=>{const g=padList().find(x=>x.index===+r.closest('.padDev').dataset.i);if(g){CFG.padId=g.id;savePrefs();padDevs();}});}
+window.addEventListener('gamepadconnected',()=>padDevs());window.addEventListener('gamepaddisconnected',()=>padDevs());
+(function padMonLoop(){const el=document.getElementById('padDevs');if(el&&CFG.dev==='pad'&&menu.style.display!=='none'){const L=padList();if(L.length!==(el._n||0))padDevs();
+    el.querySelectorAll('.padDev').forEach(d=>{const g=L.find(x=>x.index===+d.dataset.i);if(!g)return;const m=d.querySelector('.padMon');
+      m.innerHTML=g.axes.map((v,i)=>`<i title="asse ${i}"><b style="${v<0?'right:50%;left:auto;':''}width:${Math.min(50,Math.abs(v)*50)}%"></b></i>`).join('')+g.buttons.map((b,i)=>(b.pressed||b.value>0.5)?`<u class="p">${i}</u>`:'').join('');});}
+  setTimeout(padMonLoop,80);})();
+document.getElementById('ctrlResetKb').onclick=()=>{CTRL.keys=JSON.parse(JSON.stringify(CTRL_DEF.keys));Object.keys(KEYMAP).forEach(k=>delete KEYMAP[k]);Object.assign(KEYMAP,CTRL.keys);CTRL.keys=KEYMAP;saveCtrl();ctrlUI();};
+document.getElementById('ctrlResetPad').onclick=()=>{CTRL.pad=JSON.parse(JSON.stringify(CTRL_DEF.pad));saveCtrl();ctrlUI();};
+devShow();
 document.getElementById('ctrlClose').onclick=()=>{ctrlWait=null;document.getElementById('ctrlOv').style.display='none';};
 document.getElementById('ctrlReset').onclick=()=>{CTRL=JSON.parse(JSON.stringify(CTRL_DEF));Object.keys(KEYMAP).forEach(k=>delete KEYMAP[k]);Object.assign(KEYMAP,CTRL.keys);CTRL.keys=KEYMAP;saveCtrl();ctrlUI();};
-[['cfgRap','rap'],['cfgPrec','prec'],['cfgRit','rit'],['cfgJdz','jdz',0.08],['cfgJgain','jgain',1]].forEach(([id,k,d])=>{const el=document.getElementById(id);el.value=CFG[k]??d;el.oninput=()=>{CFG[k]=+el.value;savePrefs();};});
+[['cfgRap','rap',1],['cfgRit','rit',1],['cfgPrap','prap',0.8],['cfgPprec','pprec',1.2],['cfgJdz','jdz',0.08],['cfgJgain','jgain',1],['cfgMsens','msens',1],['cfgMprec','mprec',1],['cfgMrap','mrap',1],['cfgTrap','trap',CFG.rap??1],['cfgTprec','tprec',CFG.prec??1]].forEach(([id,k,d])=>{const el=document.getElementById(id);if(!el)return;el.value=CFG[k]??d;el.oninput=()=>{CFG[k]=+el.value;savePrefs();};});
 if(PREF.mode)selMode.value=PREF.mode;if(PREF.dest&&[...selDest.options].some(o=>o.value===PREF.dest))selDest.value=PREF.dest;if(PREF.time)selTime.value=PREF.time;if(PREF.wx)selWx.value=PREF.wx;{const ss=document.getElementById('selSea');if(ss){if(PREF.sea)ss.value=PREF.sea;const ap=()=>{if(window.__setSeason)__setSeason(ss.value);try{savePrefs();}catch(e){}};ss.onchange=ap;setTimeout(()=>{if(window.__setSeason)__setSeason(ss.value);},0);}}selMode.onchange&&selMode.onchange();
 document.getElementById('seedLbl').textContent=SEED;{if(NW){const ss=document.getElementById('selStart');ss.innerHTML='';NW.cities.filter(c=>!c.v).forEach(c=>{const o=document.createElement('option');o.textContent=c.n;ss.appendChild(o);});(NW.J.alp||[]).forEach(a=>{const o=document.createElement('option');o.textContent=a[2];ss.appendChild(o);});}document.getElementById('seedRow').style.display=WORLD_NW?'none':'';
 if(WORLD_NW){document.getElementById('lblStart').style.display='';const ss=document.getElementById('selStart');try{const v=localStorage.getItem('sim_start');if(v)ss.value=v;}catch(e){}ss.onchange=()=>{try{localStorage.setItem('sim_start',ss.value);}catch(e){}fillVia();};

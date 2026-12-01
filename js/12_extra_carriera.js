@@ -21,7 +21,7 @@ function busWatch(){if(!AC)return;if(AC.state==='running')audioLag();if(AC.state
 // ---- telecamera orbitale nella vista esterna ----
 const ORB={yaw:0,pitch:0,zoom:1,w:0,t:-99,drag:null,touch:null};
 function orbOK(){return started&&!paused&&view==='chase'&&!PHOTO.on;}
-renderer.domElement.addEventListener('mousedown',e=>{if(PHOTO.on){PHOTO.drag={x:e.clientX,y:e.clientY};return;}if(!orbOK())return;ORB.drag={x:e.clientX,y:e.clientY};});
+renderer.domElement.addEventListener('mousedown',e=>{if(PHOTO.on){PHOTO.drag={x:e.clientX,y:e.clientY};return;}if(!orbOK()||CFG.dev==='mouse')return;ORB.drag={x:e.clientX,y:e.clientY};});
 addEventListener('mousemove',e=>{if(PHOTO.on&&PHOTO.drag){PHOTO.yaw-=(e.clientX-PHOTO.drag.x)*0.004;PHOTO.pitch=Math.max(-1.45,Math.min(1.45,PHOTO.pitch-(e.clientY-PHOTO.drag.y)*0.004));PHOTO.drag={x:e.clientX,y:e.clientY};return;}
   if(!ORB.drag)return;ORB.yaw-=(e.clientX-ORB.drag.x)*0.007;ORB.pitch=Math.max(-0.25,Math.min(1.25,ORB.pitch+(e.clientY-ORB.drag.y)*0.005));ORB.drag={x:e.clientX,y:e.clientY};ORB.t=simT;});
 addEventListener('mouseup',()=>{ORB.drag=null;PHOTO.drag=null;});
