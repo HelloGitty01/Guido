@@ -221,7 +221,7 @@ const CKINTRO=(()=>{let root=null,iv=null;
 // tramonto, crepuscolo, notte, notte di pioggia). Tutta la zona si costruisce una volta sola a schermo nero, all'inizio.
 const DRONE=(()=>{let BIRDA=0,NX=null,on=false,root=null,shade=null,S=null,seq=[],si=0,st='load',wait=0,wx0=null,pl0=null,P=null,ROADS=null,TOP=null,loops=0;
   const BEAT=60/115,BAR=BEAT*4,OFF=1.088;   // griglia della sigla: primo tempo forte a 1,088 s (misurata sul file)
-  let RL=0,mS=null,CP=null,CL=null,T=0,lastIdx=null,bars=0,frac=0,useM=null;
+  let mS=null,CP=null,CL=null,T=0,lastIdx=null,bars=0,frac=0,useM=null;
   const LK={alba:{clk:6.05,wx:'fog'},mattina:{clk:8.4,wx:'clear'},oro:{clk:17.4,wx:'clear'},mezzodi:{clk:12.6,wx:'clear'},pioggia:{clk:15.2,wx:'rain'},
     tramonto:{clk:19.1,wx:'clear'},crepuscolo:{clk:20.15,wx:'clear'},notte:{clk:22.6,wx:'clear'},nottepioggia:{clk:23.4,wx:'rain'}};
   const SEQ=[['avenue','mezzodi',2],['car','mattina',2],['orbit','tramonto',2],['walk','alba',1],['car','pioggia',1],['rise','crepuscolo',2],['avenue','notte',2],['walk','nottepioggia',1],['car','notte',1],['orbit','crepuscolo',2]];
@@ -280,11 +280,9 @@ const DRONE=(()=>{let BIRDA=0,NX=null,on=false,root=null,shade=null,S=null,seq=[
       requestAnimationFrame(()=>{if(shade){shade.style.transition='opacity 1.2s ease';shade.style.opacity='0';}});}
     const p=clock(dt);if(p>=S.end)cut();else if(!NX&&p-S.p0>0.5)NX=next();   // la ripresa seguente si prepara in anticipo: sul tempo forte resta solo lo stacco
     try{if(NWT&&NWT.TRF)NWT.TRF.step(dt);}catch(e){}if(typeof updateRain==='function')updateRain(dt);
-    const u=Math.max(0,Math.min(1,(p-S.p0)/(S.end-S.p0))),e=u*u*(3-2*u),dur=(S.end-S.p0)*BAR,el=u*dur,H=(x,z)=>NW.H(x,z);let px,py,pz,lx,ly,lz,fov=50,roll=0;
-    if(S.ty==='bird'){const q=S.b.at(u),q2=S.b.at(u+0.06),q0=S.b.at(u-0.035);px=q[0];py=q[1];pz=q[2];lx=q2[0];lz=q2[2];ly=q2[1]-34;fov=62;
-      {const w=Math.max(0,Math.min(1,(u-0.5)/0.4)),k=w*w*(3-2*w);lx+=(S.x-lx)*k;lz+=(S.z-lz)*k;ly+=(S.g+45-ly)*k;}   // nel finale lo sguardo gira sui grattacieli del centro
-      // inclinazione in virata, come un uccello: dipende da quanto gira la traiettoria
-      const h1=Math.atan2(q[2]-q0[2],q[0]-q0[0]),h2=Math.atan2(q2[2]-q[2],q2[0]-q[0]);let dh=h2-h1;dh=Math.atan2(Math.sin(dh),Math.cos(dh));roll=Math.max(-0.22,Math.min(0.22,-dh*3));}
+    const u=Math.max(0,Math.min(1,(p-S.p0)/(S.end-S.p0))),e=u*u*(3-2*u),dur=(S.end-S.p0)*BAR,el=u*dur,H=(x,z)=>NW.H(x,z);let px,py,pz,lx,ly,lz,fov=50;
+    if(S.ty==='bird'){const q=S.b.at(u),q2=S.b.at(u+0.06);px=q[0];py=q[1];pz=q[2];lx=q2[0];lz=q2[2];ly=q2[1]-34;fov=62;
+      {const w=Math.max(0,Math.min(1,(u-0.5)/0.4)),k=w*w*(3-2*w);lx+=(S.x-lx)*k;lz+=(S.z-lz)*k;ly+=(S.g+45-ly)*k;}}   // nel finale lo sguardo gira sui grattacieli del centro
     else if(S.ty==='orbit'){const a=S.a0+S.dir*e*0.55,r=340*(1.05-0.12*e);px=S.x+Math.cos(a)*r;pz=S.z+Math.sin(a)*r;py=S.g+200-e*30;lx=S.x;lz=S.z;ly=S.g;fov=52;}
     else if(S.ty==='avenue'){const s=el*22,q=S.p.at(s),q2=S.p.at(s+75);px=q.x;pz=q.z;py=q.h+30-8*e;lx=q2.x;lz=q2.z;ly=q2.h+1;fov=56;}
     else if(S.ty==='car'){const s=el*15,q=S.p.at(s),d=S.p.dir(s),o=Math.min(S.p.w/4,2.2)*S.side,q2=S.p.at(s+40),d2=S.p.dir(s+40);px=q.x-d.dz*o;pz=q.z+d.dx*o;py=q.h+1.25;lx=q2.x-d2.dz*o;lz=q2.z+d2.dx*o;ly=q2.h+1.05;fov=62;}
@@ -294,7 +292,7 @@ const DRONE=(()=>{let BIRDA=0,NX=null,on=false,root=null,shade=null,S=null,seq=[
     py=Math.max(py,H(px,pz)+(S.ty==='walk'||S.ty==='car'?1.1:3));
     // movimento morbido: posizione e punto guardato filtrati (come una testa stabilizzata); a ogni stacco si riparte dal punto esatto
     if(!CP||S.__new!==false){CP=[px,py,pz];CL=[lx,ly,lz];S.__new=false;}else{const k=1-Math.exp(-dt/0.12),kl=1-Math.exp(-dt/0.22);CP[0]+=(px-CP[0])*k;CP[1]+=(py-CP[1])*k;CP[2]+=(pz-CP[2])*k;CL[0]+=(lx-CL[0])*kl;CL[1]+=(ly-CL[1])*kl;CL[2]+=(lz-CL[2])*kl;}
-    px=CP[0];py=CP[1];pz=CP[2];camera.position.set(px,py,pz);camera.lookAt(CL[0],CL[1],CL[2]);RL=(S.__r0===undefined?(S.__r0=1,roll):RL+(roll-RL)*(1-Math.exp(-dt/0.3)));if(Math.abs(RL)>1e-4)camera.rotateZ(RL);
+    px=CP[0];py=CP[1];pz=CP[2];camera.position.set(px,py,pz);camera.lookAt(CL[0],CL[1],CL[2]);
     if(Math.abs(camera.fov-fov)>0.05){camera.fov=fov;camera.updateProjectionMatrix();}
     sun.position.set(px+SUNOFF.x,py+SUNOFF.y,pz+SUNOFF.z);sun.target.position.set(px,py,pz);return true;}
   function stop(){if(!on)return;on=false;window.__tileFreeze=false;if(root)root.remove();root=shade=null;
