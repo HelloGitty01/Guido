@@ -12,6 +12,28 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
     ALPV.roads.forEach(o=>{const ri=J.roads.length,p=o.r[8],N=p.length/3;J.roads.push(o.r);const a=o.nd!=null?o.nd:node(p[0],p[1]),b=node(p[(N-1)*3],p[(N-1)*3+1]);J.edges.push([ri,0,N-1,a,b,0]);});
     ALPV.blds.forEach(b=>J.blds.push(b));J.alp=ALPV.alp;(ALPV.lms||[]).forEach(l=>(J.lms=J.lms||[]).push(l));J.piaz=ALPV.piaz||[];
     (ALPV.starts||[]).forEach(s=>J.starts.push(s));}   // si può partire dai paesini
+  // piazzole di sosta in autostrada (aggiunte qui, come i paesini): ogni 2,5 km circa sul lato destro di ogni carreggiata,
+  // lontano da svincoli, aree di servizio, ponti e gallerie, su tratti quasi dritti; cartello 300 m prima
+  if(!J.__lay){J.__lay=1;J.lms=J.lms||[];const RD=J.roads,avoid=[];
+    RD.forEach(r=>{const[c,o,w,ms,n,ref,b,t,p]=r;if(c===1||(c===0&&(b||t))||/^Area di servizio|^Distributore/.test(n||'')){for(let k=0;k<p.length;k+=9)avoid.push(p[k],p[k+1]);}});
+    const far=(x,z,d)=>{for(let k=0;k<avoid.length;k+=2){const dx=avoid[k]-x,dz=avoid[k+1]-z;if(dx*dx+dz*dz<d*d)return false;}return true;};
+    const nk=new Map(),node=(x,z)=>{const k=Math.round(x*2)+','+Math.round(z*2);let v=nk.get(k);if(v==null){v=J.nodes.length/2;J.nodes.push(x,z);nk.set(k,v);}return v;};
+    let nlay=0;const add=[];
+    RD.forEach(r=>{const[c,o,w,ms,n,ref,b,t,p]=r;if(c!==0||!o||b||t)return;const N=p.length/3;if(N<20)return;const X=i=>p[i*3],Z=i=>p[i*3+1],Hh=i=>p[i*3+2];
+      const cum=[0];for(let i=1;i<N;i++)cum.push(cum[i-1]+Math.hypot(X(i)-X(i-1),Z(i)-Z(i-1)));const W=Math.max(w*1.18,w+1.0);   // stessa larghezza allargata usata più sotto
+      const at=s=>{let i=0;while(i<N-2&&cum[i+1]<s)i++;const f=(s-cum[i])/((cum[i+1]-cum[i])||1),dx=X(i+1)-X(i),dz=Z(i+1)-Z(i),l=Math.hypot(dx,dz)||1;return{x:X(i)+dx*f,z:Z(i)+dz*f,h:Hh(i)+(Hh(i+1)-Hh(i))*f,tx:dx/l,tz:dz/l};};
+      let next=900+((N*37)%900);
+      for(let s0=next;s0<cum[N-1]-400;s0+=60){if(s0<next)continue;const A=at(s0),B=at(s0+150),C=at(s0-300);
+        const turn=Math.abs(Math.atan2(A.tx*B.tz-A.tz*B.tx,A.tx*B.tx+A.tz*B.tz));if(turn>0.08)continue;
+        let ok=true;for(let u=-320;u<=170&&ok;u+=40){const q=at(s0+u);if(!far(q.x,q.z,u<0?260:420))ok=false;}if(!ok)continue;
+        // la piazzola: 35 m di invito, 55 m piena, 35 m di uscita; larga 3,5 m oltre il bordo della carreggiata
+        const pts=[];for(let u=0;u<=125;u+=5){const q=at(s0+u),k=u<35?u/35:u>90?(125-u)/35:1,e=k*k*(3-2*k),off=W/2-1.6+e*3.1;pts.push(q.x-q.tz*off,q.z+q.tx*off,q.h+0.02);}
+        add.push([8,1,3.4,30,'Piazzola di sosta','',0,0,pts]);nlay++;
+        J.lms.push(['sign',+(C.x-C.tz*(W/2+2.4)).toFixed(1),+(C.z+C.tx*(W/2+2.4)).toFixed(1),+Math.atan2(C.tz,C.tx).toFixed(4),'st',['PIAZZOLA DI SOSTA','300 m']]);
+        J.lms.push(['layby',+at(s0+62).x.toFixed(1),+at(s0+62).z.toFixed(1),+Math.atan2(at(s0+62).tz,at(s0+62).tx).toFixed(4),W/2+1.5,nlay]);
+        next=s0+2300+((s0*13)%900);}});
+    add.forEach(r=>{const ri=RD.length;RD.push(r);});
+    window.__nlay=nlay;}
   const GX1=GX0+(GNX-1)*GS,GZ1=GZ0+(GNZ-1)*GS;
   const inside=(x,z)=>x>GX0+1&&z>GZ0+1&&x<GX1-1&&z<GZ1-1;
   function Hg(x,z){const g=Hg0(x,z);return LSH?LSH(g,x,z):g;}

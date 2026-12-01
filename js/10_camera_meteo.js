@@ -426,10 +426,14 @@ function updateCamera(dt){
   {const up=m.matrixWorld.elements[5]-(pl.wat&&pl.wat.y<pl.wat.lv-0.8?1:0);if(view==='cockpit'&&pl.flip&&up<0.3&&!PHOTO.on){pl.autoOut=true;pl.autoOutT=0;view='chase';applyView();}
    else if(pl.autoOut&&view==='chase'){if(up>0.96&&!pl.flip){pl.autoOutT=(pl.autoOutT||0)+dt;if(pl.autoOutT>1.2){pl.autoOut=false;view='cockpit';applyView();}}else pl.autoOutT=0;}}
   if(view==='cockpit'){
-    tmpV.copy(pl.ck.eye);m.localToWorld(tmpV);camera.position.copy(tmpV);
+    // sedile un filo più alto (7 cm) e sguardo che segue il profilo della strada davanti, come fa chi guida: a inizio salita o su un dosso guarda dove va la strada
+    tmpV.copy(pl.ck.eye);tmpV.y+=0.07;m.localToWorld(tmpV);camera.position.copy(tmpV);
     const look=new THREE.Vector3(pl.ck.eye.x+10,pl.ck.eye.y-1.5,pl.ck.eye.z);m.localToWorld(look);
     const q0=camera.quaternion.clone();camera.lookAt(look);
     camera.rotateZ(-((pl.susp?pl.susp.r:0)+(pl.slopeR||0)));
+    {let tg=-0.012;if(NW&&NW.H&&!pl.air){const ch=Math.cos(pl.h),sh=Math.sin(pl.h),d=Math.max(14,Math.min(34,Math.abs(pl.vx)*1.6+12)),hA=NW.H(pl.x+ch*d,pl.z-sh*d);
+        if(isFinite(hA))tg+=Math.max(-0.1,Math.min(0.1,(Math.atan2(hA-(pl.terrH||0),d)-(pl.slopeP||0))*0.75));}
+      pl.ckPitch=(pl.ckPitch??tg)+(tg-(pl.ckPitch??tg))*Math.min(1,dt*2.5);camera.rotateX(pl.ckPitch);}
     if(pl.camInit)camera.quaternion.copy(q0.slerp(camera.quaternion,1-Math.exp(-dt*18)));pl.camInit=true;
     {const v=Math.abs(pl.vx);if(v>5&&!pl.air){const amp=Math.min(0.0032,v*v*0.0000032)*(pl.surfR==='asphalt'||!pl.surfR?1:2.6),t=simT;camera.rotateZ(amp*(Math.sin(t*37)+Math.sin(t*61+1.3))*0.5);camera.rotateX(amp*0.6*(Math.sin(t*43+0.7)+Math.sin(t*71))*0.5);}}
   } else {
