@@ -591,7 +591,7 @@ function applyEnv(tick){
 
 /* ---------- orizzonte a strati: tre catene di colline lontane, sempre più velate ----------
    seguono il giocatore, si abbassano verso il mare e prendono il colore della foschia */
-const HZN={L:[],cx:null,cz:null,N:220,RF:[0,0,0.4,0.65,0.85,1],
+const HZN={L:[],cx:null,cz:null,N:360,RF:[0,0,0.18,0.34,0.5,0.64,0.76,0.86,0.94,1],
   init(){if(this.L.length||!NW)return;const N=this.N,RN=this.RF.length;
     [[5500,0.24,780,11],[4500,0.13,560,23],[3600,0.05,380,37]].forEach(([R,hz,amp,sd],i)=>{const g=new THREE.BufferGeometry(),pos=new Float32Array((N+1)*RN*3),col=new Float32Array((N+1)*RN*3);g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
       const idx=[];for(let k=0;k<N;k++)for(let r=0;r<RN-1;r++){const a=k*RN+r,b=(k+1)*RN+r;idx.push(a,b,a+1,a+1,b,b+1);}g.setIndex(idx);
@@ -610,10 +610,45 @@ const HZN={L:[],cx:null,cz:null,N:220,RF:[0,0,0.4,0.65,0.85,1],
     if(this.cx==null||Math.hypot(x-this.cx,z-this.cz)>350)this.build(x,z);else for(const Ly of this.L)Ly.me.position.set(this.cx,0,this.cz);},
   // versanti: boschi scuri in basso, roccia più in alto, neve sulle vette più alte; tutto velato dalla foschia, più fitta a valle
   color(fc,day){if(fc){this.fc=fc.clone();this.day=day;}if(!this.L.length||!this.fc||this.cx==null)return;fc=this.fc;day=this.day||0;const RF=this.RF,RN=RF.length,N=this.N,c=new THREE.Color(),tmp=new THREE.Color();
-    const lit=0.35+0.65*day,L=h=>new THREE.Color(h).convertSRGBToLinear(),forest=L(0x2c4632).multiplyScalar(lit),rock=L(0x57564f).multiplyScalar(lit),snow=L(0xeef1f5).multiplyScalar(0.25+0.75*day),dusk=DUSK?L(0x4d4a72):null;
+    const lit=0.35+0.65*day,L=h=>new THREE.Color(h).convertSRGBToLinear(),forest=L(0x2c4632).multiplyScalar(lit),rock=L(0x57564f).multiplyScalar(lit),snow=L(0xeef1f5).multiplyScalar(0.25+0.75*day),dusk=DUSK?L(0x4d4a72):null;const meadow=L(0x5b6e3e).multiplyScalar(lit),field=L(0x8b8452).multiplyScalar(lit),landHz=L(0x8e9a86).multiplyScalar(lit);
     for(const Ly of this.L){const C=Ly.me.geometry.attributes.color.array,gy=this.gy||0;
       for(let k=0;k<=N;k++){const rel=(Ly.top[k]-gy)/Ly.amp;
-        for(let r=0;r<RN;r++){const q=r?RF[r]:0,nz=Ly.nz[k*RN+r];c.copy(forest).lerp(rock,Math.min(1,Math.max(0,q-0.55)*2.4*Math.min(1,rel*1.6)+nz*0.2));
-          if(rel>0.55&&q>0.7)c.lerp(snow,Math.min(1,(rel-0.55)*4)*Math.min(1,(q-0.7)*3.3)*(0.6+0.4*nz));if(dusk)c.lerp(dusk,0.3*day);
-          c.lerp(fc,Math.min(1,Ly.hz+(1-q)*0.12));const o=(k*RN+r)*3;C[o]=c.r;C[o+1]=c.g;C[o+2]=c.b;}}
+        // versante illuminato o in ombra: pendenza della cresta rispetto alla direzione del sole
+        const k0=Math.max(0,k-1),k1=Math.min(N,k+1),slope=(Ly.top[k1]-Ly.top[k0])/(Ly.amp*0.06),az=k/N*Math.PI*2,sa=Math.atan2(sun.position.z-camera.position.z,sun.position.x-camera.position.x),face=Math.max(-1,Math.min(1,slope*Math.sin(az-sa)*0.5));
+        const shade=1+face*0.22*day;
+        for(let r=0;r<RN;r++){const q=r?RF[r]:0,nz=Ly.nz[k*RN+r],n2=Math.sin(k*0.37+r*1.9+Ly.sd)*0.5+0.5;
+          // in basso boschi e prati a macchie (verdi diversi, campi più chiari), poi roccia, neve sulle vette con un limite irregolare
+          c.copy(forest);if(q<0.5){tmp.copy(meadow).lerp(field,n2*0.6);c.lerp(tmp,(0.35+0.4*nz)*(1-q*1.6));}
+          c.lerp(rock,Math.min(1,Math.max(0,q-0.5)*2.2*Math.min(1,rel*1.6)+nz*0.22));c.multiplyScalar(shade*(0.92+0.16*nz));
+          if(rel>0.5&&q>0.66)c.lerp(snow,Math.min(1,(rel-0.5)*4)*Math.min(1,(q-0.66+0.1*(n2-0.5))*3.3)*(0.55+0.45*nz));if(dusk)c.lerp(dusk,0.3*day);
+          // foschia: più densa in basso (aria più spessa), ma con un velo del colore della campagna invece dell'azzurro pieno
+          tmp.copy(fc).lerp(landHz,0.35*day);c.lerp(tmp,Math.min(1,Ly.hz+(1-q)*(1-q)*0.34));const o=(k*RN+r)*3;C[o]=Math.max(0,c.r);C[o+1]=Math.max(0,c.g);C[o+2]=Math.max(0,c.b);}}
       Ly.me.geometry.attributes.color.needsUpdate=true;Ly.me.visible=WX!=='fog';}}};
+
+/* ---------- uccelli: stormi di passeri e rondini in campagna e ai margini delle città, aquile che veleggiano in montagna ----------
+   un solo InstancedMesh (una sagoma a V che batte le ali scalando la punta), niente ombre: costo trascurabile */
+const BIRDS={im:null,F:[],t:0,
+  init(){if(this.im)return;const g=new THREE.BufferGeometry();
+    // corpo al centro, ali a V: le punte (y) vengono alzate e abbassate dalla scala verticale dell'istanza
+    const P=[0,0,0.18, -1,0.35,-0.05, 0,0,-0.12,  0,0,0.18, 0,0,-0.12, 1,0.35,-0.05,  0,0.02,0.25, -0.06,0,-0.3, 0.06,0,-0.3];
+    g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();
+    const m=new THREE.MeshBasicMaterial({color:0x1d1f22,side:THREE.DoubleSide,fog:true});this.im=new THREE.InstancedMesh(g,m,64);this.im.frustumCulled=false;this.im.count=0;scene.add(this.im);},
+  spawn(kind){const cx=camera.position.x,cz=camera.position.z,a=Math.random()*6.283,d=kind==='eagle'?160+Math.random()*260:90+Math.random()*220,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d,g=NW?NW.Hg(x,z):0;
+    const n=kind==='eagle'?1:5+(Math.random()*9|0),B=[];for(let i=0;i<n;i++)B.push({ox:(Math.random()-0.5)*14,oy:(Math.random()-0.5)*5,oz:(Math.random()-0.5)*14,ph:Math.random()*6.28,fq:kind==='eagle'?0:11+Math.random()*4});
+    return{kind,x,z,y:g+(kind==='eagle'?110+Math.random()*120:25+Math.random()*45),h:Math.random()*6.283,v:kind==='eagle'?11:13+Math.random()*5,turn:(Math.random()-0.5)*(kind==='eagle'?0.25:0.5),life:kind==='eagle'?90:45+Math.random()*30,B,sc:kind==='eagle'?1.1:0.32};},
+  tick(dt){if(!NW||!camera)return;this.init();this.t+=dt;const day=(typeof DAYLV!=='undefined'?DAYLV:1);
+    const ok=day>0.35&&WX!=='rain'&&WX!=='fog'&&!(pl&&pl.inTun),cx=camera.position.x,cz=camera.position.z,gh=NW.Hg(cx,cz),city=NW.cityAt&&NW.cityAt(cx,cz),mont=gh>420;
+    // quanti gruppi: stormi in campagna (meno in città), aquile solo in montagna
+    const want={flock:ok?(city?1:mont?1:3):0,eagle:ok&&mont?2:0};
+    this.F=this.F.filter(f=>f.life>0&&Math.hypot(f.x-cx,f.z-cz)<900);
+    for(const k of ['flock','eagle']){const n=this.F.filter(f=>f.kind===k).length;if(n<want[k]&&Math.random()<dt*0.4)this.F.push(this.spawn(k));}
+    const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V=new THREE.Vector3(),S=new THREE.Vector3();let i=0;
+    for(const f of this.F){f.life-=dt;f.turn+=(Math.random()-0.5)*dt*(f.kind==='eagle'?0.05:0.6);f.turn=Math.max(-0.5,Math.min(0.5,f.turn));f.h+=f.turn*dt;
+      f.x+=Math.cos(f.h)*f.v*dt;f.z+=Math.sin(f.h)*f.v*dt;const g=NW.Hg(f.x,f.z),minY=g+(f.kind==='eagle'?80:18);if(f.y<minY)f.y+=(minY-f.y)*dt;
+      if(f.kind!=='eagle')f.y+=Math.sin(this.t*0.7+f.ph||0)*dt*1.5;
+      const fade=Math.min(1,f.life/4);
+      for(const b of f.B){if(i>=64)break;const fl=b.fq?Math.sin(this.t*b.fq+b.ph):0.25+0.08*Math.sin(this.t*0.8+b.ph);   // l'aquila plana: ali quasi ferme
+        const ch=Math.cos(f.h),sh=Math.sin(f.h);V.set(f.x+b.ox*ch-b.oz*sh,f.y+b.oy+(b.fq?Math.sin(this.t*2+b.ph)*0.6:0),f.z+b.ox*sh+b.oz*ch);
+        E.set(0,-f.h+Math.PI/2,f.kind==='eagle'?f.turn*0.9:0,'YXZ');Q.setFromEuler(E);const sc=f.sc*fade;{const ek=f.kind==='eagle'?1.25:1;S.set(sc*ek,sc*fl*1.6*ek,sc*ek);}
+        M.compose(V,Q,S);this.im.setMatrixAt(i++,M);}}
+    this.im.count=i;this.im.instanceMatrix.needsUpdate=true;this.im.visible=i>0;}};
