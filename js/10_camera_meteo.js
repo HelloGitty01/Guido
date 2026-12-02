@@ -434,6 +434,10 @@ function updateCamera(dt){
     {let tg=-0.012;if(NW&&NW.H&&!pl.air){const ch=Math.cos(pl.h),sh=Math.sin(pl.h),d=Math.max(14,Math.min(34,Math.abs(pl.vx)*1.6+12)),hA=NW.H(pl.x+ch*d,pl.z-sh*d);
         if(isFinite(hA))tg+=Math.max(-0.1,Math.min(0.1,(Math.atan2(hA-(pl.terrH||0),d)-(pl.slopeP||0))*0.75));}
       pl.ckPitch=(pl.ckPitch??tg)+(tg-(pl.ckPitch??tg))*Math.min(1,dt*2.5);camera.rotateX(pl.ckPitch);}
+    // la testa anticipa la curva: si gira un poco verso dove si sterza e, col navigatore, verso la svolta che arriva (come fa chi guida)
+    {const v=Math.abs(pl.vx),st=pl.steerIn||0;let yw=-st*(0.16+0.1*Math.max(0,1-v/25));
+      try{if(route&&route.next&&route.started!==false){const d=route.next.s-(route.ps||0),a=(route.next.ang||0)*57.3;if(d>0&&d<110&&Math.abs(a)>=25&&Math.abs(a)<=150)yw+=-Math.sign(a)*0.2*Math.min(1,(110-d)/60)*Math.max(0.4,1-v/30);}}catch(e){}
+      yw=Math.max(-0.32,Math.min(0.32,yw));pl.ckYaw=(pl.ckYaw??0)+(yw-(pl.ckYaw??0))*Math.min(1,dt*2.2);if(Math.abs(pl.ckYaw)>1e-4)camera.rotateOnWorldAxis(new THREE.Vector3(0,1,0),pl.ckYaw);}
     if(pl.camInit)camera.quaternion.copy(q0.slerp(camera.quaternion,1-Math.exp(-dt*18)));pl.camInit=true;
     {const v=Math.abs(pl.vx);if(v>5&&!pl.air){const amp=Math.min(0.0032,v*v*0.0000032)*(pl.surfR==='asphalt'||!pl.surfR?1:2.6),t=simT;camera.rotateZ(amp*(Math.sin(t*37)+Math.sin(t*61+1.3))*0.5);camera.rotateX(amp*0.6*(Math.sin(t*43+0.7)+Math.sin(t*71))*0.5);}}
   } else {

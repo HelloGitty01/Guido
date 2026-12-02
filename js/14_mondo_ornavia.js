@@ -2148,6 +2148,60 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
           for(let l=-half;l<=half+0.01&&n<MAXI;l+=1.0){{const sx=w.x+nx*l,sz=w.z+nz*l;V.set(sx,Math.max(w.h,NW.H(sx,sz))+0.025,sz);}M.compose(V,Q,S);im.setMatrixAt(n++,M);}}
         im.count=n;im.instanceMatrix.needsUpdate=true;}
       return{upd,im};})();
+    // ---- incroci leggibili da lontano: frecce di direzione sulla corsia, linea d'arresto con STOP o triangoli del "dare precedenza",
+    //      mezzeria continua prima dell'incrocio; in città lampione e paletti sugli angoli (aggiornati attorno al giocatore come le strisce) ----
+    const JM=(()=>{const mk=(w,h,draw)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');g.fillStyle='#fff';g.strokeStyle='#fff';g.lineCap='butt';draw(g,w,h);const t=new THREE.CanvasTexture(cv);t.anisotropy=8;return t;};
+      // frecce come quelle vere: lunghe (si leggono di scorcio da chi guida), asta larga, punta piena; la punta è in alto (verso l'incrocio)
+      const head=(g,x,y,a)=>{g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(0,0);g.lineTo(-44,96);g.lineTo(44,96);g.closePath();g.fill();g.restore();};
+      const curve=(g,sd,y0)=>{g.lineWidth=30;g.beginPath();g.moveTo(128,y0);g.quadraticCurveTo(128,y0-120,128+sd*70,y0-150);g.stroke();head(g,128+sd*150,y0-150,sd*Math.PI/2);};
+      const T={aS:mk(256,1024,g=>{g.fillRect(113,90,30,930);head(g,128,0,0);}),aR:mk(256,1024,g=>{g.fillRect(113,420,30,600);curve(g,1,430);}),aL:mk(256,1024,g=>{g.fillRect(113,420,30,600);curve(g,-1,430);}),
+        aSR:mk(256,1024,g=>{g.fillRect(113,90,30,930);head(g,128,0,0);curve(g,1,640);}),aSL:mk(256,1024,g=>{g.fillRect(113,90,30,930);head(g,128,0,0);curve(g,-1,640);}),
+        aLR:mk(256,1024,g=>{g.fillRect(113,420,30,600);curve(g,1,430);curve(g,-1,430);}),
+        stopT:mk(256,512,g=>{g.save();g.translate(128,256);g.scale(1,3.2);g.font='bold 74px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',0,0);g.restore();}),
+        teeth:mk(256,64,g=>{for(let k=0;k<4;k++){g.beginPath();g.moveTo(k*64+6,4);g.lineTo(k*64+58,4);g.lineTo(k*64+32,60);g.closePath();g.fill();}}),
+        line:mk(8,8,g=>g.fillRect(0,0,8,8))};
+      const IM={},MAX={aS:500,aR:500,aL:500,aSR:500,aSL:500,aLR:500,stopT:300,teeth:600,line:2400};const plane=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+      for(const k in T){const m=new THREE.MeshStandardMaterial({map:T[k],color:0xe8e8e2,roughness:0.85,transparent:true,alphaTest:0.35,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+        const im=new THREE.InstancedMesh(plane,m,MAX[k]);im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.renderOrder=2;scene.add(im);IM[k]=im;}
+      // angoli in città: lampione e paletti
+      const poleG=new THREE.CylinderGeometry(0.07,0.1,5.2,6).translate(0,2.6,0),armG=new THREE.BoxGeometry(1.1,0.08,0.08).translate(0.5,5.1,0),headG=new THREE.BoxGeometry(0.55,0.14,0.28).translate(1.0,5.02,0),bolG=new THREE.CylinderGeometry(0.06,0.07,0.9,6).translate(0,0.45,0);
+      const pm=new THREE.MeshStandardMaterial({color:0x3b3f44,metalness:0.5,roughness:0.5}),hm=new THREE.MeshStandardMaterial({color:0xfff3d6,emissive:0xffd9a0,emissiveIntensity:0.6});
+      const PO={pole:new THREE.InstancedMesh(poleG,pm,300),arm:new THREE.InstancedMesh(armG,pm,300),head:new THREE.InstancedMesh(headG,hm,300),bol:new THREE.InstancedMesh(bolG,pm,900)};for(const k in PO){PO[k].count=0;PO[k].frustumCulled=false;PO[k].castShadow=k!=='bol';scene.add(PO[k]);}
+      // ---- calcolo (una volta): per ogni arrivo a un incrocio, cosa disegnare ----
+      const D=[],C=[];const vdir=(e,fromNode)=>{const p=roadPos(e,fromNode===e.a?0:1,Math.min(6,e.len*0.4),0);return[p.dx,p.dz];};
+      const ATN=new Map();E.forEach((e,k)=>{for(const nd of [e.a,e.b]){let l=ATN.get(nd);if(!l)ATN.set(nd,l=[]);l.push(k);}});
+      const onRoad=(x,z,R)=>{for(const q of NW.near(x,z,0.4))if(q.d<q.R.w/2+0.3)return true;return false;};
+      ATN.forEach((ks,nd)=>{if(ks.length<3)return;const nx=NX[nd],nz=NZ[nd],cls=ks.map(k=>NW.roads[E[k].ri].c),cmin=Math.min(...cls),city=!!NW.cityAt(nx,nz);
+        ks.forEach(k=>{const e=E[k],R=NW.roads[e.ri];if(R.c<2||R.c>7||R.b||R.t||R.priv||e.len<30)return;const end=nd===e.b?1:0;if(e.o&&end===0)return;   // sui sensi unici solo chi entra nell'incrocio
+          const dir=end?0:1,ti=vdir(e,nd),tx=-ti[0],tz=-ti[1];   // direzione di marcia verso l'incrocio
+          let wmax=0;const outs=[];ks.forEach(k2=>{if(k2===k)return;const e2=E[k2],R2=NW.roads[e2.ri];wmax=Math.max(wmax,R2.w);if(e2.o&&nd!==e2.a)return;const o=vdir(e2,nd),a=Math.atan2(o[0]*(-tz)+o[1]*tx,o[0]*tx+o[1]*tz);outs.push(a);});
+          const two=!e.o,lane=two?Math.min(R.w*0.21,2.1):0,lw=two?Math.min(R.w/2-0.4,3.3):Math.min(R.w-0.8,3.4),d0=wmax/2+(city?7.2:1.6),L=e.len;
+          const put=(kind,dist,off,len,wid,yaw=0)=>{if(dist>L-4)return;const p=roadPos(e,dir,L-dist,off);D.push({kind,x:p.x,z:p.z,h:p.h,a:Math.atan2(-p.dz,p.dx),len,wid});};
+          // frecce: solo se c'è una scelta
+          const S=outs.some(a=>Math.abs(a)<0.6),Rt=outs.some(a=>a>=0.6&&a<2.5),Lt=outs.some(a=>a<=-0.6&&a>-2.5);const kind=S&&Rt&&!Lt?'aSR':S&&Lt&&!Rt?'aSL':!S&&Lt&&Rt?'aLR':!S&&Rt&&!Lt?'aR':!S&&Lt&&!Rt?'aL':null;
+          if(kind&&L>45){put(kind,d0+17,lane,7.5,2.1);if(L>90&&!city)put(kind,d0+50,lane,7.5,2.1);}
+          // chi arriva dalla strada minore: STOP sulle statali e fuori città, triangoli in città
+          if(R.c>cmin){const stop=!city&&cmin<=5;put('line',d0,two?lane:0,0.5,lw);if(stop)put('stopT',d0+3.2,lane,3.6,1.6);else put('teeth',d0+1.1,two?lane:0,0.55,lw);}
+          // mezzeria continua negli ultimi 30 m (strade a doppio senso con la riga centrale)
+          if(two&&R.w>=6.5)for(let s=d0;s<d0+30&&s<L-6;s+=5)put('line',s+2.5,0,5,0.12);});
+        // angoli in città: fra due strade vicine, sul marciapiede d'angolo
+        if(city){const dirs=ks.map(k=>{const e=E[k],o=vdir(e,nd);return{a:Math.atan2(o[1],o[0]),w:NW.roads[e.ri].w};}).sort((p,q)=>p.a-q.a);
+          dirs.forEach((p,i)=>{const q=dirs[(i+1)%dirs.length];let da=q.a-p.a;if(da<=0)da+=Math.PI*2;if(da>Math.PI*0.9)return;const bis=p.a+da/2,r=(Math.max(p.w,q.w)/2+2.6)/Math.sin(Math.max(0.5,da/2));
+            const cx=nx+Math.cos(bis)*r,cz=nz+Math.sin(bis)*r;if(onRoad(cx,cz))return;C.push({x:cx,z:cz,a:bis,lamp:hsh(nd,i)<0.6});});}});
+      let bx=1e9,bz=1e9;const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S3=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
+      function upd(){if(Math.abs(pl.x-bx)+Math.abs(pl.z-bz)<150)return;bx=pl.x;bz=pl.z;const n={};for(const k in IM)n[k]=0;
+        for(const d of D){if(Math.abs(d.x-bx)+Math.abs(d.z-bz)>620)continue;const im=IM[d.kind];if(n[d.kind]>=MAX[d.kind])continue;Q.setFromAxisAngle(Y,d.a);
+          // il piano è lungo sull'asse della strada: x locale = direzione di marcia
+          V.set(d.x,Math.max(d.h,NW.H(d.x,d.z))+0.03,d.z);S3.set(d.len,1,d.wid);M.compose(V,Q,S3);
+          // le texture hanno la punta in alto: si ruotano di 90° per allinearle alla marcia
+          M.multiply(new THREE.Matrix4().makeRotationY(-Math.PI/2).premultiply(new THREE.Matrix4().makeScale(1,1,1)));
+          im.setMatrixAt(n[d.kind]++,M);}
+        for(const k in IM){IM[k].count=n[k];IM[k].instanceMatrix.needsUpdate=true;}
+        let np=0,nb=0;for(const c of C){if(Math.abs(c.x-bx)+Math.abs(c.z-bz)>560)continue;const h=NW.H(c.x,c.z);
+          if(c.lamp&&np<300){Q.setFromAxisAngle(Y,-c.a+Math.PI);M.compose(V.set(c.x,h,c.z),Q,S3.set(1,1,1));PO.pole.setMatrixAt(np,M);PO.arm.setMatrixAt(np,M);PO.head.setMatrixAt(np,M);np++;}
+          for(let b=-1;b<=1&&nb<900;b+=2){const aa=c.a+b*0.85,x=c.x+Math.cos(aa)*1.6,z=c.z+Math.sin(aa)*1.6;M.compose(V.set(x,NW.H(x,z),z),Q.identity(),S3.set(1,1,1));PO.bol.setMatrixAt(nb++,M);}}
+        PO.pole.count=PO.arm.count=PO.head.count=np;PO.bol.count=nb;for(const k in PO)PO[k].instanceMatrix.needsUpdate=true;}
+      return{upd,D,C,IM,PO};})();window.__jm=JM;
     const cwEnd=(c,dir)=>{const l=CWE.get(c.k>>1);return !!l&&l.some(w=>w.end===(dir?0:1));};
     // ---- persone (autisti degli incidenti): stesso aspetto dei pedoni ----
     const mkP=kind=>{const m=kind==='man'?makePed():makeHuman(kind);m.userData.kind=kind;attachHi(m,kind);scene.add(m);return m;};
@@ -2231,7 +2285,7 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
         if((W.t>(W.fire?320:220)&&!camSees(W.x,W.z,220))||far>950){scene.remove(M);W.objs.forEach(o=>scene.remove(o));W.ppl.forEach(Pp=>scene.remove(Pp.m));if(W.dyn)remDyn(W.dyn);WRECKS.splice(i,1);}}}
     const _burnt=new THREE.Color(0x141110);
     function step(dt){emTick(dt);
-      ZB.upd();wreckStep(dt);
+      ZB.upd();try{JM.upd();}catch(e){}wreckStep(dt);
       crashT-=dt;if(crashT<=0)crashT=tryCrash()?150+Math.random()*210:12;
       dblT-=dt;if(dblT<=0){dblT=40+Math.random()*60;tryDbl();}
       spT-=dt;if(spT<=0){spT=0.18;const def=target()-list.length;for(let n=0;n<(def>10?8:def>0?1:0);n++)spawnNear(def>10);}
