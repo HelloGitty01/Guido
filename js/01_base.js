@@ -55,8 +55,8 @@ float fogFactor=1.0-exp(-fogDensity*fogDensity*fogDepth*fogDepth);
 #else
 float fT=clamp((fogDepth-fogNear)/(fogFar-fogNear),0.0,1.0);float fogFactor=(1.0-exp(-2.6*fT))/0.92573;
 #endif
-gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,clamp(fogFactor,0.0,1.0));
-#endif`;
+gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*vec3(0.87,0.89,0.79),clamp(fogFactor,0.0,1.0));
+#endif`;   // la foschia sulla terra è un filo più scura e verde del cielo all'orizzonte: la pianura lontana resta terra e le montagne ci poggiano sopra invece di galleggiare su una striscia celeste
 const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, LOGZ?0.08:0.4, 6000);
 // volta celeste a gradiente
 const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false,

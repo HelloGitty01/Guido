@@ -591,6 +591,7 @@ function applyEnv(tick){
 
 /* ---------- orizzonte a strati: tre catene di colline lontane, sempre più velate ----------
    seguono il giocatore, si abbassano verso il mare e prendono il colore della foschia */
+const LANDT=new THREE.Color(0.87,0.89,0.79);   // stessa tinta della foschia sul terreno (fog_fragment)
 const HZN={L:[],cx:null,cz:null,N:360,RF:[0,0,0.18,0.34,0.5,0.64,0.76,0.86,0.94,1],
   init(){if(this.L.length||!NW)return;const N=this.N,RN=this.RF.length;
     [[5500,0.24,780,11],[4500,0.13,560,23],[3600,0.05,380,37]].forEach(([R,hz,amp,sd],i)=>{const g=new THREE.BufferGeometry(),pos=new Float32Array((N+1)*RN*3),col=new Float32Array((N+1)*RN*3);g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
@@ -610,7 +611,7 @@ const HZN={L:[],cx:null,cz:null,N:360,RF:[0,0,0.18,0.34,0.5,0.64,0.76,0.86,0.94,
     if(this.cx==null||Math.hypot(x-this.cx,z-this.cz)>350)this.build(x,z);else for(const Ly of this.L)Ly.me.position.set(this.cx,0,this.cz);},
   // versanti: boschi scuri in basso, roccia più in alto, neve sulle vette più alte; tutto velato dalla foschia, più fitta a valle
   color(fc,day){if(fc){this.fc=fc.clone();this.day=day;}if(!this.L.length||!this.fc||this.cx==null)return;fc=this.fc;day=this.day||0;const RF=this.RF,RN=RF.length,N=this.N,c=new THREE.Color(),tmp=new THREE.Color();
-    const lit=0.35+0.65*day,L=h=>new THREE.Color(h).convertSRGBToLinear(),forest=L(0x2c4632).multiplyScalar(lit),rock=L(0x57564f).multiplyScalar(lit),snow=L(0xeef1f5).multiplyScalar(0.25+0.75*day),dusk=DUSK?L(0x4d4a72):null;const meadow=L(0x5b6e3e).multiplyScalar(lit),field=L(0x8b8452).multiplyScalar(lit),landHz=L(0x8e9a86).multiplyScalar(lit);
+    const lit=0.35+0.65*day,L=h=>new THREE.Color(h).convertSRGBToLinear(),forest=L(0x2c4632).multiplyScalar(lit),rock=L(0x57564f).multiplyScalar(lit),snow=L(0xeef1f5).multiplyScalar(0.25+0.75*day),dusk=DUSK?L(0x4d4a72):null;const meadow=L(0x5b6e3e).multiplyScalar(lit),field=L(0x8b8452).multiplyScalar(lit),landHz=L(0x7f9160).multiplyScalar(lit);
     for(const Ly of this.L){const C=Ly.me.geometry.attributes.color.array,gy=this.gy||0;
       for(let k=0;k<=N;k++){const rel=(Ly.top[k]-gy)/Ly.amp;
         // versante illuminato o in ombra: pendenza della cresta rispetto alla direzione del sole
@@ -622,7 +623,7 @@ const HZN={L:[],cx:null,cz:null,N:360,RF:[0,0,0.18,0.34,0.5,0.64,0.76,0.86,0.94,
           c.lerp(rock,Math.min(1,Math.max(0,q-0.5)*2.2*Math.min(1,rel*1.6)+nz*0.22));c.multiplyScalar(shade*(0.92+0.16*nz));
           if(rel>0.5&&q>0.66)c.lerp(snow,Math.min(1,(rel-0.5)*4)*Math.min(1,(q-0.66+0.1*(n2-0.5))*3.3)*(0.55+0.45*nz));if(dusk)c.lerp(dusk,0.3*day);
           // foschia: più densa in basso (aria più spessa), ma con un velo del colore della campagna invece dell'azzurro pieno
-          tmp.copy(fc).lerp(landHz,0.35*day);c.lerp(tmp,Math.min(1,Ly.hz+(1-q)*(1-q)*0.34));const o=(k*RN+r)*3;C[o]=Math.max(0,c.r);C[o+1]=Math.max(0,c.g);C[o+2]=Math.max(0,c.b);}}
+          tmp.copy(fc).multiply(LANDT).lerp(landHz,0.12*q*day);c.lerp(tmp,Math.min(1,Ly.hz+(1-Ly.hz)*Math.pow(1-q,2.2)*0.97));/* i piedi delle montagne sfumano nella stessa foschia del terreno lontano: emergono dalla foschia invece di galleggiarci sopra */const o=(k*RN+r)*3;C[o]=Math.max(0,c.r);C[o+1]=Math.max(0,c.g);C[o+2]=Math.max(0,c.b);}}
       Ly.me.geometry.attributes.color.needsUpdate=true;Ly.me.visible=WX!=='fog';}}};
 
 /* ---------- uccelli: stormi di passeri e rondini in campagna e ai margini delle città, aquile che veleggiano in montagna ----------
