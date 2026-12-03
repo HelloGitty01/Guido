@@ -243,11 +243,11 @@ window.addEventListener('gamepadconnected',()=>padDevs());window.addEventListene
       m.innerHTML=g.axes.map((v,i)=>`<i title="asse ${i}"><b style="${v<0?'right:50%;left:auto;':''}width:${Math.min(50,Math.abs(v)*50)}%"></b></i>`).join('')+g.buttons.map((b,i)=>(b.pressed||b.value>0.5)?`<u class="p">${i}</u>`:'').join('');});}
   setTimeout(padMonLoop,80);})();
 document.getElementById('ctrlResetKb').onclick=()=>{CTRL.keys=JSON.parse(JSON.stringify(CTRL_DEF.keys));Object.keys(KEYMAP).forEach(k=>delete KEYMAP[k]);Object.assign(KEYMAP,CTRL.keys);CTRL.keys=KEYMAP;saveCtrl();ctrlUI();};
-document.getElementById('ctrlResetPad').onclick=()=>{CTRL.pad=JSON.parse(JSON.stringify(CTRL_DEF.pad));saveCtrl();ctrlUI();};
+document.getElementById('ctrlResetPad').onclick=()=>{CTRL.pad=JSON.parse(JSON.stringify(CTRL_DEF.pad));CTRL.pad.v2=1;CTRL.pad.v3=1;saveCtrl();ctrlUI();};
 devShow();
 // prova dal vivo del gamepad: dove sta la levetta e cosa arriva allo sterzo, gas e freno
 {const cv=document.getElementById('padTest');if(cv){const g=cv.getContext('2d');const draw=()=>{requestAnimationFrame(draw);if(!cv.offsetParent)return;const gp=padMain&&padMain();g.clearRect(0,0,320,110);
-  const C=CTRL.pad,sx=gp?(gp.axes[C.steer.a]||0)*C.steer.s:0,sy=gp?(gp.axes[C.steer.a+1]||0):0,st=padCurve(sx,sy),bv=i=>gp&&gp.buttons[i]?(gp.buttons[i].value||0):0,gT=C.pedal.mode==='two'?0:bv(7),gB=C.pedal.mode==='two'?0:bv(6),dz=CFG.jdz??0.12;
+  const C=CTRL.pad,sx=gp?(gp.axes[C.steer.a]||0)*C.steer.s:0,sy=gp?(gp.axes[C.steer.a+1]||0):0,st=padCurve(sx,sy),bv=i=>gp&&gp.buttons[i]?(gp.buttons[i].value||0):0,[gT,gB]=gp?padPedals(gp):[0,0],dz=CFG.jdz??0.12;
   g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1.5;g.beginPath();g.arc(55,55,44,0,7);g.stroke();g.fillStyle='rgba(255,255,255,.12)';g.beginPath();g.arc(55,55,44*dz,0,7);g.fill();g.fillStyle='#8fd3ff';g.beginPath();g.arc(55+sx*44,55+sy*44,6,0,7);g.fill();
   g.fillStyle='rgba(255,255,255,.15)';g.fillRect(115,48,120,14);g.fillStyle='#ffffff';const w=st*60;g.fillRect(175+Math.min(0,w),48,Math.abs(w),14);g.fillStyle='rgba(255,255,255,.6)';g.fillRect(174,44,2,22);g.font='11px Arial';g.fillText('sterzo '+Math.round(st*100)+'%',140,82);
   [[gT,'#7ee08a','gas',255],[gB,'#ff6a5a','freno',290]].forEach(([v,c,t,x])=>{g.fillStyle='rgba(255,255,255,.15)';g.fillRect(x,15,18,70);g.fillStyle=c;g.fillRect(x,85-70*v,18,70*v);g.fillStyle='rgba(255,255,255,.7)';g.fillText(t,x-2,100);});
