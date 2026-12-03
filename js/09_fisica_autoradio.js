@@ -230,6 +230,10 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   const si=pl.steerIn;// risposta progressiva: un tocco di tasto o un filo di levetta = poco sterzo; il pieno arriva solo tenendo premuto (o a fondo corsa)
   let tgtD;
   if(pl.steerAnalog&&pl.wheelIn&&!touch.on)tgtD=si*0.6*(P.truck?0.85:1);   // volante calibrato: il volante vero comanda direttamente le ruote (fondo corsa = tutto sterzo), la curva è già nella calibrazione
+  else if(pl.steerAnalog&&pl.inDev==='pad'){// gamepad: la levetta chiede quanto stretta fare la curva, non l'angolo delle ruote. A fondo corsa = la curva più stretta che le gomme reggono
+    // a quella velocità (in Realistico un po' oltre, così si può sbagliare); a passo d'uomo tutto lo sterzo. In controsterzo durante una sbandata c'è tutto l'angolo che serve
+    const lock=0.6*(P.truck?0.85:1),aM=G*(P.mu||0.8)*[1.04,0.97,0.9][AID],vv=Math.max(0.8,avx),dK=Math.min(lock,Math.atan(wb*aM/(vv*vv))),cs=si!==0&&Math.sign(si)===-Math.sign(pl.r||0)&&Math.abs(pl.vy||0)>0.6;
+    tgtD=si*(cs?Math.max(dK,Math.min(lock,Math.abs(Math.atan2(pl.vy||0,avx))+0.12)):dK);}
   else if(pl.steerAnalog)tgtD=Math.sign(si)*Math.pow(Math.abs(si),devExp())*maxD;
   else{// tastiera: il tasto chiede una curva "normale" per la velocità (accelerazione laterale di circa mezza g, con Maiusc più stretta);
     // da fermo o in manovra è tutto sterzo, in città una decina di gradi, in autostrada pochi gradi

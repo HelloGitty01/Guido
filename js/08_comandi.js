@@ -261,8 +261,7 @@ function readInput(dt){
     if(CFG.pswap)[gT,gB]=[gB,gT];   /* gas a sinistra e freno a destra, se scelto */
     const st=padCurve(sx,sy),tdz=0.04;pl.padRaw=[sx,sy,st,gT,gB];
     if(st!==0||gT>tdz||gB>tdz){analog=true;pl.inDev='pad';
-      const v=Math.abs(pl.vx),cs=Math.sign(st)!==0&&Math.sign(st)===-Math.sign(pl.r||0)&&Math.abs(pl.vy||0)>0.6;   /* in controsterzo durante una sbandata lo sterzo resta pieno */
-      pl.steerTgt=st*(cs?1:1/(1+v*v/700));
+      const v=Math.abs(pl.vx);pl.steerTgt=st;   /* la riduzione con la velocità la fa la fisica: la levetta chiede una curva */
       // grilletto del gas: la posizione sceglie un'andatura (¼ ≈ 30, ½ ≈ 65, ¾ ≈ 110 km/h, a fondo tutto il gas); il motore spinge tanto più quanto si è lontani
       // e la tiene, anche in salita, senza mai dare più gas di quanto il grilletto consenta. Premendo di più si accelera, lasciando un po' si rallenta piano (freno motore)
       if(gT>tdz){const u=(gT-tdz)/(1-tdz),rev=pl.sel==='R',vs=rev?-pl.vx:pl.vx;
