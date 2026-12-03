@@ -228,7 +228,7 @@ renderer.domElement.addEventListener('mousedown',e=>{if(CFG.dev!=='mouse')return
 addEventListener('mouseup',e=>{if(e.button===0)MOUSE.l=false;if(e.button===2)MOUSE.r=false;});
 renderer.domElement.addEventListener('contextmenu',e=>{if(CFG.dev==='mouse')e.preventDefault();});
 addEventListener('blur',()=>{MOUSE.l=MOUSE.r=false;});
-function readInput(dt){
+function readInput(dt){pl.cvtOn=false;
   if(CINE.intro){pl.thrIn=0;pl.brkIn=1;pl.steerIn*=0.9;return;}
   pl.hb=kd(KEYMAP.hb);pl.flash=kd(KEYMAP.flash||[]);let thr=kd(KEYMAP.thr)?1:0,brk=kd(KEYMAP.brk)?1:0,steerT=(kd(KEYMAP.right)?1:0)-(kd(KEYMAP.left)?1:0),analog=false;
   // tastiera progressiva: un tocco dà poco gas o poco freno, tenendo premuto si arriva al massimo (più in fretta nel profilo Facile)
@@ -266,14 +266,9 @@ function readInput(dt){
     const st=padCurve(sx,sy),tdz=0.04;pl.padRaw=[sx,sy,st,gT,gB];pl.padLin=padCurve(sx,sy,1.35);
     if(st!==0||gT>tdz||gB>tdz){analog=true;pl.inDev='pad';
       const v=Math.abs(pl.vx);pl.steerTgt=st;   /* la riduzione con la velocità la fa la fisica: la levetta chiede una curva */
-      // grilletto del gas: chiede quanta spinta, non quanto gas. Un filo = accelerazione dolce, metà = decisa, a fondo = tutto il gas.
-      // Ogni posizione ha anche un'andatura (¼ ≈ 30, ½ ≈ 65, ¾ ≈ 110 km/h): avvicinandosi la spinta cala e lì l'auto si assesta e la mantiene, anche in salita
-      if(gT>tdz){const u=(gT-tdz)/(1-tdz),rev=pl.sel==='R',vs=rev?-pl.vx:pl.vx;
-        if(u>0.97){thr=Math.max(thr,1);pl.pvI=Math.max(pl.pvI||0,0.6);pl.padU=1;}
-        else{const vt=(rev?20*u:160*Math.pow(u,1.25))/3.6,aW=4.2*Math.pow(u,1.7),aD=aW*Math.max(-0.6,Math.min(1,(vt-vs)/Math.max(3,vt*0.22))),ax=(rev?-1:1)*(pl.ax||0);
-          const cap=Math.min(1,0.12+u*1.05);pl.pvI=Math.max(0,Math.min(cap,(pl.pvI||0)+(aD-ax)*0.55*dt));thr=Math.max(thr,Math.min(cap,pl.pvI+Math.max(0,aD-ax)*0.08));}   /* mai più gas di quanto il grilletto consenta */
-        pl.padU=u;}
-      else{pl.pvI=0;pl.padU=0;}
+      // grilletto del gas come in un'auto a variatore (CVT): il grilletto sceglie i giri del motore, che salgono con calma e tanto più in fretta quanto più si preme;
+      // il variatore adatta il rapporto e l'auto accelera di conseguenza. Grilletto fermo = giri fermi = l'auto si assesta su un'andatura
+      pl.cvtOn=true;if(gT>tdz){const u=(gT-tdz)/(1-tdz);pl.cvtU=u;thr=Math.max(thr,Math.pow(u,1.5));pl.padU=u;}else{pl.cvtU=0;pl.padU=0;}
       if(gB>tdz)brk=Math.max(brk,Math.pow((gB-tdz)/(1-tdz),1.25));
       {const tg=thr;pl.padThr=tg>(pl.padThr||0)?Math.min(tg,(pl.padThr||0)+dt*2):tg;thr=pl.padThr;}}   /* il gas del gamepad sale al massimo di 1.4 al secondo: anche un grilletto "a scatto" diventa progressivo */
     // levetta destra: guardarsi attorno
