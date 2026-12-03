@@ -268,7 +268,7 @@ function readInput(dt){pl.cvtOn=false;
       const v=Math.abs(pl.vx);pl.steerTgt=st;   /* la riduzione con la velocità la fa la fisica: la levetta chiede una curva */
       // grilletto del gas come in un'auto a variatore (CVT): il grilletto sceglie i giri del motore, che salgono con calma e tanto più in fretta quanto più si preme;
       // il variatore adatta il rapporto e l'auto accelera di conseguenza. Grilletto fermo = giri fermi = l'auto si assesta su un'andatura
-      pl.cvtOn=true;if(gT>tdz){const u=(gT-tdz)/(1-tdz);pl.cvtU=u;thr=Math.max(thr,Math.pow(u,1.5));pl.padU=u;}else{pl.cvtU=0;pl.padU=0;}
+      pl.cvtOn=true;if(gT>tdz){const u=(gT-tdz)/(1-tdz);pl.cvtU=u;thr=Math.max(thr,u>0.97?1:Math.pow(u,2.4));pl.padU=u;}else{pl.cvtU=0;pl.padU=0;}
       if(gB>tdz)brk=Math.max(brk,Math.pow((gB-tdz)/(1-tdz),1.25));
       {const tg=thr;pl.padThr=tg>(pl.padThr||0)?Math.min(tg,(pl.padThr||0)+dt*2):tg;thr=pl.padThr;}}   /* il gas del gamepad sale al massimo di 1.4 al secondo: anche un grilletto "a scatto" diventa progressivo */
     // levetta destra: guardarsi attorno

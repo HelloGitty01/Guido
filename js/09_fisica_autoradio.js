@@ -187,8 +187,8 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   if(pl.shiftT>0)Te*=0.62;
   let Fdrive=neu?0:Te*ratio*0.92/P.rw*(rev?-1:1);
   // variatore (gamepad): i giri li sceglie il grilletto, il rapporto si adatta fra la prima e l'ultima marcia; sotto il rapporto più corto slitta come una frizione
-  if(pl.cvtOn&&fwd){const u=pl.cvtU||0,rk=Math.min(P.red*0.92,(P.rpk||P.red*0.7)*1.12),tg=P.idle+(rk-P.idle)*Math.pow(u,1.8),cur=pl.cvtR??Math.max(P.idle,pl.rpm);
-    pl.cvtR=tg>cur?Math.min(tg,cur+(220+3600*u)*dt):Math.max(tg,cur-2600*dt);
+  if(pl.cvtOn&&fwd){const u=pl.cvtU||0,rk=Math.min(P.red*0.92,(P.rpk||P.red*0.7)*1.12),tg=P.idle+(rk-P.idle)*Math.pow(u,2),cur=pl.cvtR??Math.max(P.idle,pl.rpm);
+    pl.cvtR=tg>cur?Math.min(tg,cur+(120+2600*u*u)*dt):Math.max(tg,cur-2600*dt);
     const rMax=P.gears[0]*P.fd,rMin=P.gears[P.gears.length-1]*P.fd,rc=wheelRpm>5?Math.max(rMin,Math.min(rMax,pl.cvtR/wheelRpm)):rMax;
     pl.rpm=Math.max(wheelRpm*rc,pl.cvtR);const ov=u<0.97?Math.max(0,Math.min(1,1-(pl.rpm-pl.cvtR)/500)):1;   /* rapporto più lungo già raggiunto e giri oltre la scelta: il motore non spinge oltre, l'auto si assesta */
     let Tc=torque(P,pl.rpm)*drive*ov*Math.max(0.45,pw);if(pl.rpm>=P.red)Tc*=0.1;Fdrive=Tc*rc*0.92/P.rw;pl.shiftT=0;
