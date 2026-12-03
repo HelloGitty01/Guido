@@ -142,6 +142,18 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
       if(w>0)W.push([w,q.h-0.1]);}
     if(!W.length)return g;W.sort((a,b)=>a[0]-b[0]);for(const [w,t] of W)g=g*(1-w)+t*w;return g;}
   // superficie su cui poggia l'auto: tra terreno, strade, ponti e gallerie sceglie quella giusta in base alla quota attuale
+  // estremi "a T": una strada che finisce contro il fianco di un'altra (senza vertice in comune) si raccorda alla sua quota, con una rampa dolce di qualche decina di metri.
+  // Prima poteva arrivarci con un gradino di metri: in auto si finiva sotto la carreggiata o "dentro" il cavalcavia
+  {const C=20,G=new Map(),hk2=(x,z)=>Math.floor(x/C)*100003+Math.floor(z/C);roads.forEach((R,ri)=>{if(R.c>=10)return;for(let i=0;i<R.N;i++){const k=hk2(R.X[i],R.Z[i]);let l=G.get(k);if(!l)G.set(k,l=[]);l.push(ri,i);}});
+   const hOn=(S,x,z)=>{let bd=1e9,bh=null;for(let i=0;i<S.N-1;i++){const ax=S.X[i],az=S.Z[i],ex=S.X[i+1]-ax,ez=S.Z[i+1]-az,l2=ex*ex+ez*ez;if(l2<1e-6)continue;let t=((x-ax)*ex+(z-az)*ez)/l2;t=t<0?0:t>1?1:t;const d=Math.hypot(x-ax-ex*t,z-az-ez*t);if(d<bd){bd=d;bh=S.Hh[i]+(S.Hh[i+1]-S.Hh[i])*t;}}return bd<S.w/2+0.5?bh:null;};
+   roads.forEach((R,ri)=>{if(R.b||R.t||R.c>=10||R.N<3)return;for(const end of[0,R.N-1]){const x=R.X[end],z=R.Z[end],h=R.Hh[end];let tgt=null,bd=1e9;const ci=Math.floor(x/C),cj=Math.floor(z/C);
+       for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=G.get((ci+a)*100003+(cj+b));if(!l)continue;for(let q=0;q<l.length;q+=2){const rj=l[q];if(rj===ri)continue;const S=roads[rj];const hs=hOn(S,x,z);if(hs==null)continue;const dd=Math.abs(hs-h);if(dd<bd){bd=dd;tgt=hs;}}}
+       if(tgt==null||bd<0.35||bd>7)continue;const D=Math.min(60,R.cum[R.N-1]*0.45),dh=tgt-h;
+       for(let i=0;i<R.N;i++){const d=end===0?R.cum[i]:R.cum[R.N-1]-R.cum[i];if(d>D)break;const w=0.5+0.5*Math.cos(Math.PI*d/D);R.Hh[i]+=dh*w;}}});}
+  // gradini nei profili (salti di metri in pochi metri, rimasti dai dati): si spianano in una rampa lineare di qualche decina di metri
+  roads.forEach(R=>{if(R.b||R.t||R.c>=10||R.N<3)return;const H=R.Hh,cum=R.cum,N=R.N;for(let i=0;i<N-1;i++){const l=cum[i+1]-cum[i],dh=Math.abs(H[i+1]-H[i]);if(!(dh>1.0&&dh/Math.max(l,0.3)>0.45))continue;
+      const D=Math.min(30,cum[N-1]*0.3);let a=i,b=i+1;while(a>0&&cum[i]-cum[a-1]<D)a--;while(b<N-1&&cum[b+1]-cum[i+1]<D)b++;const ha=H[a],hb=H[b],ca=cum[a],cb=cum[b];if(cb-ca<1)continue;
+      for(let k=a+1;k<b;k++){const f=(cum[k]-ca)/(cb-ca);H[k]=ha+(hb-ha)*(f*f*(3-2*f));}i=b-1;}});
   const api={yh:NaN};
   // incroci del grafo stradale (per interrompere i marciapiedi)
   const JNx=[],JNz=[],jh=new Map();{const nd=J.nodes||[];for(let i=0;i<nd.length;i+=2){const k=hk(Math.floor(nd[i]/50),Math.floor(nd[i+1]/50));let l=jh.get(k);if(!l)jh.set(k,l=[]);l.push(nd[i],nd[i+1]);}}
@@ -154,7 +166,7 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
     if(!L.length){const sw=sidewalk(x,z);return sw!=null?Math.max(g,sw):g;}
     const yh=api.yh;
     // la strada alla quota dell'auto più vicina al proprio asse (non la più alta): niente gradini agli incroci, niente terreno nascosto
-    {let best=null,bs=1e9;for(const q of L){if(!isNaN(yh)&&Math.abs(q.h-yh)>1.6)continue;if(isNaN(yh)&&q.h>g+2.5)continue;const s=q.d/(q.R.w/2+0.6);if(s<bs){bs=s;best=q;}}if(best)return best.h+0.05;}
+    {let best=null,bs=1e9;const kp=api.keep;for(const q of L){if(!isNaN(yh)&&Math.abs(q.h-yh)>(kp&&kp.has(q.R)?3.2:1.6))continue;if(isNaN(yh)&&q.h>g+2.5)continue;const s=q.d/(q.R.w/2+0.6);if(s<bs){bs=s;best=q;}}if(best){if(api.rec)api.rec.add(best.R);return best.h+0.05;}}   // la strada su cui si sta viaggiando si segue anche se la quota cambia di colpo: dal cavalcavia non si "cade" dentro
     // nessuna strada alla quota dell'auto: si passa sopra o sotto (ponti e gallerie)
     let tun=false;const C=[],up=[];for(const q of L){C.push(q.h+0.05);up.push(!q.R.b&&!q.R.t&&q.d<q.R.w/2);if(q.R.t)tun=true;}
     if(!(tun&&g>(isNaN(yh)?-1e9:yh)+2.5))C.push(g);

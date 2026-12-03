@@ -130,7 +130,7 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   const c0=Math.cos(pl.h),s0=Math.sin(pl.h);
   // le quattro ruote: 0 ant. sx, 1 ant. dx, 2 post. sx, 3 post. dx (x avanti, y a destra)
   const WX=[a,a,-b,-b],WY=[-tw,tw,-tw,tw];
-  const hw=[0,1,2,3].map(i=>TH(pl.x+c0*WX[i]+s0*WY[i],pl.z-s0*WX[i]+c0*WY[i]));
+  if(NW)NW.rec=new Set();const hw=[0,1,2,3].map(i=>TH(pl.x+c0*WX[i]+s0*WY[i],pl.z-s0*WX[i]+c0*WY[i]));if(NW){NW.keep=NW.rec.size?NW.rec:(pl.air?NW.keep:null);NW.rec=null;}
   const hF=(hw[0]+hw[1])/2,hR=(hw[2]+hw[3])/2,hL=(hw[0]+hw[2])/2,hRt=(hw[1]+hw[3])/2;
   {// beccheggio e rollio seguono il terreno con la morbidezza di gomme e molle (prima scattavano sul cordolo)
    const tP=Math.atan2(hF-hR,wb),tR=-Math.atan2(hRt-hL,2*tw),kS=Math.min(1,dt/0.09);pl.slopeP=pl.slopeP==null?tP:pl.slopeP+(tP-pl.slopeP)*kS;pl.slopeR=pl.slopeR==null?tR:pl.slopeR+(tR-pl.slopeR)*kS;}pl.terrH=(hF+hR)/2;
