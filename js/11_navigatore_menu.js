@@ -251,7 +251,8 @@ devShow();
   g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1.5;g.beginPath();g.arc(55,55,44,0,7);g.stroke();g.fillStyle='rgba(255,255,255,.12)';g.beginPath();g.arc(55,55,44*dz,0,7);g.fill();g.fillStyle='#8fd3ff';g.beginPath();g.arc(55+sx*44,55+sy*44,6,0,7);g.fill();
   g.fillStyle='rgba(255,255,255,.15)';g.fillRect(115,48,120,14);g.fillStyle='#ffffff';const w=st*60;g.fillRect(175+Math.min(0,w),48,Math.abs(w),14);g.fillStyle='rgba(255,255,255,.6)';g.fillRect(174,44,2,22);g.font='11px Arial';g.fillText('sterzo '+Math.round(st*100)+'%',140,82);
   [[gT,'#7ee08a','gas',255],[gB,'#ff6a5a','freno',290]].forEach(([v,c,t,x])=>{g.fillStyle='rgba(255,255,255,.15)';g.fillRect(x,15,18,70);g.fillStyle=c;g.fillRect(x,85-70*v,18,70*v);g.fillStyle='rgba(255,255,255,.7)';g.fillText(t,x-2,100);});
-  if(!gp){g.fillStyle='rgba(255,255,255,.7)';g.fillText('nessun gamepad: premi un tasto del gamepad',100,20);}};draw();}
+  if(!gp){g.fillStyle='rgba(255,255,255,.7)';g.fillText('nessun gamepad: premi un tasto del gamepad',100,20);}
+  else{const raw=document.getElementById('padRaw');if(raw){const t='assi: '+gp.axes.map((v,i)=>i+'='+v.toFixed(2)).join('  ')+'   ·   L2='+((gp.buttons[6]||{}).value||0).toFixed(2)+'  R2='+((gp.buttons[7]||{}).value||0).toFixed(2)+'   ·   mappatura: '+(gp.mapping||'non standard');if(raw.textContent!==t)raw.textContent=t;}}};draw();}
  {const sw=document.getElementById('cfgPswap');if(sw){sw.checked=!!CFG.pswap;sw.onchange=()=>{CFG.pswap=sw.checked;savePrefs();};}}
  const pc=document.getElementById('cfgPcurve');if(pc){pc.value=CFG.pcurve??0.5;pc.oninput=()=>{CFG.pcurve=+pc.value;savePrefs();};}}
 

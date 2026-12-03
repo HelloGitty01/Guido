@@ -71,7 +71,8 @@ addEventListener('keydown',e=>{if(ctrlWait&&ctrlWait.kind!=='key'&&e.code==='Esc
       else if(ctrlWait.kind==='btn'){const i=gp.buttons.findIndex((b,j)=>(b.pressed||b.value>0.5)&&!B.bt[j]);if(i>=0){pick();CTRL.pad.btn[ctrlWait.act]=i;ctrlWait=null;saveCtrl();ctrlUI();}}
       else{const w0=ctrlWait.what;
         // gas e freno: i grilletti analogici di quasi tutti i gamepad sono "pulsanti" con un valore da 0 a 1, non assi
-        if(w0==='thrA'||w0==='brkA'){const i=gp.buttons.findIndex((b,j)=>(b.value||0)>0.5&&!B.bt[j]);if(i>=0){CTRL.pad[w0]={a:-1,b:i};pick();ctrlWait=null;saveCtrl();ctrlUI();continue;}}
+        if(w0==='thrA'||w0==='brkA'){const axMoved=gp.axes.some((v,j)=>j!==CTRL.pad.steer.a&&Math.abs(v-(B.ax[j]||0))>0.6);const i=gp.buttons.findIndex((b,j)=>(b.value||0)>0.5&&!B.bt[j]);
+          if(!axMoved&&i>=0){CTRL.pad[w0]={a:-1,b:i};pick();ctrlWait=null;saveCtrl();ctrlUI();continue;}}   /* se il grilletto muove anche un asse, si preferisce l'asse (è quello analogico) */
         let bi=-1,bd=0;gp.axes.forEach((v,j)=>{const d=v-(B.ax[j]||0);if(Math.abs(d)>Math.abs(bd)){bd=d;bi=j;}});
         if(bi>=0&&Math.abs(bd)>0.6){const w=ctrlWait.what,P=CTRL.pad;
           if(w==='steer')P.steer={a:bi,s:bd>0?1:-1};
@@ -266,10 +267,11 @@ function readInput(dt){
       // e la tiene, anche in salita, senza mai dare più gas di quanto il grilletto consenta. Premendo di più si accelera, lasciando un po' si rallenta piano (freno motore)
       if(gT>tdz){const u=(gT-tdz)/(1-tdz),rev=pl.sel==='R',vs=rev?-pl.vx:pl.vx;
         if(u>0.96){thr=Math.max(thr,1);pl.pvI=0;}
-        else{const vt=(rev?20*u:160*Math.pow(u,1.25))/3.6,e=vt-vs,cap=Math.min(1,0.22+u*1.05)*(v<5&&!rev?0.6+0.4*v/5:1);
+        else{const vt=(rev?20*u:160*Math.pow(u,1.25))/3.6,e=vt-vs,cap=Math.min(1,0.1+1.1*Math.pow(u,1.4))*(rev?1:0.4+0.6*Math.min(1,v/8));   /* da fermo il gas sale piano: niente sgommate */
           pl.pvI=Math.max(-0.2,Math.min(0.5,(pl.pvI||0)+e*0.25*dt));thr=Math.max(thr,Math.max(0,Math.min(cap,0.08+e*0.28+pl.pvI)));}}
       else pl.pvI=0;
-      if(gB>tdz)brk=Math.max(brk,Math.pow((gB-tdz)/(1-tdz),1.25));}
+      if(gB>tdz)brk=Math.max(brk,Math.pow((gB-tdz)/(1-tdz),1.25));
+      {const tg=thr;pl.padThr=tg>(pl.padThr||0)?Math.min(tg,(pl.padThr||0)+dt*1.4):tg;thr=pl.padThr;}}   /* il gas del gamepad sale al massimo di 1.4 al secondo: anche un grilletto "a scatto" diventa progressivo */
     // levetta destra: guardarsi attorno
     {const TA2=padTrigAx(gp),la=CP.look&&CP.look.a>=0&&!CP.look.auto?CP.look.a:(TA2&&TA2[0]===2?3:2),used=CP.pedal.mode==='two'&&(CP.thrA.a===la||CP.brkA.a===la||CP.thrA.a===la+1||CP.brkA.a===la+1);if(la>=0&&!used){const x=gp.axes[la]||0,y=gp.axes[la+1]||0,m=Math.hypot(x,y);if(m>0.18){const k=Math.min(1,(m-0.18)/0.72)/m;LOOK.px=x*k;LOOK.py=y*k;LOOK.back=false;}}}
     break;}
