@@ -143,7 +143,9 @@ function updateBlinker(dt){const wa=pl.delta*pl.P.ratio*57.3,v=Math.abs(pl.vx);
 // campo visivo: un po' più ampio sul telefono (schermo piccolo) e si allarga leggermente con la velocità, per avere più spazio per reagire
 const PHONE=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600;
 function camFov(base,extra,dt){if(PHOTO&&PHOTO.on)return;const v=Math.abs(pl.vx),f=base+(PHONE?7:0)+Math.min(extra,Math.max(0,v-8)*0.12);const nf=camera.fov+(f-camera.fov)*Math.min(1,dt*1.5);if(Math.abs(nf-camera.fov)>0.02){camera.fov=nf;camera.updateProjectionMatrix();}}
-function toggleView(){pl.autoOut=false;view=view==='cockpit'?'chase':'cockpit';applyView();}
+// tre inquadrature: esterna, abitacolo, abitacolo basso (si vedono solo gli strumenti e molta più strada: utile sul telefono)
+let ckLow=!!CFG.ckLow;
+function toggleView(){pl.autoOut=false;if(view==='chase'){view='cockpit';ckLow=false;}else if(view==='cockpit'&&!ckLow&&CKIMG[selKey]){ckLow=true;}else{view='chase';ckLow=false;}CFG.ckLow=ckLow;try{localStorage.setItem('sim_cfg',JSON.stringify(CFG));}catch(e){}applyView();}
 function ckRestore(){if(pl.mesh)pl.mesh.children.forEach(c=>{if(c.userData._ckH){c.visible=true;delete c.userData._ckH;}});}
 function applyView(){if(!pl.ck)return;ckRestore();pl.camInit=false;pl.ck.g.visible=view==='cockpit';pl.mesh.userData.body.visible=view!=='cockpit';pl.bodyClip.visible=view==='cockpit';if(pl.mesh.userData.cabx){pl.mesh.userData.cabx.visible=view!=='cockpit';pl.mesh.userData.ckx.visible=view==='cockpit';pl.bodyClip.visible=false;}if(pl.mesh.userData.glb){const ck=view==='cockpit';(pl.mesh.userData.cage||[]).forEach(o=>o.visible=!ck);pl.mesh.userData.allMats.forEach(m=>{const G=m.userData.glass;if(G){m.transparent=true;m.opacity=ck?Math.min(G.op,0.14):G.op;}});pl.mesh.userData.body.visible=true;pl.mesh.userData.allMats.forEach(m=>{m.clippingPlanes=view==='cockpit'?pl.clipPlanes:null;m.clipIntersection=true;m.needsUpdate=true;});}(pl.mesh.userData.mir||[]).forEach(m=>m.visible=view!=='cockpit');document.getElementById('ext').style.display=view==='chase'?'block':'none';
   camera.fov=view==='cockpit'?(pl.ck&&pl.ck.model?60:72):58;camera.updateProjectionMatrix();ckOverlay();}
@@ -323,7 +325,8 @@ function ckNeedles(){const C=CKO.cfg,kmh=Math.abs(pl.vx)*3.6,rpm=pl.rpm||0,dk=CK
 function ckLayout(){const C=CKO.cfg;if(!C){camera.clearViewOffset();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();return;}
   const W=innerWidth,H=innerHeight,[iw,ih]=C.size,s0=Math.max(W/iw,H/ih),w0=iw*s0,h0=ih*s0,l0=(W-w0)/2,t0=H-h0;
   // zoom: l'immagine dell'abitacolo si ingrandisce ancorata in alto, il cofano scende e si vede più strada (la scena resta dov'è)
-  const zw=Math.max(0,Math.min(1,1-(W/H-1.8)/0.45)),s=s0*(1+((C.zoom||1)-1)*zw),w=iw*s,h=ih*s,l=(W-w)/2,t=t0;Object.assign(CKO,{s,l,t});
+  const zw=Math.max(0,Math.min(1,1-(W/H-1.8)/0.45)),s=s0*(1+((C.zoom||1)-1)*zw)*(ckLow?1.3:1),w=iw*s,h=ih*s,l=(W-w)/2;let t=t0;Object.assign(CKO,{s,l,t});
+  if(ckLow&&C.g){let yb=0;for(const[x,y,r]of C.g)yb=Math.max(yb,y+r*1.12);t=Math.max(t0,H-yb*s-H*0.015);CKO.t=t;}   /* abitacolo basso: la foto scende finché il quadro strumenti tocca il fondo dello schermo; la strada resta dov'era e se ne vede di più */
   const img=document.getElementById('ckImg');img.style.width=w+'px';img.style.height=h+'px';img.style.left=l+'px';img.style.top=t+'px';{const c=document.getElementById('ckNdl');c.style.display=C.g?'block':'none';if(C.g){const k=Math.min(2,(window.devicePixelRatio||1)*s);
     // la tela delle lancette copre solo il quadro strumenti, non tutto lo schermo
     let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const[x,y,r,t,,,a0]of C.g){const rx=r*1.2,ry=t==='L'?Math.max(r*0.2,(a0||10)+6):r*1.2;x0=Math.min(x0,x-rx);x1=Math.max(x1,x+rx);y0=Math.min(y0,y-ry);y1=Math.max(y1,y+ry);}
