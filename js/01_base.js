@@ -1,4 +1,12 @@
 // Guido · 01 base — parte del codice del gioco (i file in js/ condividono lo stesso spazio globale e vengono eseguiti in ordine)
+// ciuffo d'erba alta condiviso (giardini, parchi, sottobosco): sette fili sottili aperti a ventaglio, punta più chiara
+const TUFTG=(()=>{const P=[],N=[],C=[];for(let k=0;k<7;k++){const a=k/7*6.283,t=0.18+((k*37)%10)/40;let b=new THREE.ConeGeometry(0.06,1,3,1,true).translate(0,0.5,0);b.rotateZ(Math.cos(a)*t);b.rotateX(Math.sin(a)*t);b.translate(Math.cos(a)*0.12,0,Math.sin(a)*0.12);b=b.toNonIndexed();
+    const p=b.attributes.position,n=b.attributes.normal;for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(n.getX(i),n.getY(i),n.getZ(i));const c=0.75+0.35*p.getY(i);C.push(c,c,c);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return g;})();
+const TUFTM=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});window.__TUFTG=TUFTG;
+// bordura d'erba alta lungo un segmento (al posto delle siepi): due file sfalsate di ciuffi, altezze e verdi leggermente diversi
+function grassBorder(list,ax,az,bx,bz,seed){const L=Math.hypot(bx-ax,bz-az),n=Math.max(2,Math.round(L/0.3)),nx=-(bz-az)/(L||1),nz=(bx-ax)/(L||1),G=[0x7c9a52,0x86a457,0x91a75c,0x6f8f4a,0x9aa865];
+  for(let i=0;i<=n;i++)for(const r of[-1,1]){const t=(i+(r>0?0.5:0))/n;if(t>1)continue;const h=Math.abs(Math.sin((i*12.9898+r*78.233+seed)*43758.5453))%1,x=ax+(bx-ax)*t+nx*r*0.16,z=az+(bz-az)*t+nz*r*0.16;list.push([x,z,0.55+h*0.45,0.9+h*0.5,h*6.28,G[(i*7+(r>0?3:0)+(seed|0))%G.length]]);}}
 // ---- mondo generato da un seme: stesso numero = stesso mondo ----
 const WORLD_IT=false;let WORLD_NW=!!window.NWDATA;
 let NW=null,NWT=null;

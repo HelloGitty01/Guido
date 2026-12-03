@@ -125,7 +125,10 @@ HOME.init=function(){return;/* la casa di Guido è stata tolta */const m=NW&&NW.
   const hedge=M(0x3d6b2c,0.95),post=M(0xe9e4d6,0.7);
   const fence=(u0,v0,u1,v1)=>{const L=Math.hypot(u1-u0,v1-v0),n=Math.ceil(L/2.4);for(let i=0;i<=n;i++){const t=i/n;box(0.12,1.0,0.12,post,u0+(u1-u0)*t,0.5,v0+(v1-v0)*t,false);}
     const ry=-Math.atan2(v1-v0,u1-u0),mx=(u0+u1)/2,mv=(v0+v1)/2;box(L,0.08,0.06,post,mx,0.85,mv,false,ry);box(L,0.08,0.06,post,mx,0.45,mv,false,ry);
-    const h=box(L,0.7,0.5,hedge,mx+(Math.abs(u1-u0)<0.1?(u0>0?0.45:-0.45):0),0.35,mv+(Math.abs(v1-v0)<0.1?(v0>0?0.45:-0.45):0),false,ry);
+    // dietro la staccionata erba alta lasciata crescere in fila, al posto della siepe a scatola
+    {const ou=Math.abs(u1-u0)<0.1?(u0>0?0.45:-0.45):0,ov=Math.abs(v1-v0)<0.1?(v0>0?0.45:-0.45):0,GL=[];grassBorder(GL,u0+ou,v0+ov,u1+ou,v1+ov,u0+v0);
+      const im=new THREE.InstancedMesh(TUFTG,TUFTM,GL.length),Mx=new THREE.Matrix4(),Qq=new THREE.Quaternion(),Yv=new THREE.Vector3(0,1,0),Vv=new THREE.Vector3(),Sv=new THREE.Vector3(),Cc=new THREE.Color();
+      GL.forEach(([pu,pv,hh,w,a2,col],q)=>{Qq.setFromAxisAngle(Yv,a2);Mx.compose(Vv.set(pu,-0.02,pv),Qq,Sv.set(w,hh*1.15,w));im.setMatrixAt(q,Mx);im.setColorAt(q,Cc.setHex(col).convertSRGBToLinear());});im.receiveShadow=true;G.add(im);}
     const[a,b]=[hW(u0,v0),hW(u1,v1)];segs.push([a[0],a[1],b[0],b[1]]);};
   fence(-30,-38,30,-38);fence(30,-38,30,38);fence(30,38,-30,38);fence(-30,38,-30,3.4);fence(-30,-3.4,-30,-38);
   box(0.25,1.4,0.25,stone,-30,0.7,-3.6,false);box(0.25,1.4,0.25,stone,-30,0.7,3.6,false);

@@ -1685,7 +1685,10 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
             for(let q=0;q<4;q++)box(u-1.2+q*0.8,v,0.98,0.5,0.4,0.16,[0xd23a2a,0xe8a020,0x6aa03a,0xf0d040][(q+b)%4]);rect(3.3,1.3,u,v);}used_r=Math.min(R,16);}
         else if(R>=8&&r<0.92){// giardinetto: prato, siepe, panchine, fontanella e qualche tiglio
           const S=Math.min(2*R-3,42);const gp=new THREE.Mesh(new THREE.PlaneGeometry(S,S),parkM);gp.rotation.set(-Math.PI/2,0,ry);gp.position.set(x,g+0.03,z);gp.receiveShadow=true;scene.add(gp);T.dobj.push(gp);
-          [[0,-S/2,S,0.5],[0,S/2,S,0.5],[-S/2,0,0.5,S],[S/2,0,0.5,S]].forEach(([u,v,lu,lv],k)=>{if(k===0)return;box(u,v,0.4,lu,lv,0.8,0x3a5a2a);});
+          // bordo del giardinetto: erba alta lasciata crescere in fila (al posto delle siepi a scatola); dentro la stessa erba, rasata
+          {const GL=[],c=[[-S/2,S/2],[S/2,S/2],[S/2,-S/2],[-S/2,-S/2]];for(let k=0;k<3;k++){const[a0,a1]=[P(...c[k]),P(...c[k+1])];grassBorder(GL,a0[0],a0[1],a1[0],a1[1],x+k);}
+            const im=new THREE.InstancedMesh(TUFTG,TUFTM,GL.length),Mx=new THREE.Matrix4(),Qq=new THREE.Quaternion(),Yv=new THREE.Vector3(0,1,0),Vv=new THREE.Vector3(),Sv=new THREE.Vector3(),Cc=new THREE.Color();
+            GL.forEach(([px,pz,h,w,a2,col],q)=>{Qq.setFromAxisAngle(Yv,a2);Mx.compose(Vv.set(px,g-0.02,pz),Qq,Sv.set(w,h,w));im.setMatrixAt(q,Mx);im.setColorAt(q,Cc.setHex(col).convertSRGBToLinear());});im.receiveShadow=true;scene.add(im);T.dobj.push(im);}
           box(0,0,0.3,1.6,1.6,0.6,0xb8b0a0);box(0,0,0.62,1.3,1.3,0.04,0x4a7fa8);
           for(const sd of[-1,1]){const[bx,bz]=P(sd*S*0.28,-S*0.3);loose(T,pb,bx,bz,g,0.9,35,()=>{pb.add(GB,0x7a5a3a,bx,g+0.45,bz,ry,1.8,0.08,0.45);pb.add(GB,0x2a2b2d,bx,g+0.22,bz,ry,1.6,0.44,0.06);});}
           if(HDT){const nT=Math.min(9,2+Math.floor(S/7));for(let q=0;q<nT;q++){const a=q/nT*6.283+r*3,[tx,tz]=P(Math.cos(a)*S*0.3,Math.sin(a)*S*0.3),s=7+hsh(q,x|0)*3;

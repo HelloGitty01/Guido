@@ -185,6 +185,9 @@ const VP=(()=>{const cv=document.getElementById('vehCv');let R=null,S,C,car=null
 document.getElementById('vehList').addEventListener('click',()=>setTimeout(()=>VP.show(selKey),0));
 function showMenu(){setTimeout(()=>{menuTab(MTAB.cur);RESUME.btn();syncModes();},0);paused=true;RADIO.pause(true);if(window.SIGLA)SIGLA.play();menu.style.display='flex';document.getElementById('go').textContent=started?'Riparti con questo mezzo':"Let's go !";if(AC)AC.suspend();setHorn(false);}
 function togglePause(){if(!started||pl.ended||menu.style.display==='flex')return;paused=!paused;RADIO.pause(paused);document.getElementById('pauseOv').style.display=paused?'flex':'none';if(AC){paused?AC.suspend():AC.resume();}setHorn(false);}
+// se la finestra perde il focus (altra finestra, altra scheda, telefono bloccato) il gioco va in pausa da solo; per riprendere si usa il comando di pausa
+function autoPause(){if(started&&!paused&&!pl.ended&&menu.style.display!=='flex'&&!(PHOTO&&PHOTO.on))togglePause();}
+addEventListener('blur',autoPause);document.addEventListener('visibilitychange',()=>{if(document.hidden)autoPause();});
 document.getElementById('pauseBtn').onclick=()=>togglePause();
 document.getElementById('carBtn').onclick=e=>{cycleCar(1);e.currentTarget.blur();};
 document.getElementById('radioBtn').onclick=e=>{const d=e.target&&e.target.dataset&&e.target.dataset.d;if(d==='-1')RADIO.prev();else RADIO.next();e.currentTarget.blur();};
