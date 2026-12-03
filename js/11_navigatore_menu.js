@@ -252,6 +252,7 @@ devShow();
   g.fillStyle='rgba(255,255,255,.15)';g.fillRect(115,48,120,14);g.fillStyle='#ffffff';const w=st*60;g.fillRect(175+Math.min(0,w),48,Math.abs(w),14);g.fillStyle='rgba(255,255,255,.6)';g.fillRect(174,44,2,22);g.font='11px Arial';g.fillText('sterzo '+Math.round(st*100)+'%',140,82);
   [[gT,'#7ee08a','gas',255],[gB,'#ff6a5a','freno',290]].forEach(([v,c,t,x])=>{g.fillStyle='rgba(255,255,255,.15)';g.fillRect(x,15,18,70);g.fillStyle=c;g.fillRect(x,85-70*v,18,70*v);g.fillStyle='rgba(255,255,255,.7)';g.fillText(t,x-2,100);});
   if(!gp){g.fillStyle='rgba(255,255,255,.7)';g.fillText('nessun gamepad: premi un tasto del gamepad',100,20);}};draw();}
+ {const sw=document.getElementById('cfgPswap');if(sw){sw.checked=!!CFG.pswap;sw.onchange=()=>{CFG.pswap=sw.checked;savePrefs();};}}
  const pc=document.getElementById('cfgPcurve');if(pc){pc.value=CFG.pcurve??0.5;pc.oninput=()=>{CFG.pcurve=+pc.value;savePrefs();};}}
 
 document.getElementById('ctrlClose').onclick=()=>{ctrlWait=null;document.getElementById('ctrlOv').style.display='none';};

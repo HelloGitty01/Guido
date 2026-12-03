@@ -209,7 +209,7 @@ const LOOK={px:0,py:0,yaw:0,pitch:0};
 // gamepad senza mappatura standard (alcuni browser su Linux): i grilletti sono assi che a riposo valgono -1; si riconoscono al primo sguardo
 function padPedals(gp){const CP=CTRL.pad,bv=i=>gp.buttons[i]?(gp.buttons[i].value||(gp.buttons[i].pressed?1:0)):0;
   if(CP.pedal.mode==='two'){const nv=A=>{if(A.b>=0)return bv(A.b);if(A.a<0)return 0;const r=gp.axes[A.a]||0,d=(A.full-A.rest)||1;return Math.max(0,Math.min(1,(r-A.rest)/d));};return[nv(CP.thrA),nv(CP.brkA)];}
-  let t=bv(7),b=bv(6);const TA=padTrigAx(gp);if(TA){b=Math.max(b,((gp.axes[TA[0]]??-1)+1)/2);t=Math.max(t,((gp.axes[TA[1]]??-1)+1)/2);}return[t,b];}
+  let t=bv(7),b=bv(6);const TA=padTrigAx(gp);if(TA){b=Math.max(b,((gp.axes[TA[0]]??-1)+1)/2);t=Math.max(t,((gp.axes[TA[1]]??-1)+1)/2);}return CFG.pswap?[b,t]:[t,b];}
 const TRIGAX={};function padTrigAx(gp){if(gp.mapping==='standard')return null;if(!(gp.id in TRIGAX)){const L=[];gp.axes.forEach((v,i)=>{if(i>=2&&v<-0.9)L.push(i);});TRIGAX[gp.id]=L.length>=2?L.slice(0,2):null;}return TRIGAX[gp.id];}
 function padCurve(x,y){const dz=CFG.jdz??0.12,sat=0.06,m=Math.hypot(x,y);if(m<=dz||Math.abs(x)<1e-3)return 0;const r=Math.min(1,(m-dz)/(1-dz-sat)),u=Math.min(1,Math.abs(x)/m*r*1.08);
   const e=1.3+1.8*(CFG.pcurve??0.5);return Math.sign(x)*Math.pow(u,e);}
@@ -258,11 +258,18 @@ function readInput(dt){
       const TA=padTrigAx(gp);if(TA){gB=Math.max(gB,((gp.axes[TA[0]]??-1)+1)/2);gT=Math.max(gT,((gp.axes[TA[1]]??-1)+1)/2);}}
     // levetta sinistra: zona morta rotonda, ultimi millimetri già al 100%, curva morbida al centro, sterzo che si riduce con la velocità
     const sx=(gp.axes[CP.steer.a]||0)*CP.steer.s,sy=CP.pedal.mode==='two'&&(CP.thrA.a===CP.steer.a+1||CP.brkA.a===CP.steer.a+1)?0:(gp.axes[CP.steer.a+1]||0);
+    if(CFG.pswap)[gT,gB]=[gB,gT];   /* gas a sinistra e freno a destra, se scelto */
     const st=padCurve(sx,sy),tdz=0.04;pl.padRaw=[sx,sy,st,gT,gB];
     if(st!==0||gT>tdz||gB>tdz){analog=true;pl.inDev='pad';
       const v=Math.abs(pl.vx),cs=Math.sign(st)!==0&&Math.sign(st)===-Math.sign(pl.r||0)&&Math.abs(pl.vy||0)>0.6;   /* in controsterzo durante una sbandata lo sterzo resta pieno */
       pl.steerTgt=st*(cs?1:1/(1+v*v/700));
-      if(gT>tdz){let x=Math.pow((gT-tdz)/(1-tdz),1.5);if(v<5&&pl.sel!=='R')x*=0.55+0.45*v/5;thr=Math.max(thr,x);}   /* gas progressivo e partenza morbida */
+      // grilletto del gas: la posizione sceglie un'andatura (¼ ≈ 30, ½ ≈ 65, ¾ ≈ 110 km/h, a fondo tutto il gas); il motore spinge tanto più quanto si è lontani
+      // e la tiene, anche in salita, senza mai dare più gas di quanto il grilletto consenta. Premendo di più si accelera, lasciando un po' si rallenta piano (freno motore)
+      if(gT>tdz){const u=(gT-tdz)/(1-tdz),rev=pl.sel==='R',vs=rev?-pl.vx:pl.vx;
+        if(u>0.96){thr=Math.max(thr,1);pl.pvI=0;}
+        else{const vt=(rev?20*u:160*Math.pow(u,1.25))/3.6,e=vt-vs,cap=Math.min(1,0.22+u*1.05)*(v<5&&!rev?0.6+0.4*v/5:1);
+          pl.pvI=Math.max(-0.2,Math.min(0.5,(pl.pvI||0)+e*0.25*dt));thr=Math.max(thr,Math.max(0,Math.min(cap,0.08+e*0.28+pl.pvI)));}}
+      else pl.pvI=0;
       if(gB>tdz)brk=Math.max(brk,Math.pow((gB-tdz)/(1-tdz),1.25));}
     // levetta destra: guardarsi attorno
     {const TA2=padTrigAx(gp),la=CP.look&&CP.look.a>=0&&!CP.look.auto?CP.look.a:(TA2&&TA2[0]===2?3:2),used=CP.pedal.mode==='two'&&(CP.thrA.a===la||CP.brkA.a===la||CP.thrA.a===la+1||CP.brkA.a===la+1);if(la>=0&&!used){const x=gp.axes[la]||0,y=gp.axes[la+1]||0,m=Math.hypot(x,y);if(m>0.18){const k=Math.min(1,(m-0.18)/0.72)/m;LOOK.px=x*k;LOOK.py=y*k;LOOK.back=false;}}}
