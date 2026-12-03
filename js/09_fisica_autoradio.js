@@ -203,7 +203,8 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   const cap=Dm.map((d,i)=>Math.sqrt(Math.max(0.03*d*d,d*d-pl.fy[i]*pl.fy[i]))*0.97);
   // trazione: differenziale aperto o autobloccante, controllo trazione
   const Fx=[0,0,0,0],spin=[false,false,false,false],lock=[false,false,false,false];
-  const axle=(Fd,iL,iR,lsd)=>{if(!Fd)return;const sg=Math.sign(Fd),F=Math.abs(Fd),cL=cap[iL],cR=cap[iR],lo=Math.min(cL,cR),loI=cL<=cR?iL:iR,hiI=loI===iL?iR:iL,hiC=Math.max(cL,cR),TBR=(1+lsd)/(1-lsd);
+  const tcK=P.tc!==false?[0.88,0.8,0.72][AID]:1;   /* il controllo di trazione lascia margine laterale alle gomme motrici: senza, a gas pieno il retro non tiene più la direzione nemmeno in rettilineo */
+  const axle=(Fd,iL,iR,lsd)=>{if(!Fd)return;const sg=Math.sign(Fd),F=Math.abs(Fd),cL=cap[iL]*tcK,cR=cap[iR]*tcK,lo=Math.min(cL,cR),loI=cL<=cR?iL:iR,hiI=loI===iL?iR:iL,hiC=Math.max(cL,cR),TBR=(1+lsd)/(1-lsd);
     if(F/2<=lo){Fx[iL]=Fx[iR]=sg*F/2;return;}
     const tot=lo+Math.min(hiC,lo*TBR);
     if(F<=tot||P.tc!==false){Fx[loI]=sg*lo;Fx[hiI]=sg*Math.min(hiC,lo*TBR,Math.max(0,F-lo));return;}
@@ -217,7 +218,7 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   if(AID===2&&brake>0.6&&Math.abs(pl.vx)>8)Fb=Math.max(Fb,P.brake*m*9.5);   // frenata assistita
   const bb=P.bb??0.7;pl.absOn=false;
   for(let i=0;i<4;i++){const req=Fb*(i<2?bb:1-bb)/2;if(req<=0)continue;let fb=req;
-    if(P.abs!==false){if(req>cap[i]&&Math.abs(pl.vx)>3)pl.absOn=true;fb=Math.min(req,cap[i]);}
+    if(P.abs!==false){const ak=(i<2?0.82:0.9)+(AID===0?0.04:0);if(req>cap[i]*ak&&Math.abs(pl.vx)>3)pl.absOn=true;fb=Math.min(req,cap[i]*ak);}   /* l'ABS lascia alle gomme un margine per sterzare: frenando forte l'auto gira ancora */
     else if(req>Dm[i]&&Math.abs(pl.vx)>1){lock[i]=true;fb=Dm[i]*0.78;}
     Fx[i]-=fb*sgn;}
   if(pl.hb&&Math.abs(pl.vx)>0.5)for(const i of [2,3]){lock[i]=true;Fx[i]=-Dm[i]*0.8*sgn;}
@@ -267,7 +268,8 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   let rd=Mz/Iz-pl.r*0.6/(1+v/5)+wob;
   // controllo di stabilità: se l'auto gira più di quanto chiede lo sterzo (sovrasterzo) frena la rotazione e taglia il gas
   pl.espCut=0;
-  if(AID>0&&pl.vx>6){const rT0=pl.vx*td/wb,rMax=(muF+muR)/2*G/pl.vx,rT=Math.max(-rMax,Math.min(rMax,rT0)),over=Math.abs(pl.r)-Math.abs(rT)-0.06;
+  if(AID>0&&pl.vx>6){const rT0=pl.vx*td/wb,rMax=(muF+muR)/2*G/pl.vx,rT=Math.max(-rMax,Math.min(rMax,rT0)),over=Math.abs(pl.r)-Math.abs(rT)-0.06,ov0=over+0.06;
+    if(ov0>0&&(Math.sign(pl.r)!==Math.sign(rT)||Math.abs(pl.r)>Math.abs(rT)))rd-=Math.sign(pl.r)*ov0*(AID===2?3.5:1.5)*Math.min(1,pl.vx/20);   /* stabilizzazione dolce: smorza i piccoli sbandamenti prima che diventino un testacoda (anche in rettilineo) */
     if(over>0&&(Math.sign(pl.r)!==Math.sign(rT)||Math.abs(pl.r)>Math.abs(rT))){const kk=AID===2?3.2:1.6;rd-=Math.sign(pl.r)*Math.min(over*kk*8,AID===2?3:1.6);pl.espCut=AID===2?0.35:0.65;ax-=Math.min(2,over*6);}
     const beta=Math.atan2(pl.vy,Math.abs(pl.vx));if(Math.abs(beta)>0.2)pl.vy*=1-dt*(AID===2?1.6:0.6)*(Math.abs(beta)-0.2)*4;}
   if(Math.abs(pl.vx)<0.4&&brake>0.2&&Math.abs(Fdrive)+Math.abs(m*G*Math.sin(pl.slopeP))<Fb){pl.vx*=Math.max(0,1-dt*8);ax=0;}
