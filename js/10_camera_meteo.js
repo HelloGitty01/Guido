@@ -343,7 +343,9 @@ function ckLayout(){const C=CKO.cfg;if(!C){camera.clearViewOffset();camera.aspec
 function ckBody(show){const m=pl.mesh;if(!m)return;if(CKO.hid&&CKO.hid!==m){CKO.hid=null;}
   if(!show){if(CKO.hid===m)return;m.traverse(o=>{if(o.isMesh||o.isLine||o.isPoints){o.userData._ckh=true;o.layers.set(5);}});CKO.hid=m;}
   else if(CKO.hid===m){m.traverse(o=>{if(o.userData._ckh){o.layers.set(0);delete o.userData._ckh;}});CKO.hid=null;}}
-function ckOverlay(){CKO.th=null;const C=(view==='cockpit'&&pl.P&&!PHOTO.on&&!HOME.mode)?CKIMG[selKey]:null;CKO.on=!!C;CKO.cfg=C||null;ckBody(!C);const ov=document.getElementById('ckOv');ov.style.display=C?'block':'none';
+const _upY=new THREE.Vector3(0,1,0);
+function lookStep(dt){const ty=LOOK.back?Math.PI*0.96:-LOOK.px*1.75,tp=-LOOK.py*0.45,k=Math.min(1,dt*(LOOK.px||LOOK.py||LOOK.back?7:5));LOOK.yaw+=(ty-LOOK.yaw)*k;LOOK.pitch+=(tp-LOOK.pitch)*k;}
+function ckOverlay(){CKO.th=null;const C=(view==='cockpit'&&pl.P&&!PHOTO.on&&!HOME.mode&&!LOOK.free)?CKIMG[selKey]:null;CKO.on=!!C;CKO.cfg=C||null;ckBody(!C);const ov=document.getElementById('ckOv');ov.style.display=C?'block':'none';
   if(C){const img=document.getElementById('ckImg');if(img.dataset.src!==C.src){img.src=C.src;img.dataset.src=C.src;}
     ov.querySelectorAll('canvas.ckNav').forEach(c=>{if(!pl.ck||c!==pl.ck.scv)c.remove();});if(pl.ck&&CKNAV[selKey]&&pl.ck.scv.parentNode!==ov){pl.ck.scv.className='ckNav';ov.insertBefore(pl.ck.scv,document.getElementById('ckWheel'));}
     const wi=document.getElementById('ckWheel');wi.style.display=C.wheel?'block':'none';if(C.wheel&&wi.dataset.src!==C.wheel.src){wi.src=C.wheel.src;wi.dataset.src=C.wheel.src;}}
@@ -430,7 +432,8 @@ function updateCamera(dt){
    else if(pl.autoOut&&view==='chase'){if(up>0.96&&!pl.flip){pl.autoOutT=(pl.autoOutT||0)+dt;if(pl.autoOutT>1.2){pl.autoOut=false;view='cockpit';applyView();}}else pl.autoOutT=0;}}
   if(view==='cockpit'){
     // sedile un filo più alto (7 cm) e sguardo che segue il profilo della strada davanti, come fa chi guida: a inizio salita o su un dosso guarda dove va la strada
-    tmpV.copy(pl.ck.eye);tmpV.y+=0.07;m.localToWorld(tmpV);camera.position.copy(tmpV);
+    tmpV.copy(pl.ck.eye);tmpV.y+=0.07;{const lb=Math.max(0,Math.min(1,(Math.abs(LOOK.yaw)-1.2)/1.6));if(lb>0){tmpV.z-=Math.sign(pl.ck.eye.z||1)*0.5*lb;tmpV.y+=0.14*lb;tmpV.x+=0.12*lb;}}   /* guardando dietro ci si gira sul sedile, verso il centro dell'auto */
+    m.localToWorld(tmpV);camera.position.copy(tmpV);
     const look=new THREE.Vector3(pl.ck.eye.x+10,pl.ck.eye.y-1.5,pl.ck.eye.z);m.localToWorld(look);
     const q0=camera.quaternion.clone();camera.lookAt(look);
     camera.rotateZ(-((pl.susp?pl.susp.r:0)+(pl.slopeR||0)));
@@ -442,12 +445,16 @@ function updateCamera(dt){
     {const v=Math.abs(pl.vx),st=pl.steerIn||0;let yw=-st*(0.16+0.1*Math.max(0,1-v/25));
       try{if(route&&route.next&&route.started!==false){const d=route.next.s-(route.ps||0),a=(route.next.ang||0)*57.3;if(d>0&&d<110&&Math.abs(a)>=25&&Math.abs(a)<=150)yw+=-Math.sign(a)*0.2*Math.min(1,(110-d)/60)*Math.max(0.4,1-v/30);}}catch(e){}
       yw=Math.max(-0.32,Math.min(0.32,yw));pl.ckYaw=(pl.ckYaw??0)+(yw-(pl.ckYaw??0))*Math.min(1,dt*2.2);if(Math.abs(pl.ckYaw)>1e-4)camera.rotateOnWorldAxis(new THREE.Vector3(0,1,0),pl.ckYaw);}
+    // guardarsi attorno (levetta destra o tasti): oltre pochi gradi la foto dell'abitacolo lascia il posto all'abitacolo 3D, che si può guardare da ogni lato
+    {lookStep(dt);if(Math.abs(LOOK.yaw)>1e-3)camera.rotateOnWorldAxis(_upY,LOOK.yaw);if(Math.abs(LOOK.pitch)>1e-3)camera.rotateX(LOOK.pitch);
+      const fr=Math.abs(LOOK.yaw)>0.09||Math.abs(LOOK.pitch)>0.07,bk=Math.abs(LOOK.yaw)<0.04&&Math.abs(LOOK.pitch)<0.03;if(CKIMG[selKey]&&((fr&&!LOOK.free)||(bk&&LOOK.free))){LOOK.free=fr;ckRestore();ckOverlay();}}
     if(pl.camInit)camera.quaternion.copy(q0.slerp(camera.quaternion,1-Math.exp(-dt*18)));pl.camInit=true;
     {const v=Math.abs(pl.vx);if(v>5&&!pl.air){const amp=Math.min(0.0032,v*v*0.0000032)*(pl.surfR==='asphalt'||!pl.surfR?1:2.6),t=simT;camera.rotateZ(amp*(Math.sin(t*37)+Math.sin(t*61+1.3))*0.5);camera.rotateX(amp*0.6*(Math.sin(t*43+0.7)+Math.sin(t*71))*0.5);}}
   } else {
     // in retromarcia la telecamera gira attorno all'auto e la inquadra dal davanti
     pl.camRev=(pl.camRev||0)+((pl.sel==='R'&&!pl.flip?1:0)-(pl.camRev||0))*Math.min(1,dt*2.2);orbUpdate(dt);{const tg=pl.vx>3&&!pl.flip?Math.max(-0.3,Math.min(0.3,(pl.r||0)*0.42)):0;pl.camLead=(pl.camLead||0)+(tg-(pl.camLead||0))*Math.min(1,dt*1.6);}
-    const ang=pl.h+Math.PI*(pl.camRev<0.5?2*pl.camRev*pl.camRev:1-2*(1-pl.camRev)**2)+ORB.yaw*ORB.w+pl.camLead*(1-ORB.w)*(1-pl.camRev);
+    lookStep(dt);if(LOOK.free){LOOK.free=false;}
+    const ang=pl.h+Math.PI*(pl.camRev<0.5?2*pl.camRev*pl.camRev:1-2*(1-pl.camRev)**2)+ORB.yaw*ORB.w+pl.camLead*(1-ORB.w)*(1-pl.camRev)-LOOK.yaw;   /* levetta destra: la telecamera gira attorno all'auto */
     const ch=Math.cos(ang),sh=Math.sin(ang);
     let cd=((pl.T.camL||pl.T.L)+4.5)*ORB.zoom;const cd0=cd;if(NWT&&pl.x>6000){// la telecamera non entra nei palazzi: si avvicina all'auto
       for(let d=1.5;d<=cd;d+=0.75){const x=pl.x-ch*d,z=pl.z+sh*d;let hit=false;for(const o of NWT.segQ(x,z)){const ex=o[2]-o[0],ez=o[3]-o[1],l2=ex*ex+ez*ez;if(l2<1)continue;let t=((x-o[0])*ex+(z-o[1])*ez)/l2;t=t<0?0:t>1?1:t;if(Math.hypot(x-o[0]-ex*t,z-o[1]-ez*t)<0.6){hit=true;break;}}if(hit){cd=Math.max(1.5,d-0.8);break;}}}
