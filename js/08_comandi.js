@@ -228,7 +228,7 @@ renderer.domElement.addEventListener('mousedown',e=>{if(CFG.dev!=='mouse')return
 addEventListener('mouseup',e=>{if(e.button===0)MOUSE.l=false;if(e.button===2)MOUSE.r=false;});
 renderer.domElement.addEventListener('contextmenu',e=>{if(CFG.dev==='mouse')e.preventDefault();});
 addEventListener('blur',()=>{MOUSE.l=MOUSE.r=false;});
-function readInput(dt){pl.cvtOn=false;
+function readInput(dt){
   if(CINE.intro){pl.thrIn=0;pl.brkIn=1;pl.steerIn*=0.9;return;}
   pl.hb=kd(KEYMAP.hb);pl.flash=kd(KEYMAP.flash||[]);let thr=kd(KEYMAP.thr)?1:0,brk=kd(KEYMAP.brk)?1:0,steerT=(kd(KEYMAP.right)?1:0)-(kd(KEYMAP.left)?1:0),analog=false;
   // tastiera progressiva: un tocco dà poco gas o poco freno, tenendo premuto si arriva al massimo (più in fretta nel profilo Facile)
@@ -268,7 +268,13 @@ function readInput(dt){pl.cvtOn=false;
       const v=Math.abs(pl.vx);pl.steerTgt=st;   /* la riduzione con la velocità la fa la fisica: la levetta chiede una curva */
       // grilletto del gas come in un'auto a variatore (CVT): il grilletto sceglie i giri del motore, che salgono con calma e tanto più in fretta quanto più si preme;
       // il variatore adatta il rapporto e l'auto accelera di conseguenza. Grilletto fermo = giri fermi = l'auto si assesta su un'andatura
-      pl.cvtOn=true;if(gT>tdz){const u=(gT-tdz)/(1-tdz);pl.cvtU=u;thr=Math.max(thr,u>0.97?1:Math.pow(u,2.4));pl.padU=u;}else{pl.cvtU=0;pl.padU=0;}
+      if(gT>tdz){const u=(gT-tdz)/(1-tdz),rev=pl.sel==='R',vs=rev?-pl.vx:pl.vx,vtop=rev?6:(pl.P.vmax?pl.P.vmax/3.6:45);
+        // il grilletto è la velocità: la corsa vale da 0 alla velocità massima dell'auto, con un rapporto basso all'inizio (¼ ≈ 6%, ½ ≈ 25%, ¾ ≈ 56% della massima).
+        // L'auto ci arriva con un'accelerazione tranquilla e la tiene; se in discesa la supera frena appena
+        const vt=vtop*u*u,e=vt-vs;pl.padU=Math.min(1,0.25+u);
+        if(u>0.97){thr=Math.max(thr,1);pl.pvI=0.6;}
+        else{pl.pvI=Math.max(-0.15,Math.min(0.5,(pl.pvI||0)+e*0.45*dt));const ff=0.04+Math.max(0,vs)/vtop*0.3,want=Math.max(0,Math.min(0.1+u*0.75,ff+e*0.3+pl.pvI));thr=Math.max(thr,want);if(e<-1.8&&vs>3)brk=Math.max(brk,Math.min(0.25,(-e-1.8)*0.08));}}
+      else{pl.pvI=0;pl.padU=0;}
       if(gB>tdz)brk=Math.max(brk,Math.pow((gB-tdz)/(1-tdz),1.25));
       {const tg=thr;pl.padThr=tg>(pl.padThr||0)?Math.min(tg,(pl.padThr||0)+dt*2):tg;thr=pl.padThr;}}   /* il gas del gamepad sale al massimo di 1.4 al secondo: anche un grilletto "a scatto" diventa progressivo */
     // levetta destra: guardarsi attorno

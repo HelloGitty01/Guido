@@ -243,9 +243,9 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
     // a quella velocità. Negli aiuti "Normale" e "Con aiuti" lo sterzo corregge da sé perché l'auto giri esattamente quanto chiesto: niente sottosterzo da compensare,
     // niente coda che parte (controsterza da solo). In "Realistico" solo la parte geometrica: il resto è tuo
     const lock=0.6*(P.truck?0.85:1),aM=G*(P.mu||0.8)*[1.04,0.95,0.88][AID],vv=Math.max(0.8,avx),kap=si*aM/(vv*vv),ff=Math.atan(wb*kap),rT=kap*pl.vx;
-    let d=ff;if(AID>0&&avx>4&&pl.vx>0){const er=rT-(pl.r||0),bq=Math.max(0,Math.min(1,(avx-7)/8));pl.yI=Math.max(-0.06,Math.min(0.06,(pl.yI||0)+er*dt*0.5*bq));d+=(er*0.09*wb)*bq+pl.yI;}else pl.yI=0;
-    // in città, sotto i 50 km/h circa, la levetta torna a comandare l'angolo delle ruote, quasi in proporzione: le curve a 90° si dosano come col volante
-    {const bl=Math.max(0,Math.min(1,(avx-8)/7)),dl=(pl.padLin??si)*lock*0.9;d=dl+(d-dl)*bl;}
+    const bl=Math.max(0,Math.min(1,(avx-11)/11));let d=ff;if(AID>0&&avx>4&&pl.vx>0){const er=rT-(pl.r||0),bq=bl;pl.yI=Math.max(-0.06,Math.min(0.06,(pl.yI||0)+er*dt*0.5*bq));d+=(er*0.09*wb)*bq+pl.yI;}else pl.yI=0;
+    // in città la levetta torna a comandare l'angolo delle ruote, quasi in proporzione: le curve a 90° si dosano come col volante
+    {const dl=(pl.padLin??si)*lock*0.9;d=dl+(d-dl)*bl;}   /* fino a 40 km/h la levetta è un volante (curva sempre uguale anche rallentando), fra 40 e 80 si passa alla curva chiesta */
     if(AID===0&&si!==0&&Math.sign(si)===-Math.sign(pl.r||0)&&Math.abs(pl.vy||0)>0.6)d=si*Math.max(Math.abs(ff),Math.min(lock,Math.abs(Math.atan2(pl.vy||0,avx))+0.12));
     tgtD=Math.max(-lock,Math.min(lock,d));}
   else if(pl.steerAnalog)tgtD=Math.sign(si)*Math.pow(Math.abs(si),devExp())*maxD;
