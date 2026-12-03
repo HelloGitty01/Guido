@@ -322,13 +322,17 @@ function noiseHit(vol,f,len,t){if(!AC)return;t=t||AC.currentTime;const b=AC.crea
   const n=AC.createBufferSource();n.buffer=b;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=f;bp.Q.value=1.2;const g=AC.createGain();g.gain.value=vol;n.connect(bp).connect(g).connect(ACOUT());n.start(t);}
 // atterraggio dopo un salto: tonfo della scocca, gomme che schiacciano e stridono un attimo, finecorsa che batte
 let landCd=0;
-// sospensioni: tonfo della gomma che prende il gradino + colpo secco dell'ammortizzatore e un tintinnio metallico della carrozzeria
-function suspNoise(v,up,front){if(!AC||!v)return;const t=AC.currentTime,P=pl.P||{m:1300},hv=Math.pow(1300/P.m,0.25),out=ACOUT(),pan=AC.createStereoPanner?AC.createStereoPanner():null;
-  const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime((up?95:75)*hv,t);o.frequency.exponentialRampToValueAtTime(38*hv,t+0.16);g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.55*v,t+0.008);g.gain.exponentialRampToValueAtTime(0.001,t+0.22);
-  o.connect(g);if(pan){pan.pan.value=0;g.connect(pan).connect(out);}else g.connect(out);o.start(t);o.stop(t+0.25);
-  noiseHit(0.28*v,(front?520:430)*hv,0.07,t+0.01);if(v>0.35)noiseHit(0.12*v,2400,0.035,t+0.03);
-  if(v>0.25){const c=AC.createOscillator(),cg=AC.createGain(),bp=AC.createBiquadFilter();c.type='square';c.frequency.value=180+Math.random()*60;bp.type='bandpass';bp.frequency.value=1400+Math.random()*500;bp.Q.value=6;
-    cg.gain.setValueAtTime(0.03*v,t+0.05);cg.gain.exponentialRampToValueAtTime(0.0005,t+0.16);c.connect(bp).connect(cg).connect(out);c.start(t+0.05);c.stop(t+0.18);}}
+// sospensioni: tonfo sordo della gomma che prende il gradino, smorzato da molle e ammortizzatori
+function suspNoise(v,up,front){if(!AC||!v)return;const t=AC.currentTime,P=pl.P||{m:1300},hv=Math.pow(1300/P.m,0.25),out=ACOUT();
+  // tonfo sordo: la gomma assorbe il colpo e la scocca lo trasmette smorzato (niente tintinnii metallici)
+  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=(view==='cockpit'?260:340)*hv;lp.Q.value=0.5;lp.connect(out);
+  const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime((up?72:58)*hv,t);o.frequency.exponentialRampToValueAtTime(32*hv,t+0.14);
+  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.6*v,t+0.012);g.gain.exponentialRampToValueAtTime(0.001,t+0.2);o.connect(g).connect(lp);o.start(t);o.stop(t+0.23);
+  const o2=AC.createOscillator(),g2=AC.createGain();o2.type='triangle';o2.frequency.setValueAtTime((front?118:104)*hv,t+0.01);o2.frequency.exponentialRampToValueAtTime(70*hv,t+0.09);
+  g2.gain.setValueAtTime(0.0001,t);g2.gain.linearRampToValueAtTime(0.18*v,t+0.015);g2.gain.exponentialRampToValueAtTime(0.0008,t+0.11);o2.connect(g2).connect(lp);o2.start(t);o2.stop(t+0.13);
+  {const len=0.09,bf=AC.createBuffer(1,(AC.sampleRate*len)|0,AC.sampleRate),d=bf.getChannelData(0);let q=0;for(let i=0;i<d.length;i++){q=0.9*q+0.1*(Math.random()*2-1);d[i]=q*3*Math.pow(1-i/d.length,2.5);}
+   const n=AC.createBufferSource();n.buffer=bf;const ng=AC.createGain();ng.gain.value=0.35*v;n.connect(ng).connect(lp);n.start(t+0.005);}
+  if(v>0.6){const o3=AC.createOscillator(),g3=AC.createGain();o3.type='sine';o3.frequency.setValueAtTime(48*hv,t+0.06);g3.gain.setValueAtTime(0.0001,t+0.06);g3.gain.linearRampToValueAtTime(0.25*(v-0.5),t+0.07);g3.gain.exponentialRampToValueAtTime(0.001,t+0.2);o3.connect(g3).connect(lp);o3.start(t+0.06);o3.stop(t+0.22);}}   /* finecorsa: secondo tonfo, più basso */
 function landing(vol,air){if(!AC||performance.now()<landCd)return;landCd=performance.now()+300;const P=pl.P||{m:1300},t=AC.currentTime,hv=Math.pow(1300/P.m,0.22);
   const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(70*hv,t);o.frequency.exponentialRampToValueAtTime(28*hv,t+0.3/hv);g.gain.setValueAtTime(0.9*vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.38/hv);o.connect(g).connect(ACOUT());o.start(t);o.stop(t+0.42/hv);
   noiseHit(0.6*vol,420*hv,0.12,t);if(vol>0.45)noiseHit(0.5*(vol-0.3),1900,0.06,t+0.02);   // il metallo del finecorsa

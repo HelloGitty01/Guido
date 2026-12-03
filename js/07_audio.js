@@ -106,12 +106,18 @@ function updateAudio(st){if(!eng||!AC)return;const P=eng.P,t=AC.currentTime;
   updateTrafficVoices(t);}
 // ---- voci dei veicoli vicini: motore + rotolamento, con distanza ed effetto Doppler ----
 let tVoices=[],tvT=0;
-function initTrafficVoices(){tVoices.forEach(v=>{try{v.o.stop();v.n.stop();if(v.o2)v.o2.stop();}catch(e){}});tVoices=[];
-  for(let i=0;i<3;i++){const g=AC.createGain();g.gain.value=0;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;lp.connect(g);g.connect(ACOUT());
-    const o=AC.createOscillator();o.type='sawtooth';const og=AC.createGain();og.gain.value=0.32;o.connect(og).connect(lp);o.start();   // dente di sega: armoniche udibili anche dagli altoparlanti di un portatile (prima una triangolare a 30-60 Hz, che non si sentiva)
-    const o2=AC.createOscillator();o2.type='square';const og2=AC.createGain();og2.gain.value=0.12;o2.connect(og2).connect(lp);o2.start();
-    const n=AC.createBufferSource();n.buffer=eng?null:null;const b=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),d=b.getChannelData(0);let q=0;for(let k=0;k<d.length;k++){q=0.95*q+0.05*(Math.random()*2-1);d[k]=q*4;}
-    n.buffer=b;n.loop=true;const ng=AC.createGain();ng.gain.value=0.6;n.connect(ng).connect(lp);n.start();tVoices.push({g,lp,o,o2,n,car:null});}}
+function initTrafficVoices(){tVoices.forEach(v=>{try{v.o.stop();v.n.stop();v.o2.stop();v.am.stop();}catch(e){}});tVoices=[];
+  const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);let q=0;for(let k=0;k<d.length;k++){q=0.97*q+0.03*(Math.random()*2-1);d[k]=q*6;}   /* rumore cupo per il rotolamento */
+  for(let i=0;i<4;i++){const g=AC.createGain();g.gain.value=0;const pn=AC.createStereoPanner?AC.createStereoPanner():null;if(pn)g.connect(pn).connect(ACOUT());else g.connect(ACOUT());
+    // motore: scoppi (dente di sega) + rombo basso (quadra a metà frequenza), modulati in ampiezza dal ciclo dei cilindri, filtrati come dietro una marmitta
+    const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=600;lp.Q.value=1.4;const eg=AC.createGain();eg.gain.value=0;lp.connect(eg).connect(g);
+    const mod=AC.createGain();mod.gain.value=0.7;mod.connect(lp);
+    const o=AC.createOscillator();o.type='sawtooth';const og=AC.createGain();og.gain.value=0.35;o.connect(og).connect(mod);o.start();
+    const o2=AC.createOscillator();o2.type='square';const og2=AC.createGain();og2.gain.value=0.22;o2.connect(og2).connect(mod);o2.start();
+    const am=AC.createOscillator();am.type='sine';const amg=AC.createGain();amg.gain.value=0.3;am.connect(amg).connect(mod.gain);am.start();
+    // gomme sull'asfalto: fruscio passa-banda che sale con la velocità
+    const n=AC.createBufferSource();n.buffer=b;n.loop=true;n.loopStart=Math.random();const bp=AC.createBiquadFilter();bp.type='bandpass';bp.Q.value=0.8;bp.frequency.value=500;const ng=AC.createGain();ng.gain.value=0;n.connect(bp).connect(ng).connect(g);n.start();
+    tVoices.push({g,pn,lp,eg,o,o2,am,n,bp,ng,car:null,ph:Math.random()});}}
 let sirens=[];
 function initSirens(){sirens.forEach(sv=>{try{sv.o.stop();}catch(e){}});sirens=EMS.map(c=>{const o=AC.createOscillator();o.type=c.em.kind==='fire'?'sawtooth':'square';const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=2200;
   const g=AC.createGain();g.gain.value=0;const pn=AC.createStereoPanner?AC.createStereoPanner():null;o.connect(f).connect(g);if(pn){g.connect(pn).connect(ACOUT());}else g.connect(ACOUT());o.start();return{c,o,g,pn};});}
@@ -129,14 +135,25 @@ let pbCar=null,pbT=0;function passBy(t,v){if(!eng.pbg)return;pbT-=1/60;
     pan=Math.max(-0.9,Math.min(0.9,(dx*Math.sin(pl.h)+dz*Math.cos(pl.h))/d));
     if(!isFinite(g))g=0;}
   eng.pbg.gain.setTargetAtTime(g*(view==='cockpit'?0.8:1)*(CFG.vTraf??1),t,0.05);eng.pbf.frequency.setTargetAtTime(700+Math.min(900,v*12),t,0.1);if(eng.pbp)eng.pbp.pan.setTargetAtTime(pan,t,0.05);}
+const ENGK=c=>{const T=c.T||{};if(T.bus||T.truck||/zil|bus|camion|tir/.test(c.kt||''))return{cyl:6,idle:650,red:2300,gb:[0,2.5,5,8,12,16,21],eg:1.5,lp:380,ro:0.9};
+  if(/van|daily|furgon/.test(c.kt||''))return{cyl:4,idle:800,red:3800,gb:[0,4,8.5,13,19,26],eg:1.1,lp:520,ro:0.8};
+  if(/hellcat|sport|v8/.test(c.kt||''))return{cyl:8,idle:750,red:5200,gb:[0,6,12,19,27,36],eg:1.3,lp:700,ro:0.7};return{cyl:4,idle:850,red:5000,gb:[0,4.5,9,14.5,21,29],eg:1,lp:650,ro:0.6};};
 function updateTrafficVoices(t){updateSirens(t);if(!tVoices.length)return;tvT-=1/60;
-  if(tvT<=0){tvT=0.3;const near=cars.filter(c=>c.mesh.visible).map(c=>[c,Math.hypot(c.mesh.position.x-pl.x,c.mesh.position.z-pl.z)]).filter(a=>a[1]<70).sort((a,b)=>a[1]-b[1]).slice(0,3);
-    tVoices.forEach((v,i)=>v.car=near[i]?near[i][0]:null);}
-  tVoices.forEach(v=>{const c=v.car;if(!c){v.g.gain.setTargetAtTime(0,t,0.2);return;}
-    const dx=c.mesh.position.x-pl.x,dz=c.mesh.position.z-pl.z,d=Math.hypot(dx,dz)||1,[pwx,pwz]=getWorldVel();
-    const vr=((c.dx*c.v-pwx)*dx+(c.dz*c.v-pwz)*dz)/d;const dop=343/(343+vr);
-    const rpm=900+(c.v||0)*95+Math.max(0,c.a||0)*400,fq=rpm/60*2*dop;if(!isFinite(fq)||!isFinite(d)){v.g.gain.setTargetAtTime(0,t,0.2);return;}v.o.frequency.setTargetAtTime(fq,t,0.08);if(v.o2)v.o2.frequency.setTargetAtTime(fq*1.5,t,0.08);
-    v.lp.frequency.setTargetAtTime(520+c.v*40,t,0.1);v.g.gain.setTargetAtTime(Math.min(0.22,(0.07+c.v*0.009)/(1+(d/9)**2))*(CFG.vTraf??1),t,0.15);});}
+  if(tvT<=0){tvT=0.25;const near=cars.filter(c=>c.mesh.visible).map(c=>[c,Math.hypot(c.mesh.position.x-pl.x,c.mesh.position.z-pl.z)]).filter(a=>a[1]<90).sort((a,b)=>a[1]-b[1]).slice(0,tVoices.length);
+    const keep=new Set(near.map(a=>a[0]));tVoices.forEach(v=>{if(v.car&&!keep.has(v.car))v.car=null;});near.forEach(([c])=>{if(tVoices.some(v=>v.car===c))return;const f=tVoices.find(v=>!v.car);if(f){f.car=c;f.E=ENGK(c);}});}
+  const vol=CFG.vTraf??1,ch=Math.cos(pl.h),sh=Math.sin(pl.h);
+  tVoices.forEach(v=>{const c=v.car;if(!c||!vol){v.g.gain.setTargetAtTime(0,t,0.2);return;}
+    const p=c.mesh.position,dx=p.x-pl.x,dz=p.z-pl.z,d=Math.hypot(dx,dz)||1,[pwx,pwz]=getWorldVel(),cv=Math.abs(c.v||0),cdx=c.dx??Math.cos(c.mesh.rotation.y),cdz=c.dz??-Math.sin(c.mesh.rotation.y);
+    const vr=((cdx*cv-pwx)*dx+(cdz*cv-pwz)*dz)/d,dop=Math.max(0.7,Math.min(1.4,343/(343+vr))),E=v.E||(v.E=ENGK(c));
+    // marce: i giri salgono dentro ogni marcia e calano al cambio
+    let gi=1;while(gi<E.gb.length-1&&cv>E.gb[gi])gi++;const lo=E.gb[gi-1],hi=E.gb[gi],thr=Math.max(0,Math.min(1,(c.a||0)/2+0.25));
+    const rpm=cv<0.5?E.idle:E.idle+(E.red*0.75-E.idle)*Math.min(1,(cv-lo)/Math.max(1,hi-lo)*0.8+0.25)+thr*250,fire=rpm/60*E.cyl/2*dop;
+    if(!isFinite(fire)||!isFinite(d)){v.g.gain.setTargetAtTime(0,t,0.2);return;}
+    v.o.frequency.setTargetAtTime(fire,t,0.06);v.o2.frequency.setTargetAtTime(fire*0.5,t,0.06);v.am.frequency.setTargetAtTime(rpm/60/2*dop,t,0.06);
+    v.lp.frequency.setTargetAtTime(E.lp*(0.7+0.6*thr)*(d<25?1:0.75),t,0.1);v.eg.gain.setTargetAtTime(E.eg*(0.45+0.55*thr),t,0.12);
+    v.bp.frequency.setTargetAtTime(280+cv*22,t,0.15);v.ng.gain.setTargetAtTime(E.ro*Math.min(1.2,cv/16),t,0.15);   /* rotolamento: si somma al motore */
+    const att=1/(1+(d/11)**2);v.g.gain.setTargetAtTime(Math.min(0.3,0.22*att)*vol*(view==='cockpit'?0.75:1),t,0.12);
+    if(v.pn)v.pn.pan.setTargetAtTime(Math.max(-0.9,Math.min(0.9,(dx*sh+dz*ch)/d)),t,0.1);});}
 // avviso morbido "dong" (superamento del limite): due note calde e basse che sfumano, a volume contenuto
 function dong(){if(!AC)return;const t0=AC.currentTime,out=ACOUT();[[587,0],[440,0.36]].forEach(([f,dt])=>{const t=t0+dt;
   [[1,0.085],[2.01,0.02],[2.98,0.008]].forEach(([k,a])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f*k;
