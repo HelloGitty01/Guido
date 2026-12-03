@@ -215,8 +215,8 @@ function padPedals(gp){const CP=CTRL.pad,bv=i=>gp.buttons[i]?(gp.buttons[i].valu
   if(CP.pedal.mode==='two'){const nv=A=>{if(A.b>=0)return bv(A.b);if(A.a<0)return 0;const r=gp.axes[A.a]||0,d=(A.full-A.rest)||1;return Math.max(0,Math.min(1,(r-A.rest)/d));};return[nv(CP.thrA),nv(CP.brkA)];}
   let t=bv(7),b=bv(6);const TA=padTrigAx(gp);if(TA){b=Math.max(b,((gp.axes[TA[0]]??-1)+1)/2);t=Math.max(t,((gp.axes[TA[1]]??-1)+1)/2);}return CFG.pswap?[b,t]:[t,b];}
 const TRIGAX={};function padTrigAx(gp){if(gp.mapping==='standard')return null;if(!(gp.id in TRIGAX)){const L=[];gp.axes.forEach((v,i)=>{if(i>=2&&v<-0.9)L.push(i);});TRIGAX[gp.id]=L.length>=2?L.slice(0,2):null;}return TRIGAX[gp.id];}
-function padCurve(x,y){const dz=CFG.jdz??0.12,sat=0.06,m=Math.hypot(x,y);if(m<=dz||Math.abs(x)<1e-3)return 0;const r=Math.min(1,(m-dz)/(1-dz-sat)),u=Math.min(1,Math.abs(x)/m*r*1.08);
-  const e=1.3+1.8*(CFG.pcurve??0.5);return Math.sign(x)*Math.pow(u,e);}
+function padCurve(x,y,ex){const dz=CFG.jdz??0.12,sat=0.06,m=Math.hypot(x,y);if(m<=dz||Math.abs(x)<1e-3)return 0;const r=Math.min(1,(m-dz)/(1-dz-sat)),u=Math.min(1,Math.abs(x)/m*r*1.08);
+  const e=ex||1.3+1.8*(CFG.pcurve??0.5);return Math.sign(x)*Math.pow(u,e);}
 function devRap(d){d=d||pl.inDev;return d==='pad'?(CFG.pdrap??1.6):d==='touch'?(CFG.trap??CFG.rap??1):d==='mouse'?(CFG.mrap??1):(CFG.rap??1);}
 // ritorno al centro del gamepad: quando il comando torna verso il centro il volante si raddrizza più in fretta di quanto gira (come in un'auto vera)
 function devRet(tgt,cur){return pl.inDev==='pad'&&Math.abs(tgt)<Math.abs(cur)-1e-3?(CFG.pret??2.5):1;}
@@ -263,16 +263,17 @@ function readInput(dt){
     // levetta sinistra: zona morta rotonda, ultimi millimetri già al 100%, curva morbida al centro, sterzo che si riduce con la velocità
     const sx=(gp.axes[CP.steer.a]||0)*CP.steer.s,sy=CP.pedal.mode==='two'&&(CP.thrA.a===CP.steer.a+1||CP.brkA.a===CP.steer.a+1)?0:(gp.axes[CP.steer.a+1]||0);
     if(CFG.pswap)[gT,gB]=[gB,gT];   /* gas a sinistra e freno a destra, se scelto */
-    const st=padCurve(sx,sy),tdz=0.04;pl.padRaw=[sx,sy,st,gT,gB];
+    const st=padCurve(sx,sy),tdz=0.04;pl.padRaw=[sx,sy,st,gT,gB];pl.padLin=padCurve(sx,sy,1.35);
     if(st!==0||gT>tdz||gB>tdz){analog=true;pl.inDev='pad';
       const v=Math.abs(pl.vx);pl.steerTgt=st;   /* la riduzione con la velocità la fa la fisica: la levetta chiede una curva */
       // grilletto del gas: chiede quanta spinta, non quanto gas. Un filo = accelerazione dolce, metà = decisa, a fondo = tutto il gas.
       // Ogni posizione ha anche un'andatura (¼ ≈ 30, ½ ≈ 65, ¾ ≈ 110 km/h): avvicinandosi la spinta cala e lì l'auto si assesta e la mantiene, anche in salita
       if(gT>tdz){const u=(gT-tdz)/(1-tdz),rev=pl.sel==='R',vs=rev?-pl.vx:pl.vx;
-        if(u>0.97){thr=Math.max(thr,1);pl.pvI=Math.max(pl.pvI||0,0.6);}
+        if(u>0.97){thr=Math.max(thr,1);pl.pvI=Math.max(pl.pvI||0,0.6);pl.padU=1;}
         else{const vt=(rev?20*u:160*Math.pow(u,1.25))/3.6,aW=4.2*Math.pow(u,1.7),aD=aW*Math.max(-0.6,Math.min(1,(vt-vs)/Math.max(3,vt*0.22))),ax=(rev?-1:1)*(pl.ax||0);
-          pl.pvI=Math.max(0,Math.min(1,(pl.pvI||0)+(aD-ax)*0.55*dt));thr=Math.max(thr,Math.min(1,pl.pvI+Math.max(0,aD-ax)*0.08));}}
-      else pl.pvI=0;
+          const cap=Math.min(1,0.12+u*1.05);pl.pvI=Math.max(0,Math.min(cap,(pl.pvI||0)+(aD-ax)*0.55*dt));thr=Math.max(thr,Math.min(cap,pl.pvI+Math.max(0,aD-ax)*0.08));}   /* mai più gas di quanto il grilletto consenta */
+        pl.padU=u;}
+      else{pl.pvI=0;pl.padU=0;}
       if(gB>tdz)brk=Math.max(brk,Math.pow((gB-tdz)/(1-tdz),1.25));
       {const tg=thr;pl.padThr=tg>(pl.padThr||0)?Math.min(tg,(pl.padThr||0)+dt*2):tg;thr=pl.padThr;}}   /* il gas del gamepad sale al massimo di 1.4 al secondo: anche un grilletto "a scatto" diventa progressivo */
     // levetta destra: guardarsi attorno

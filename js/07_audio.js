@@ -138,7 +138,7 @@ let pbCar=null,pbT=0;function passBy(t,v){if(!eng.pbg)return;pbT-=1/60;
 const ENGK=c=>{const T=c.T||{};if(T.bus||T.truck||/zil|bus|camion|tir/.test(c.kt||''))return{cyl:6,idle:650,red:2300,gb:[0,2.5,5,8,12,16,21],eg:1.5,lp:380,ro:0.9};
   if(/van|daily|furgon/.test(c.kt||''))return{cyl:4,idle:800,red:3800,gb:[0,4,8.5,13,19,26],eg:1.1,lp:520,ro:0.8};
   if(/hellcat|sport|v8/.test(c.kt||''))return{cyl:8,idle:750,red:5200,gb:[0,6,12,19,27,36],eg:1.3,lp:700,ro:0.7};return{cyl:4,idle:850,red:5000,gb:[0,4.5,9,14.5,21,29],eg:1,lp:650,ro:0.6};};
-function updateTrafficVoices(t){updateSirens(t);if(!tVoices.length)return;tvT-=1/60;
+function updateTrafficVoices(t){updateSirens(t);if(EXTB.cab&&(updateTrafficVoices.v!==view)){updateTrafficVoices.v=view;extCabin();}if(!tVoices.length)return;tvT-=1/60;
   if(tvT<=0){tvT=0.25;const near=cars.filter(c=>c.mesh.visible).map(c=>[c,Math.hypot(c.mesh.position.x-pl.x,c.mesh.position.z-pl.z)]).filter(a=>a[1]<90).sort((a,b)=>a[1]-b[1]).slice(0,tVoices.length);
     const keep=new Set(near.map(a=>a[0]));tVoices.forEach(v=>{if(v.car&&!keep.has(v.car))v.car=null;});near.forEach(([c])=>{if(tVoices.some(v=>v.car===c))return;const f=tVoices.find(v=>!v.car);if(f){f.car=c;f.E=ENGK(c);}});}
   const vol=CFG.vTraf??1,ch=Math.cos(pl.h),sh=Math.sin(pl.h);
@@ -158,15 +158,26 @@ function updateTrafficVoices(t){updateSirens(t);if(!tVoices.length)return;tvT-=1
 function dong(){if(!AC)return;const t0=AC.currentTime,out=ACOUT();[[587,0],[440,0.36]].forEach(([f,dt])=>{const t=t0+dt;
   [[1,0.085],[2.01,0.02],[2.98,0.008]].forEach(([k,a])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f*k;
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+0.012);g.gain.exponentialRampToValueAtTime(0.0008,t+(k===1?1.3:0.6));o.connect(g).connect(out);o.start(t);o.stop(t+1.4);});});}
+// suoni dell'esterno (campane, clacson degli altri): vengono da un punto preciso, si sentono attutiti e con l'eco della strada,
+// e dall'abitacolo passano attraverso lamiere e vetri (meno acuti, più bassi)
+const EXTB={};
+function extBus(){if(EXTB.in)return EXTB.in;const i=AC.createGain(),dry=AC.createGain(),wet=AC.createGain(),cv=AC.createConvolver(),cab=AC.createBiquadFilter(),cg=AC.createGain();
+  {const n=(AC.sampleRate*2.2)|0,b=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let k=0;k<n;k++){const t=k/AC.sampleRate;d[k]=(Math.random()*2-1)*Math.exp(-t*2.6)*(t<0.012?t/0.012:1);}}cv.buffer=b;}
+  dry.gain.value=0.75;wet.gain.value=0.32;cab.type='lowpass';cab.frequency.value=16000;cab.Q.value=0.5;i.connect(dry).connect(cab);i.connect(cv).connect(wet).connect(cab);cab.connect(cg).connect(ACOUT());Object.assign(EXTB,{in:i,cab,cg});return i;}
+function extCabin(){if(!EXTB.cab)return;const ck=view==='cockpit',t=AC.currentTime;EXTB.cab.frequency.setTargetAtTime(ck?1400:16000,t,0.15);EXTB.cg.gain.setTargetAtTime(ck?0.62:1,t,0.15);}
+function extSrc(x,z,vol){const d=Math.max(1,Math.hypot(x-pl.x,z-pl.z)),g=AC.createGain(),lp=AC.createBiquadFilter(),pn=AC.createStereoPanner?AC.createStereoPanner():null;
+  g.gain.value=vol;lp.type='lowpass';lp.frequency.value=Math.max(700,14000/(1+d/40));lp.Q.value=0.4;   /* da lontano arrivano solo i toni bassi */
+  if(pn){const ch=Math.cos(pl.h),sh=Math.sin(pl.h),dx=x-pl.x,dz=z-pl.z;pn.pan.value=Math.max(-0.85,Math.min(0.85,(dx*sh+dz*ch)/d));g.connect(lp).connect(pn).connect(extBus());}else g.connect(lp).connect(extBus());extCabin();return g;}
 // campana: parziali non armoniche (tono di "hum", fondamentale, terza minore, quinta, ottava...) che si spengono a velocità diverse
-function bellStrike(f,t,a){if(!AC)return;const out=ACOUT();[[0.5,0.5,4.5],[1,1,3.2],[1.19,0.45,2.2],[1.5,0.3,1.8],[2,0.35,1.5],[2.5,0.16,1.0],[3.01,0.12,0.8],[4.17,0.06,0.5]].forEach(([k,w,d])=>{
+function bellStrike(f,t,a,dst){if(!AC)return;const out=dst||ACOUT();[[0.5,0.5,4.5],[1,1,3.2],[1.19,0.45,2.2],[1.5,0.3,1.8],[2,0.35,1.5],[2.5,0.16,1.0],[3.01,0.12,0.8],[4.17,0.06,0.5]].forEach(([k,w,d])=>{
   const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f*k*(1+(Math.random()-0.5)*0.002);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a*w,t+0.006);g.gain.exponentialRampToValueAtTime(0.00005,t+d*1.6);o.connect(g).connect(out);o.start(t);o.stop(t+d*1.7);});}
-// le campane della piazza più vicina: a mezzogiorno suonano a festa, alle altre ore (dalle 7 alle 21) battono le ore
-function bellsTick(){if(!AC||TIME!=='cycle'||!started||paused)return;const P=(window.__PIAZ||[]).reduce((b,q)=>{const d=Math.hypot(q.x-pl.x,q.z-pl.z);return !b||d<b.d?{d,q}:b;},null);if(!P||P.d>700)return;
-  const h=Math.floor(CLOCK);if(bellsTick.h===h)return;const first=bellsTick.h==null;bellsTick.h=h;if(first||CLOCK-h>0.05)return;
-  const vol=0.16*Math.max(0,1-P.d/700)**1.5;if(vol<0.004)return;const t0=AC.currentTime+0.1,f0=P.q.S>36?196:P.q.S>30?262:330;
-  if(h===12){for(let i=0;i<28;i++){const k=i%3;bellStrike(f0*[1,1.26,1.5][k],t0+i*0.62+(k?0.05:0),vol*(k?0.7:1));}}
-  else if(h>=7&&h<=21){const n=h%12||12;for(let i=0;i<n;i++)bellStrike(f0,t0+i*2.1,vol);}}
+// le campane della piazza più vicina battono le ore vere (l'orologio del computer), ogni ora, quante sono le ore (1–12); a mezzogiorno suonano a festa.
+// Si sentono da dove sta il campanile, fino a un chilometro e mezzo, attutite dalla distanza e dall'abitacolo
+function bellsTick(){if(!AC||!started||paused)return;const now=new Date(),key=now.getDate()*100+now.getHours();if(bellsTick.k==null){bellsTick.k=key;return;}if(bellsTick.k===key)return;bellsTick.k=key;if(now.getMinutes()>1)return;
+  const P=(window.__PIAZ||[]).reduce((b,q)=>{const d=Math.hypot(q.x-pl.x,q.z-pl.z);return !b||d<b.d?{d,q}:b;},null);if(!P||P.d>1500)return;
+  const vol=0.5*Math.max(0,1-P.d/1500)**1.3/(1+P.d/250);if(vol<0.003)return;const dst=extSrc(P.q.x,P.q.z,vol),t0=AC.currentTime+0.1+P.d/343,f0=P.q.S>36?196:P.q.S>30?262:330,h=now.getHours();   /* il suono arriva in ritardo, come da lontano */
+  if(h===12){for(let i=0;i<28;i++){const k=i%3;bellStrike(f0*[1,1.26,1.5][k],t0+i*0.62+(k?0.05:0),k?0.7:1,dst);}}
+  else{const n=h%12||12;for(let i=0;i<n;i++)bellStrike(f0,t0+i*2.1,1,dst);}}
 function ding(n=3){if(!AC)return;for(let i=0;i<n;i++){const t=AC.currentTime+i*0.32;const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=1480;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.25,t+0.01);g.gain.exponentialRampToValueAtTime(0.001,t+0.28);o.connect(g).connect(ACOUT());o.start(t);o.stop(t+0.3);}}
 let horn=null;

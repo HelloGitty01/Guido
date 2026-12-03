@@ -88,11 +88,20 @@ function emergencyKit(c,kind){const g=c.mesh,T=c.T,top=T.glb?T.roofY:T.truck?3.0
    ln.cars.push(c);cars.push(c);emergencyKit(c,kind);});}
 lanes.filter(l=>l.ring).forEach(ln=>{const n=12;for(let i=0;i<n;i++){spawn(ln,i*ln.len/n+Math.random()*30,ln.kind==='slow'&&Math.random()<0.3?'zil':null);const c=ln.cars[ln.cars.length-1];
   c.v0=ln.kind==='fast'?29+Math.random()*4:(c.T.truck?21+Math.random()*1.5:c.T===TYPES.furgone?22:24+Math.random()*3);c.v0b=c.v0;c.v=c.v0*0.9;c.amax=1.4;c.b=2.5;c.Th=1.4+Math.random()*0.4;}});
+// clacson degli altri: ogni auto ha il suo (piccole acute e nasali, berline a due toni, americane basse, furgoni e camion con la tromba ad aria),
+// arriva da dove sta l'auto ed esce dal bus dei suoni esterni (attutito dall'abitacolo)
+function hornOf(c){if(c.hornX)return c.hornX;const k=(c.kt||'')+' '+(c.T&&c.T.truck?'truck':''),R=Math.random,P=
+  /truck|zil|bus|tir|camion/.test(k)?{f:150+R()*60,ratio:1.26,wave:'sawtooth',cut:1400,single:R()<0.3,det:0}:
+  /furgon|van|daily/.test(k)?{f:300+R()*60,ratio:1.19,wave:'square',cut:1800,single:false,det:(R()-0.5)*20}:
+  /hellcat|wagoneer|taxi|canyon|ameri/.test(k)?{f:280+R()*50,ratio:1.33,wave:'sawtooth',cut:2000,single:false,det:0}:
+  /utilitaria|mini|cinq/.test(k)?{f:520+R()*120,ratio:1,wave:'square',cut:2600,single:true,det:0}:
+  {f:380+R()*120,ratio:[1.19,1.26,1.33][(R()*3)|0],wave:R()<0.5?'square':'sawtooth',cut:2000+R()*800,single:false,det:(R()-0.5)*25};return c.hornX=P;}
 function aiHonk(c,dur){if(!AC||c.honkCd>0)return;c.honkCd=3+Math.random()*2;
-  const p=c.mesh.position,dist=Math.hypot(p.x-pl.x,p.z-pl.z);if(dist>70)return;
-  const H=c.horn,t=AC.currentTime,g=AC.createGain(),f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=H.cut;f.Q.value=2;
-  const vol=0.32/(1+dist/9)*(CFG.vHorn??0.5);if(vol<0.002)return;   // volume regolabile (Audio → Clacson degli altri veicoli); predefinito metà di primag.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.02);g.gain.setValueAtTime(vol,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+0.05);
-  f.connect(g).connect(ACOUT());
+  const p=c.mesh.position,dist=Math.hypot(p.x-pl.x,p.z-pl.z);if(dist>90)return;
+  const H=hornOf(c),t=AC.currentTime,vol=0.5/(1+dist/12)*(CFG.vHorn??0.5);if(vol<0.002)return;   // volume regolabile (Audio → Clacson degli altri veicoli)
+  const g=AC.createGain(),f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=H.cut;f.Q.value=2;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+0.02);g.gain.setValueAtTime(1,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+0.05);
+  f.connect(g).connect(extSrc(p.x,p.z,vol));
   (H.single?[H.f]:[H.f,H.f*H.ratio]).forEach(fr=>{const o=AC.createOscillator();o.type=H.wave;o.frequency.value=fr;o.detune.value=H.det;o.connect(f);o.start(t);o.stop(t+dur+0.1);});
   if(dur<0.4&&Math.random()<0.6){c.honkCd=0;setTimeout(()=>{aiHonk(c,0.25);c.honkCd=4;},380);}}
 function aiFlash(c){if(c.flashT<=0)c.flashT=1.3;}

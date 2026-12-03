@@ -169,9 +169,9 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   const ratio=(rev?3.5:P.gears[pl.gear-1])*P.fd;
   // giri del motore: con le ruote motrici che pattinano salgono
   const wheelRpm=Math.abs(pl.vx)/P.rw*30/Math.PI;let rpmW=wheelRpm*ratio;if(pl.spinW>0.05&&!neu)rpmW+=(P.red*0.9-rpmW)*Math.min(1,pl.spinW)*drive;
-  if(fwd&&pl.shiftT<=0){
-    const up=P.diesel?1700+drive*(P.red-2000):2000+drive*(P.red-2400);
-    const dn=P.diesel?1050+drive*1400:1150+drive*2300;
+  if(fwd&&pl.shiftT<=0){const dv=pl.inDev==='pad'&&pl.padU!=null?Math.min(drive,pl.padU):drive;   /* col gamepad le marce seguono la posizione del grilletto: niente scalate a raffica a metà corsa */
+    const up=P.diesel?1700+dv*(P.red-2000):2000+dv*(P.red-2400);
+    const dn=P.diesel?1050+dv*1400:1150+dv*2300;
     if(rpmW>up&&pl.gear<P.gears.length&&!(pl.spinW>0.05)){pl.gear++;pl.shiftT=P.shiftT||(P.diesel?0.4:0.32);}
     else if(pl.gear>1&&rpmW<dn&&rpmW*P.gears[pl.gear-2]/P.gears[pl.gear-1]<Math.min(up*0.92,P.red-500)){pl.gear--;pl.shiftT=0.28;}
   }
@@ -234,7 +234,9 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
     // a quella velocità. Negli aiuti "Normale" e "Con aiuti" lo sterzo corregge da sé perché l'auto giri esattamente quanto chiesto: niente sottosterzo da compensare,
     // niente coda che parte (controsterza da solo). In "Realistico" solo la parte geometrica: il resto è tuo
     const lock=0.6*(P.truck?0.85:1),aM=G*(P.mu||0.8)*[1.04,0.95,0.88][AID],vv=Math.max(0.8,avx),kap=si*aM/(vv*vv),ff=Math.atan(wb*kap),rT=kap*pl.vx;
-    let d=ff;if(AID>0&&avx>4&&pl.vx>0){const er=rT-(pl.r||0);pl.yI=Math.max(-0.06,Math.min(0.06,(pl.yI||0)+er*dt*0.5));d+=er*0.09*wb+pl.yI;}else pl.yI=0;
+    let d=ff;if(AID>0&&avx>4&&pl.vx>0){const er=rT-(pl.r||0),bq=Math.max(0,Math.min(1,(avx-7)/8));pl.yI=Math.max(-0.06,Math.min(0.06,(pl.yI||0)+er*dt*0.5*bq));d+=(er*0.09*wb)*bq+pl.yI;}else pl.yI=0;
+    // in città, sotto i 50 km/h circa, la levetta torna a comandare l'angolo delle ruote, quasi in proporzione: le curve a 90° si dosano come col volante
+    {const bl=Math.max(0,Math.min(1,(avx-8)/7)),dl=(pl.padLin??si)*lock*0.9;d=dl+(d-dl)*bl;}
     if(AID===0&&si!==0&&Math.sign(si)===-Math.sign(pl.r||0)&&Math.abs(pl.vy||0)>0.6)d=si*Math.max(Math.abs(ff),Math.min(lock,Math.abs(Math.atan2(pl.vy||0,avx))+0.12));
     tgtD=Math.max(-lock,Math.min(lock,d));}
   else if(pl.steerAnalog)tgtD=Math.sign(si)*Math.pow(Math.abs(si),devExp())*maxD;
@@ -517,14 +519,14 @@ function collide(dt){if(window.__nocol)return;parkedStep(dt);
     {const cx=Math.floor(c.x/8),cz=Math.floor(c.z/8);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=LOOSE.cells.get((cx+a)+','+(cz+b));if(l)for(let i=l.length-1;i>=0;i--)looseHit(l[i],c,rad);}}
     for(const A of animals){const dx=c.x-A.x,dz=c.z-A.z;if(Math.abs(dx)>3||Math.abs(dz)>3)continue;const dd=Math.hypot(dx,dz),ar=A.kind==='cow'?0.95:0.55;
       if(dd<rad+ar&&dd>1e-4){const[wx,wz]=getWorldVel();const vn=-(wx*dx+wz*dz)/dd;A.x-=dx/dd*0.6;A.z-=dz/dd*0.6;A.st='flee';A.t=4;A.hd=Math.atan2(-dz,-dx);
-        pl.x+=dx/dd*(rad+ar-dd)*0.6;pl.z+=dz/dd*(rad+ar-dd)*0.6;if(vn>0.5){setWorldVel(wx*0.6,wz*0.6);if(vn>2&&pl.hitCd<=0){pl.hitCd=1;pl.hits++;crashSound(Math.min(6,vn),'front',0);}}}}
+        if(Math.hypot(pl.vx,pl.vy)>0.8||(A.m&&A.m.scale&&A.kind==='cow')){pl.x+=dx/dd*(rad+ar-dd)*0.6;pl.z+=dz/dd*(rad+ar-dd)*0.6;}if(vn>0.5){setWorldVel(wx*0.6,wz*0.6);if(vn>2&&pl.hitCd<=0){pl.hitCd=1;pl.hits++;crashSound(Math.min(6,vn),'front',0);}}}}
     for(const pd of peds){if(pd.down)continue;const q=pd.m.position;const dx=c.x-q.x,dz=c.z-q.z;if(Math.abs(dx)>3||Math.abs(dz)>3)continue;const dd=Math.hypot(dx,dz);
-      if(dd<rad+0.3){const sp=Math.hypot(pl.vx,pl.vy);if(sp>1.6)pedHit(pd,sp);else{pd.t=Math.max(0,pd.t-0.02);if(dd>1e-3){pl.x+=dx/dd*(rad+0.3-dd);pl.z+=dz/dd*(rad+0.3-dd);}pl.vx*=0.5;}}}
+      if(dd<rad+0.3){const sp=Math.hypot(pl.vx,pl.vy);if(sp>1.6)pedHit(pd,sp);else{pd.t=Math.max(0,pd.t-0.02);if(dd>1e-3){q.x-=dx/dd*(rad+0.3-dd);q.z-=dz/dd*(rad+0.3-dd);}if(sp>0.3)pl.vx*=0.5;}}}   /* un pedone non sposta l'auto: è lui a fermarsi e a scostarsi */
     parkedHit(c,rad);
     for(const car of cars){const p=car.mesh.position;if(Math.abs(p.x-c.x)>6||Math.abs(p.z-c.z)>6)continue;
       const ry=car.mesh.rotation.y,d={x:Math.cos(ry),z:-Math.sin(ry)},hl=car.T.L/2-car.T.W/2;
       for(const t of[-1,0,1]){const ox=p.x+d.x*t*hl,oz=p.z+d.z*t*hl,dx=c.x-ox,dz=c.z-oz,dd=Math.hypot(dx,dz),rr=rad+car.T.W/2;
-        if(dd<rr&&dd>1e-4){if(car.m){carHit(dx/dd,dz/dd,rr-dd,c,car);}else{resolve(dx/dd,dz/dd,rr-dd,c,car);if(car.hold<=0)car.v*=0.3;}car.hold=Math.max(car.hold,1.2);aiAngry(car,1.1);}}}
+        if(dd<rr&&dd>1e-4){if(car.m){carHit(dx/dd,dz/dd,rr-dd,c,car);}else{resolve(dx/dd,dz/dd,rr-dd,c,car);if(car.hold<=0)car.v*=0.3;}car.hold=Math.max(car.hold,1.2);}}}   /* chi viene tamponato non si mette a suonare */
   }
 }
 

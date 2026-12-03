@@ -462,7 +462,9 @@ function updateCamera(dt){
     // telecamera "con peso": arretra quando l'auto spinge, si avvicina in frenata, scivola verso l'esterno in curva e molleggia sui colpi
     {const C=CAMS,k=Math.min(1,dt*2.2);C.ax+=((pl.ax||0)-C.ax)*k;C.ay+=((pl.ay||0)-C.ay)*Math.min(1,dt*1.6);C.vy+=(-38*C.y-4.2*C.vy)*dt;C.y+=C.vy*dt;}
     const hz2=hz*(1+Math.max(-0.08,Math.min(0.1,CAMS.ax*0.011))),lat=-Math.max(-0.9,Math.min(0.9,CAMS.ay*0.07))*(1-ORB.w);
-    tmpV.set(pl.x-ch*hz2+sh*lat,Math.max(pl.terrH+0.6,(pl.yb??pl.terrH)+hy+CAMS.y,pl.wat?pl.wat.lv+1.6:-1e9),pl.z+sh*hz2+ch*lat);camera.position.lerp(tmpV,cd<cd0-0.1||ORB.w>0.05?1-Math.exp(-dt*14):1-Math.exp(-dt*6));
+    {const cx=pl.x-ch*hz2+sh*lat,cz=pl.z+sh*hz2+ch*lat,gh=NW&&NW.H?NW.H(cx,cz):pl.terrH;pl.camGH=isFinite(gh)?gh:pl.terrH;}   /* il terreno sotto la telecamera: girando attorno all'auto in pendenza non si finisce sotto terra */
+    tmpV.set(pl.x-ch*hz2+sh*lat,Math.max(pl.terrH+0.6,pl.camGH+0.8,(pl.yb??pl.terrH)+hy+CAMS.y,pl.wat?pl.wat.lv+1.6:-1e9),pl.z+sh*hz2+ch*lat);camera.position.lerp(tmpV,cd<cd0-0.1||ORB.w>0.05?1-Math.exp(-dt*14):1-Math.exp(-dt*6));
+    if(NW&&NW.H){const gh=NW.H(camera.position.x,camera.position.z);if(isFinite(gh)&&camera.position.y<gh+0.5)camera.position.y=gh+0.5;}
     // si guarda più avanti quando si va veloci e verso l'interno della curva: la strada si legge prima
     {const v=Math.abs(pl.vx),fd=5+Math.min(13,Math.max(0,v-6)*0.45)*(1-pl.camRev),la=pl.h+Math.max(-0.35,Math.min(0.35,(pl.r||0)*0.5))*(1-pl.camRev),lx=pl.x+Math.cos(la)*fd,ly=(pl.yb??pl.terrH)+1.1+Math.sin(pl.slopeP)*fd,lz=pl.z-Math.sin(la)*fd,w=ORB.w;
       pl.lookS=pl.lookS||new THREE.Vector3(lx,ly,lz);pl.lookS.lerp(tmpV.set(lx,ly,lz),Math.min(1,dt*4));camLook.set(pl.lookS.x+(pl.x-pl.lookS.x)*w,pl.lookS.y+(pl.terrH+0.9-pl.lookS.y)*w,pl.lookS.z+(pl.z-pl.lookS.z)*w);}camera.lookAt(camLook);

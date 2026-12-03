@@ -2464,7 +2464,10 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
         else{c.pk=null;if(c.nk!=null){const en=E[c.nk>>1],r=turnR(e2,c.k&1,en,c.nk&1),rm=e2.len-c.s;if(r>0&&rm<r){const A=roadPos(e2,c.k&1,e2.len-r,c.lofs),B=roadPos(en,c.nk&1,r,laneOff(NW.roads[en.ri],c));q=arcPos(A,B,(r-rm)/(2*r));}}}
         if(!q)q=roadPos(e2,c.k&1,c.s,(c.bo||0)+c.lofs+(c.dbl?Math.min(0.8,(c.dblO=(c.dblO||0)+dt*0.5)):(c.dblO=Math.max(0,(c.dblO||0)-dt*0.5))));c.dx=q.dx;c.dz=q.dz;c.mesh.position.set(q.x,q.h+0.02,q.z);c.mesh.rotation.y=Math.atan2(-q.dz,q.dx);
         // in salita e in discesa l'auto segue la pendenza (con un po' di inerzia)
-        c.pit=(c.pit||0)+(Math.atan(Math.max(-0.3,Math.min(0.3,q.g||0)))-(c.pit||0))*Math.min(1,dt*4);c.mesh.rotation.z=c.pit;knock(c,dt);}
+        // vicino al giocatore l'auto poggia sul fondo vero (anche nelle curve raccordate e sui dossi): altezza e pendenza dal muso alla coda, niente auto sospese in discesa
+        {let gp=Math.atan(Math.max(-0.3,Math.min(0.3,q.g||0)));const pp=c.mesh.position;if(Math.abs(pp.x-pl.x)<350&&Math.abs(pp.z-pl.z)<350){const hl=((c.T&&c.T.L)||4)*0.42,hf=NW.H(q.x+q.dx*hl,q.z+q.dz*hl),hb=NW.H(q.x-q.dx*hl,q.z-q.dz*hl);
+          if(isFinite(hf)&&isFinite(hb)&&Math.abs(hf-hb)<3&&Math.abs((hf+hb)/2-q.h)<2.5){pp.y=(hf+hb)/2+0.02;gp=Math.atan2(hf-hb,2*hl);}}
+          c.pit=(c.pit||0)+(gp-(c.pit||0))*Math.min(1,dt*6);c.mesh.rotation.z=c.pit;}knock(c,dt);}
       despQ.forEach(c=>{if(list.includes(c))despawn(c);});while(crashQ.length){const[a,b]=crashQ.pop();crash(a,b);}
       tlUpdate();
       // pedoni sui marciapiedi delle città e dei paesi: uomini, donne, anziani, bambini per mano, cani al guinzaglio
