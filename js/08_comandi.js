@@ -180,6 +180,21 @@ document.getElementById('tMenu').onclick=()=>showMenu();
 const th=document.getElementById('tHorn');
 th.addEventListener('touchstart',e=>{setHorn(true);e.preventDefault();},{passive:false});th.addEventListener('touchend',()=>setHorn(false));
 th.addEventListener('mousedown',()=>setHorn(true));th.addEventListener('mouseup',()=>setHorn(false));
+// ---- sensazione del limite: vibrazione del gamepad (e del telefono) e bande rumorose sul bordo dell'autostrada ----
+const HAPT=(()=>{let tN=0,rb=null,rbg=null;
+  function pad(strong,weak,ms){try{const g=padMain(),va=g&&g.vibrationActuator;if(va&&va.playEffect)va.playEffect('dual-rumble',{duration:ms,strongMagnitude:Math.min(1,strong),weakMagnitude:Math.min(1,weak)});}catch(e){}}
+  function phone(ms){try{if(CFG.dev==='touch'&&CFG.vib!==false&&navigator.vibrate)navigator.vibrate(ms);}catch(e){}}
+  function hit(vn){if(vn<1.6)return;pad(vn/12,vn/8,Math.min(400,90+vn*25));if(vn>4)phone(Math.min(120,30+vn*8));}
+  // suono delle bande rumorose: un brontolio a impulsi che segue la velocità
+  function rumbleAudio(on,v){if(!AC)return;if(!rb){try{rb=AC.createOscillator();rb.type='square';rbg=AC.createGain();rbg.gain.value=0;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=180;rb.connect(lp).connect(rbg).connect(AC.destination);rb.start();}catch(e){rb=null;return;}}
+    const t=AC.currentTime;rb.frequency.setTargetAtTime(Math.max(18,v*2.6),t,0.05);rbg.gain.setTargetAtTime(on?Math.min(0.22,0.06+v*0.004):0,t,0.04);}
+  function tick(dt){if(!started||paused){rumbleAudio(false,0);return;}tN-=dt;const v=Math.abs(pl.vx);
+    let strip=false;if(NW&&v>10&&!pl.air&&pl.x>6000){const q=NW.roadAt(pl.x,pl.z,1.2);if(q&&q.R.c===0&&!q.R.b){const R=q.R,i=Math.min(q.i,R.N-2),tx=R.X[i+1]-R.X[i],tz=R.Z[i+1]-R.Z[i],l=Math.hypot(tx,tz)||1,lat=Math.abs((pl.x-R.X[i])*(-tz/l)+(pl.z-R.Z[i])*(tx/l));if(lat>R.w/2-0.7&&lat<R.w/2+0.5)strip=true;}}
+    rumbleAudio(strip,v);
+    if(tN>0)return;tN=0.12;
+    // gomme al limite: un tremolio leggero che cresce prima dello stridio; bande rumorose: vibrazione ritmica
+    const pk=pl.alPk||0.2,ex=Math.max(0,(pl.slip||0)/pk-0.75);if(strip)pad(0.35,0.55,110);else if(ex>0&&v>5)pad(Math.min(0.5,ex*0.8),Math.min(0.7,ex*1.2),110);}
+  return{hit,tick,pad};})();
 // ---- dispositivo di guida: ognuno ha le sue regolazioni (pagina Comandi) ----
 // devRap: rapidità con cui il volante segue il comando; devExp: quanto è dolce il comando vicino al centro
 function devRap(d){d=d||pl.inDev;return d==='pad'?(CFG.psteer==='prog'?(CFG.prap??0.8):(CFG.pdrap??1.6)):d==='touch'?(CFG.trap??CFG.rap??1):d==='mouse'?(CFG.mrap??1):(CFG.rap??1);}

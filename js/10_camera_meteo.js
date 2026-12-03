@@ -140,6 +140,9 @@ function updateBlinker(dt){const wa=pl.delta*pl.P.ratio*57.3,v=Math.abs(pl.vx);
   if(on!==pl.blinkOn){pl.blinkOn=on;if(any)tick(on);}
   if(!any)pl.blinkT=0;
   const ud=pl.mesh.userData;ud.indL.emissiveIntensity=(on&&(pl.blink<0||pl.hazard))?3:0;ud.indR.emissiveIntensity=(on&&(pl.blink>0||pl.hazard))?3:0;}
+// campo visivo: un po' più ampio sul telefono (schermo piccolo) e si allarga leggermente con la velocità, per avere più spazio per reagire
+const PHONE=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600;
+function camFov(base,extra,dt){if(PHOTO&&PHOTO.on)return;const v=Math.abs(pl.vx),f=base+(PHONE?7:0)+Math.min(extra,Math.max(0,v-8)*0.12);const nf=camera.fov+(f-camera.fov)*Math.min(1,dt*1.5);if(Math.abs(nf-camera.fov)>0.02){camera.fov=nf;camera.updateProjectionMatrix();}}
 function toggleView(){pl.autoOut=false;view=view==='cockpit'?'chase':'cockpit';applyView();}
 function ckRestore(){if(pl.mesh)pl.mesh.children.forEach(c=>{if(c.userData._ckH){c.visible=true;delete c.userData._ckH;}});}
 function applyView(){if(!pl.ck)return;ckRestore();pl.camInit=false;pl.ck.g.visible=view==='cockpit';pl.mesh.userData.body.visible=view!=='cockpit';pl.bodyClip.visible=view==='cockpit';if(pl.mesh.userData.cabx){pl.mesh.userData.cabx.visible=view!=='cockpit';pl.mesh.userData.ckx.visible=view==='cockpit';pl.bodyClip.visible=false;}if(pl.mesh.userData.glb){const ck=view==='cockpit';(pl.mesh.userData.cage||[]).forEach(o=>o.visible=!ck);pl.mesh.userData.allMats.forEach(m=>{const G=m.userData.glass;if(G){m.transparent=true;m.opacity=ck?Math.min(G.op,0.14):G.op;}});pl.mesh.userData.body.visible=true;pl.mesh.userData.allMats.forEach(m=>{m.clippingPlanes=view==='cockpit'?pl.clipPlanes:null;m.clipIntersection=true;m.needsUpdate=true;});}(pl.mesh.userData.mir||[]).forEach(m=>m.visible=view!=='cockpit');document.getElementById('ext').style.display=view==='chase'?'block':'none';
@@ -434,6 +437,7 @@ function updateCamera(dt){
     {let tg=-0.012;if(NW&&NW.H&&!pl.air){const ch=Math.cos(pl.h),sh=Math.sin(pl.h),d=Math.max(14,Math.min(34,Math.abs(pl.vx)*1.6+12)),hA=NW.H(pl.x+ch*d,pl.z-sh*d);
         if(isFinite(hA))tg+=Math.max(-0.1,Math.min(0.1,(Math.atan2(hA-(pl.terrH||0),d)-(pl.slopeP||0))*0.75));}
       pl.ckPitch=(pl.ckPitch??tg)+(tg-(pl.ckPitch??tg))*Math.min(1,dt*2.5);camera.rotateX(pl.ckPitch);}
+    camFov(pl.ck&&pl.ck.model?60:72,5,dt);
     // la testa anticipa la curva: si gira un poco verso dove si sterza e, col navigatore, verso la svolta che arriva (come fa chi guida)
     {const v=Math.abs(pl.vx),st=pl.steerIn||0;let yw=-st*(0.16+0.1*Math.max(0,1-v/25));
       try{if(route&&route.next&&route.started!==false){const d=route.next.s-(route.ps||0),a=(route.next.ang||0)*57.3;if(d>0&&d<110&&Math.abs(a)>=25&&Math.abs(a)<=150)yw+=-Math.sign(a)*0.2*Math.min(1,(110-d)/60)*Math.max(0.4,1-v/30);}}catch(e){}
@@ -452,7 +456,10 @@ function updateCamera(dt){
     {const C=CAMS,k=Math.min(1,dt*2.2);C.ax+=((pl.ax||0)-C.ax)*k;C.ay+=((pl.ay||0)-C.ay)*Math.min(1,dt*1.6);C.vy+=(-38*C.y-4.2*C.vy)*dt;C.y+=C.vy*dt;}
     const hz2=hz*(1+Math.max(-0.08,Math.min(0.1,CAMS.ax*0.011))),lat=-Math.max(-0.9,Math.min(0.9,CAMS.ay*0.07))*(1-ORB.w);
     tmpV.set(pl.x-ch*hz2+sh*lat,Math.max(pl.terrH+0.6,(pl.yb??pl.terrH)+hy+CAMS.y,pl.wat?pl.wat.lv+1.6:-1e9),pl.z+sh*hz2+ch*lat);camera.position.lerp(tmpV,cd<cd0-0.1||ORB.w>0.05?1-Math.exp(-dt*14):1-Math.exp(-dt*6));
-    {const lx=pl.x+ch*5,ly=(pl.yb??pl.terrH)+1.1+Math.sin(pl.slopeP)*5,lz=pl.z-sh*5,w=ORB.w;camLook.set(lx+(pl.x-lx)*w,ly+(pl.terrH+0.9-ly)*w,lz+(pl.z-lz)*w);}camera.lookAt(camLook);
+    // si guarda più avanti quando si va veloci e verso l'interno della curva: la strada si legge prima
+    {const v=Math.abs(pl.vx),fd=5+Math.min(13,Math.max(0,v-6)*0.45)*(1-pl.camRev),la=pl.h+Math.max(-0.35,Math.min(0.35,(pl.r||0)*0.5))*(1-pl.camRev),lx=pl.x+Math.cos(la)*fd,ly=(pl.yb??pl.terrH)+1.1+Math.sin(pl.slopeP)*fd,lz=pl.z-Math.sin(la)*fd,w=ORB.w;
+      pl.lookS=pl.lookS||new THREE.Vector3(lx,ly,lz);pl.lookS.lerp(tmpV.set(lx,ly,lz),Math.min(1,dt*4));camLook.set(pl.lookS.x+(pl.x-pl.lookS.x)*w,pl.lookS.y+(pl.terrH+0.9-pl.lookS.y)*w,pl.lookS.z+(pl.z-pl.lookS.z)*w);}camera.lookAt(camLook);
+    camFov(58,9,dt);
   }
   speedFx(dt);
   const ud=m.userData;ud.tailM.emissiveIntensity=pl.brkIn>0.08?2.2:(pl.lights?0.7:0.12);ud.revM.emissiveIntensity=pl.sel==='R'?2.6:0;ud.headM.emissiveIntensity=pl.flash?7:pl.lights?2.5:0.15;if(pl.flash&&!headSpot){toggleLights();toggleLights();}if(headSpot){headSpot.intensity=pl.flash?7:pl.lights?3.4:0;headSpot.distance=pl.flash?170:80;headSpot.angle=pl.flash?0.36:0.62;headSpot.penumbra=0.55;}

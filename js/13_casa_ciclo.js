@@ -238,7 +238,7 @@ function loop(now){
   else if(!paused){
     simT+=dt;updateLights(simT);if(started)HOME.tick(dt);
     // passo di integrazione fisso a 240 Hz: guida uguale a qualsiasi frame rate
-    physAcc+=dt;let ns=0;while(physAcc>=PH&&ns<16){readInput(PH);stepPhysics(PH);physAcc-=PH;ns++;}
+    try{HAPT.tick(dt);}catch(e){}physAcc=Math.min(physAcc+dt,PH*16);let ns=0;while(physAcc>=PH&&ns<16){readInput(PH);stepPhysics(PH);physAcc-=PH;ns++;}   // niente arretrato da recuperare dopo un rallentamento (eviterebbe scatti a catena)
     if(pl.P&&pl.P.truck){const v=Math.abs(pl.vx);if(v>2)hissArm=true;if(hissArm&&v<0.15&&(pl.brkIn||0)>0.2){hissArm=false;airHiss();}}
     updateDust(dt);updateSkids();updateRain(dt);
     if(raceT<0&&!CINE.intro){const before=Math.ceil(-raceT);raceT+=dt;const now=Math.ceil(-raceT);if(now!==before&&now>0){ding(1);pl.navMsg=String(now);pl.navMsgT=1;}if(raceT>=0){pl.navMsg='VIA!';pl.navMsgT=1.5;ding(1);}

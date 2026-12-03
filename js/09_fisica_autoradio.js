@@ -114,6 +114,15 @@ function unflip(){if(pl.wat){waterRescue();return;}if(!pl.flip)return;pl.flip=nu
   const t=Math.max(0,Math.min(1,((pl.x-R.X[i])*(R.X[i+1]-R.X[i])+(pl.z-R.Z[i])*(R.Z[i+1]-R.Z[i]))/(l*l))),cx=R.X[i]+(R.X[i+1]-R.X[i])*t,cz=R.Z[i]+(R.Z[i+1]-R.Z[i])*t,h=R.Hh[i]+(R.Hh[i+1]-R.Hh[i])*t;
   const off=R.o?0:Math.max(0,R.w/4);pl.x=cx-tz*off;pl.z=cz+tx*off;pl.h=hh;NW.yh=h;pl.yb=h;pl.terrH=TH(pl.x,pl.z);pl.navMsg='Auto raddrizzata e rimessa in strada';pl.navMsgT=2.5;}
 // ---- fisica a quattro ruote: carichi dinamici con molle e ammortizzatori, gomme con curva di aderenza, differenziale, aiuti alla guida ----
+// ---- aiuti alla guida: lettura della strada sotto e davanti all'auto ----
+// curvatura con segno (positiva = curva a destra nel senso di marcia) al punto i della strada R, percorsa nel verso sg
+function roadK(R,i,sg){const j0=Math.max(0,Math.min(R.N-3,i-(sg>0?0:1)));const ax=R.X[j0+1]-R.X[j0],az=R.Z[j0+1]-R.Z[j0],bx=R.X[j0+2]-R.X[j0+1],bz=R.Z[j0+2]-R.Z[j0+1],la=Math.hypot(ax,az)||1,lb=Math.hypot(bx,bz)||1;
+  const k=(ax*bz-az*bx)/(la*lb)/((la+lb)/2);return k*sg;}
+// velocità a cui conviene arrivare adesso, viste le curve dei prossimi metri (frenando con calma prima)
+function curveLimit(){const q=NW.roadAt(pl.x,pl.z,3);if(!q||q.R.priv)return 99;const R=q.R,i=Math.min(q.i,R.N-2);const tx=R.X[i+1]-R.X[i],tz=R.Z[i+1]-R.Z[i],fx=Math.cos(pl.h),fz=-Math.sin(pl.h),sg=fx*tx+fz*tz>=0?1:-1;
+  const look=Math.max(35,pl.vx*3);let d=0,vmin=99;for(let j=i,n=0;n<120&&j>0&&j<R.N-2;j+=sg,n++){const ds=Math.hypot(R.X[j+sg]-R.X[j],R.Z[j+sg]-R.Z[j]);d+=ds;if(d>look)break;
+    const k=Math.abs(roadK(R,j,sg));if(k<1/400)continue;const vs=Math.sqrt(5.4/k),va=Math.sqrt(vs*vs+2*3.2*Math.max(0,d-6));if(va<vmin)vmin=va;}return vmin;}
+function AID2(){return (CFG.aids??1)===2;}
 function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   if(pl.flip){stepFlip(dt);return;}
   if(!pl.flip&&waterStep(dt))return;
@@ -153,7 +162,10 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   const muF=(muWi[0]+muWi[1])/2,muR=(muWi[2]+muWi[3])/2;const rr=(SURF[sfW[0]].rr+SURF[sfW[1]].rr+SURF[sfW[2]].rr+SURF[sfW[3]].rr)/4;
   const sel=pl.sel,fwd=sel==='D',rev=sel==='R',neu=sel==='N';
   if(fwd&&pl.gear>1&&Math.abs(pl.vx)<1.5)pl.gear=1;
-  const drive=neu?pl.thrIn:Math.max(pl.thrIn,pl.brkIn<0.05?0.045:0),brake=pl.brkIn;
+  // aiuti alla guida: se si entra troppo forte in una curva stretta l'auto toglie gas e, se serve, frena dolcemente
+  let thrA=pl.thrIn,brkA=pl.brkIn;pl.csaOn=false;if(AID===2&&pl.vx>9&&NW&&!pl.air&&pl.x>6000){if((pl.csT=(pl.csT||0)-dt)<=0){pl.csT=0.15;try{pl.csV=curveLimit();}catch(e){pl.csV=99;}}
+    const over=pl.vx-(pl.csV??99);if(over>0){thrA*=Math.max(0,1-over/3);if(over>1.5){brkA=Math.max(brkA,Math.min(0.4,(over-1.5)*0.09));pl.csaOn=true;}}}
+  const drive=neu?thrA:Math.max(thrA,brkA<0.05?0.045:0),brake=brkA;
   const ratio=(rev?3.5:P.gears[pl.gear-1])*P.fd;
   // giri del motore: con le ruote motrici che pattinano salgono
   const wheelRpm=Math.abs(pl.vx)/P.rw*30/Math.PI;let rpmW=wheelRpm*ratio;if(pl.spinW>0.05&&!neu)rpmW+=(P.red*0.9-rpmW)*Math.min(1,pl.spinW)*drive;
@@ -224,9 +236,9 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
     const dN=Math.min(lock,Math.max(maxD*0.55,Math.atan(wb*aL/(vv*vv)))),hk=Math.max(0,Math.min(1,((pl.kbHold||0)-0.4)/0.9));
     tgtD=si*(dN+(Math.max(dN,maxD)-dN)*hk);}
   // profilo Facile: un leggero richiamo verso il centro della corsia quando non si sterza
-  pl.lka=0;if(AID===2&&pl.vx>8&&Math.abs(si)<0.12&&NW&&pl.x>6000&&!pl.air){const q=NW.roadAt(pl.x,pl.z,3);if(q&&!q.R.priv&&q.R.w>=5){const R=q.R,i=Math.min(q.i,R.N-2);let tx=R.X[i+1]-R.X[i],tz=R.Z[i+1]-R.Z[i];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
+  pl.lka=0;if(AID===2&&pl.vx>6&&Math.abs(si)<0.35&&NW&&pl.x>6000&&!pl.air){const q=NW.roadAt(pl.x,pl.z,3);if(q&&!q.R.priv&&q.R.w>=5){const R=q.R,i=Math.min(q.i,R.N-2);let tx=R.X[i+1]-R.X[i],tz=R.Z[i+1]-R.Z[i];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
     const fx=Math.cos(pl.h),fz=-Math.sin(pl.h),fw=fx*tx+fz*tz;if(Math.abs(fw)>0.9){const sg=Math.sign(fw),rx=-tz*sg,rz=tx*sg,lat=(pl.x-R.X[i])*rx+(pl.z-R.Z[i])*rz,want=R.o?(R.w>=9?(lat>0?1.75:-1.75):0):Math.min(R.w/4,2.1),e=lat-want,psi=fx*rx+fz*rz;
-      if(Math.abs(e)<2.2){const corr=Math.max(-0.03,Math.min(0.03,(-0.03*e-0.35*psi)/(1+v/25)))*(1-Math.abs(si)/0.12);tgtD+=corr;pl.lka=corr;}}}}
+      if(Math.abs(e)<2.4){const fade=Math.max(0,1-Math.abs(si)/0.35),ff=Math.atan(wb*roadK(R,i,sg))*0.85,corr=(Math.max(-0.05,Math.min(0.05,(-0.035*e-0.4*psi)/(1+v/25)))+(Math.sign(si)===Math.sign(ff)||Math.abs(si)<0.05?ff*0.6:0))*fade;tgtD+=corr;pl.lka=corr;}}}}   // segue anche la curva della strada (accompagna lo sterzo, non lo sostituisce)
   if(AID>0&&avx>7&&pl.vx>0){const bF=Math.atan2(pl.vy+pl.r*a,avx),lim=AID===2?0.19:0.24;tgtD=Math.max(bF-lim,Math.min(bF+lim,tgtD));}
   const dd=tgtD-pl.delta,rateD=0.9*devRap()*devRet(tgtD,pl.delta)*(P.steerRate||1)/(1+v/13);
   pl.delta+=Math.sign(dd)*Math.min(Math.abs(dd),rateD*dt);
@@ -357,7 +369,7 @@ function scrTex(kind,lvl){const key=kind+lvl;let a=SCR.tex[key];if(!a)a=SCR.tex[
     const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=4;a.push(new THREE.MeshStandardMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,roughness:0.45,metalness:0.35}));}
   return a[(Math.random()*a.length)|0];}
 const _sr=new THREE.Raycaster(),_sv=new THREE.Vector3(),_sn=new THREE.Vector3(),_su=new THREE.Vector3(),_st=new THREE.Vector3(),_sm=new THREE.Matrix4(),_sq=new THREE.Vector3();
-function scratch(cx,cz,vn,zone){try{if(CTRL.pad.cal&&CTRL.pad.cal.ok&&vn>=1.6){const g=CAL.gp(),va=g&&g.vibrationActuator;if(va)va.playEffect('dual-rumble',{duration:Math.min(400,90+vn*25),strongMagnitude:Math.min(1,vn/12),weakMagnitude:Math.min(1,vn/8)});}}catch(e){}const car=pl.mesh,body=car&&car.userData.body;if(!body||vn<1.6)return;car.updateMatrixWorld(true);
+function scratch(cx,cz,vn,zone){try{HAPT.hit(vn);}catch(e){}const car=pl.mesh,body=car&&car.userData.body;if(!body||vn<1.6)return;car.updateMatrixWorld(true);
   const L=[];body.traverse(o=>{if(o.isMesh&&o.visible!==false&&o.userData.role!=='wheel'&&o.userData.role!=='glass'&&!o.userData.scr&&o.geometry&&o.geometry.attributes.position&&!Array.isArray(o.material))L.push(o);});if(!L.length)return;
   const y=(pl.yb??pl.terrH)+Math.min(0.9,(pl.T.H||1.4)*0.42);let ox=cx-pl.x,oz=cz-pl.z;const ol=Math.hypot(ox,oz)||1;ox/=ol;oz/=ol;
   _sr.set(new THREE.Vector3(cx+ox*1.5,y,cz+oz*1.5),new THREE.Vector3(-ox,0,-oz));_sr.far=4;const hit=_sr.intersectObjects(L,false)[0];if(!hit||!hit.face)return;
@@ -471,7 +483,10 @@ function collide(dt){if(window.__nocol)return;parkedStep(dt);
     impact(-vr*Math.min(1.4,2*m2/(m1+m2)),c.x-nx*rad,c.z-nz*rad,nx,nz);}
   function resolve(nx,nz,pen,c,other){pl.x+=nx*pen;pl.z+=nz*pen;let[wx,wz]=getWorldVel();let vn=wx*nx+wz*nz;
     if(other)vn-=(other.dx*nx+other.dz*nz)*other.v;
-    if(vn<0){impact(-vn,c.x-nx*rad,c.z-nz*rad,nx,nz);wx-=1.25*vn*nx;wz-=1.25*vn*nz;wx*=0.85;wz*=0.85;setWorldVel(wx,wz);pl.r*=0.6;}}
+    // urti meno punitivi: di striscio (guard rail, muro preso di lato) l'auto scivola lungo l'ostacolo e perde poca velocità; di fronte rimbalza piano e perde in proporzione all'urto
+    if(vn<0){impact(-vn,c.x-nx*rad,c.z-nz*rad,nx,nz);const sp=Math.hypot(wx,wz)||1,gl=Math.min(1,-vn/sp),soft=AID2()?1:0;
+      const e=gl<0.35?1.08:1.18,kt=gl<0.35?(0.975-0.05*gl):(0.9-0.1*gl),kr=gl<0.35?0.85:0.65;wx-=e*vn*nx;wz-=e*vn*nz;
+      const tx=wx-(wx*nx+wz*nz)*nx,tz=wz-(wx*nx+wz*nz)*nz,nnx=wx-tx,nnz=wz-tz;wx=tx*kt+nnx*0.9;wz=tz*kt+nnz*0.9;setWorldVel(wx,wz);pl.r*=kr-0.05*(1-soft);}}
   for(const c of circ){
     for(const o of obstaclesBox){if(c.x<o.x0-3||c.x>o.x1+3||c.z<o.z0-3||c.z>o.z1+3)continue;
       const qx=Math.max(o.x0,Math.min(c.x,o.x1)),qz=Math.max(o.z0,Math.min(c.z,o.z1));let dx=c.x-qx,dz=c.z-qz,dd=Math.hypot(dx,dz);
@@ -485,7 +500,7 @@ function collide(dt){if(window.__nocol)return;parkedStep(dt);
         const qx=o[0]+ex*t,qz=o[1]+ez*t,dx=c.x-qx,dz=c.z-qz,dd=Math.hypot(dx,dz),r2=l2<1?rad+0.35:rad;if(dd<r2&&dd>1e-4)resolve(dx/dd,dz/dd,r2-dd,c);}
       // parapetti dei ponti
       const onFlat=NW.near(c.x,c.z,0).some(o=>!o.R.b&&o.d<o.R.w/2+0.3&&Math.abs(o.h-pl.terrH)<1.5);
-      if(!onFlat)for(const q of NW.near(c.x,c.z,NW.BRX+0.8)){if(!q.R.b||Math.abs(q.h-pl.terrH)>1.5||q.t<=0.002||q.t>=0.998)continue;const hw=q.R.w/2+NW.BRX;if(q.d>hw-rad&&q.d<hw+0.8){const R=q.R,ax=R.X[q.i],az=R.Z[q.i],ex=R.X[q.i+1]-ax,ez=R.Z[q.i+1]-az,qx=ax+ex*q.t,qz=az+ez*q.t,dx=qx-c.x,dz=qz-c.z,dd=Math.hypot(dx,dz)||1;resolve(dx/dd,dz/dd,q.d-(hw-rad),c);}}}
+      if(!onFlat)for(const q of NW.near(c.x,c.z,NW.BRX+0.8).slice()){if(!q.R.b||Math.abs(q.h-pl.terrH)>1.5||q.t<=0.002||q.t>=0.998)continue;if(NW.near(c.x,c.z,0.3).some(o=>o.R!==q.R&&o.d<o.R.w/2+0.4&&Math.abs(o.h-pl.terrH)<1.5))continue;   /* dove si apre un'altra strada (rampe sui ponti) il guard rail non c'è */const hw=q.R.w/2+NW.BRX;if(q.d>hw-rad&&q.d<hw+0.8){const R=q.R,ax=R.X[q.i],az=R.Z[q.i],ex=R.X[q.i+1]-ax,ez=R.Z[q.i+1]-az,qx=ax+ex*q.t,qz=az+ez*q.t,dx=qx-c.x,dz=qz-c.z,dd=Math.hypot(dx,dz)||1;resolve(dx/dd,dz/dd,q.d-(hw-rad),c);}}}
     {const cx=Math.floor(c.x/8),cz=Math.floor(c.z/8);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=LOOSE.cells.get((cx+a)+','+(cz+b));if(l)for(let i=l.length-1;i>=0;i--)looseHit(l[i],c,rad);}}
     for(const A of animals){const dx=c.x-A.x,dz=c.z-A.z;if(Math.abs(dx)>3||Math.abs(dz)>3)continue;const dd=Math.hypot(dx,dz),ar=A.kind==='cow'?0.95:0.55;
       if(dd<rad+ar&&dd>1e-4){const[wx,wz]=getWorldVel();const vn=-(wx*dx+wz*dz)/dd;A.x-=dx/dd*0.6;A.z-=dz/dd*0.6;A.st='flee';A.t=4;A.hd=Math.atan2(-dz,-dx);
