@@ -150,12 +150,6 @@ function drawScreen(ck,st){
   const q=ck.gcv.getContext('2d');q.fillStyle='#111';q.fillRect(0,0,128,128);q.font='bold 26px system-ui';q.textAlign='center';
   ['P','R','N','D'].forEach((c,i)=>{q.fillStyle=(pl.sel===c)?'#ffffff':'#555';q.fillText(c,24+i*27,74);});ck.gtex.needsUpdate=true;}
 function drawCluster(ck,P,st){
-  if(CKO.on&&ckLow){const H=document.getElementById('hudB'),q=c=>H.querySelector(c);if(!H.dataset.k){H.dataset.k=1;const r=q('.rev');for(let i=0;i<24;i++){const e=document.createElement('i');if(i>=20)e.className='rd';r.appendChild(e);}}
-    if(H.dataset.car!==selKey){H.dataset.car=selKey;H.style.setProperty('--acc',HUDACC[selKey]||'#8fd3ff');}
-    q('.sp').textContent=Math.round(st.kmh);q('.gr').textContent=pl.sel==='R'?'R':pl.sel==='N'?'N':(CKO.cfg.man?String(pl.gear):'D'+pl.gear);
-    const n=Math.round(Math.min(1,(pl.rpm||0)/(P.red*1.2))*24),R=q('.rev').children;for(let i=0;i<24;i++)R[i].classList.toggle('on',i<n);
-    const bl=(pl.blink||pl.hazard)&&pl.blinkOn;q('.tl').style.opacity=bl&&(pl.blink===-1||pl.hazard)?1:0.18;q('.tr').style.opacity=bl&&(pl.blink===1||pl.hazard)?1:0.18;q('.bm').style.opacity=pl.lights?1:0.15;
-    const fu=Math.max(0,Math.min(1,(pl.fuel??tankOf(P))/tankOf(P))),tf=Math.min(1,(simT-(pl.t0||0))/90);q('.fv').textContent=Math.round(fu*100)+'%';q('.ff').style.width=fu*100+'%';q('.ff').style.background=fu<0.15?'#ff4a3a':'#ffc93a';q('.tv').textContent=Math.round(40+50*tf)+'°';q('.tf').style.width=(tf*55)+'%';return;}
   if(CKO.on){document.getElementById('ckSpd').textContent=Math.round(st.kmh);document.getElementById('ckGear').textContent=pl.sel==='R'?'R':pl.sel==='N'?'N':(CKO.cfg.man?String(pl.gear):'D'+pl.gear);const bl=(pl.blink||pl.hazard)&&pl.blinkOn;
     document.getElementById('ckTL').style.opacity=bl&&(pl.blink===-1||pl.hazard)?1:0;document.getElementById('ckTR').style.opacity=bl&&(pl.blink===1||pl.hazard)?1:0;document.getElementById('ckBeam').style.opacity=pl.lights?1:0;
     if(CKO.cfg.meter){const X=JOB.pax,on=!!(X&&X.on&&JOB.cur&&JOB.cur.k==='taxi'),e=document.getElementById('ckMeter'),txt=on?(10+Math.max(0,pl.km-(X.km0??pl.km))*14).toFixed(2).replace('.',',')+' €':'LIBERO',k=txt+(on?1:0);if(e.dataset.k!==k){e.dataset.k=k;e.children[0].textContent=txt;e.children[1].textContent=on?'TARIFFA 1':'- - -';}}}
