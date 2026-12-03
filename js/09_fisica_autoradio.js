@@ -230,10 +230,13 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   const si=pl.steerIn;// risposta progressiva: un tocco di tasto o un filo di levetta = poco sterzo; il pieno arriva solo tenendo premuto (o a fondo corsa)
   let tgtD;
   if(pl.steerAnalog&&pl.wheelIn&&!touch.on)tgtD=si*0.6*(P.truck?0.85:1);   // volante calibrato: il volante vero comanda direttamente le ruote (fondo corsa = tutto sterzo), la curva è già nella calibrazione
-  else if(pl.steerAnalog&&pl.inDev==='pad'){// gamepad: la levetta chiede quanto stretta fare la curva, non l'angolo delle ruote. A fondo corsa = la curva più stretta che le gomme reggono
-    // a quella velocità (in Realistico un po' oltre, così si può sbagliare); a passo d'uomo tutto lo sterzo. In controsterzo durante una sbandata c'è tutto l'angolo che serve
-    const lock=0.6*(P.truck?0.85:1),aM=G*(P.mu||0.8)*[1.04,0.97,0.9][AID],vv=Math.max(0.8,avx),dK=Math.min(lock,Math.atan(wb*aM/(vv*vv))),cs=si!==0&&Math.sign(si)===-Math.sign(pl.r||0)&&Math.abs(pl.vy||0)>0.6;
-    tgtD=si*(cs?Math.max(dK,Math.min(lock,Math.abs(Math.atan2(pl.vy||0,avx))+0.12)):dK);}
+  else if(pl.steerAnalog&&pl.inDev==='pad'){// gamepad: la levetta chiede una curva (quanto stretta), non l'angolo delle ruote. A fondo corsa = la curva più stretta che le gomme reggono
+    // a quella velocità. Negli aiuti "Normale" e "Con aiuti" lo sterzo corregge da sé perché l'auto giri esattamente quanto chiesto: niente sottosterzo da compensare,
+    // niente coda che parte (controsterza da solo). In "Realistico" solo la parte geometrica: il resto è tuo
+    const lock=0.6*(P.truck?0.85:1),aM=G*(P.mu||0.8)*[1.04,0.95,0.88][AID],vv=Math.max(0.8,avx),kap=si*aM/(vv*vv),ff=Math.atan(wb*kap),rT=kap*pl.vx;
+    let d=ff;if(AID>0&&avx>4&&pl.vx>0){const er=rT-(pl.r||0);pl.yI=Math.max(-0.06,Math.min(0.06,(pl.yI||0)+er*dt*0.5));d+=er*0.09*wb+pl.yI;}else pl.yI=0;
+    if(AID===0&&si!==0&&Math.sign(si)===-Math.sign(pl.r||0)&&Math.abs(pl.vy||0)>0.6)d=si*Math.max(Math.abs(ff),Math.min(lock,Math.abs(Math.atan2(pl.vy||0,avx))+0.12));
+    tgtD=Math.max(-lock,Math.min(lock,d));}
   else if(pl.steerAnalog)tgtD=Math.sign(si)*Math.pow(Math.abs(si),devExp())*maxD;
   else{// tastiera: il tasto chiede una curva "normale" per la velocità (accelerazione laterale di circa mezza g, con Maiusc più stretta);
     // da fermo o in manovra è tutto sterzo, in città una decina di gradi, in autostrada pochi gradi
@@ -245,7 +248,7 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
     const fx=Math.cos(pl.h),fz=-Math.sin(pl.h),fw=fx*tx+fz*tz;if(Math.abs(fw)>0.9){const sg=Math.sign(fw),rx=-tz*sg,rz=tx*sg,lat=(pl.x-R.X[i])*rx+(pl.z-R.Z[i])*rz,want=R.o?(R.w>=9?(lat>0?1.75:-1.75):0):Math.min(R.w/4,2.1),e=lat-want,psi=fx*rx+fz*rz;
       if(Math.abs(e)<2.4){const fade=Math.max(0,1-Math.abs(si)/0.35),ff=Math.atan(wb*roadK(R,i,sg))*0.85,corr=(Math.max(-0.05,Math.min(0.05,(-0.035*e-0.4*psi)/(1+v/25)))+(Math.sign(si)===Math.sign(ff)||Math.abs(si)<0.05?ff*0.6:0))*fade;tgtD+=corr;pl.lka=corr;}}}}   // segue anche la curva della strada (accompagna lo sterzo, non lo sostituisce)
   if(AID>0&&avx>7&&pl.vx>0){const bF=Math.atan2(pl.vy+pl.r*a,avx),lim=AID===2?0.19:0.24;tgtD=Math.max(bF-lim,Math.min(bF+lim,tgtD));}
-  const dd=tgtD-pl.delta,rateD=0.9*devRap()*devRet(tgtD,pl.delta)*(P.steerRate||1)/(1+v/13);
+  const dd=tgtD-pl.delta,rateD=0.9*devRap()*devRet(tgtD,pl.delta)*(P.steerRate||1)/(1+v/13)*(pl.inDev==='pad'&&pl.steerAnalog?1.8:1);
   pl.delta+=Math.sign(dd)*Math.min(Math.abs(dd),rateD*dt);
   const d=pl.delta+pl.pull,td=Math.tan(d);
   // gomme: curva di aderenza (tipo Pacejka) e forza laterale con ritardo di risposta
