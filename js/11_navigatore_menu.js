@@ -62,6 +62,17 @@ const VOCE=(()=>{const MAN={},LD={};let cur=[],seq=0;const buf=new Map();
   return{speak,stop,pre,load:()=>load(dirOf()),has:t=>!!seg(t,'',dirOf())};})();
 function say(t){if(!CFG.navMute)VOCE.speak(t,{cancel:true,duck:true});pl.navMsg=t;pl.navMsgT=4;}
 let navT=0,offRouteT=0;
+// curva o svolta in arrivo troppo veloce: cartello "Rallenta" con la velocità consigliata (solo col percorso del navigatore, che sa dove si gira)
+function routeVt(){if(route.vt)return route.vt;const P=route.P,N=P.pts.length,vt=new Float32Array(N);
+  for(let i=0;i<N;i++){const a=P.pts[Math.max(0,i-2)],b=P.pts[i],c=P.pts[Math.min(N-1,i+2)];const d1=[b[0]-a[0],b[1]-a[1]],d2=[c[0]-b[0],c[1]-b[1]],l=(Math.hypot(...d1)+Math.hypot(...d2))/2||1;
+    const ang=Math.abs(Math.atan2(d1[0]*d2[1]-d1[1]*d2[0],d1[0]*d2[0]+d1[1]*d2[1]));const R_=ang>1e-4?l/ang:1e4;vt[i]=Math.min(limitAt(b[0],b[1])/3.6,Math.sqrt(3.6*R_));}
+  return route.vt=vt;}
+function slowWarn(kmh){const el=document.getElementById('slowW');if(!el)return;let show=false,sug=0,side=0;
+  if(route&&route.ps!=null&&kmh>25&&!pl.ended){const P=route.P,vt=routeVt(),v=Math.abs(pl.vx);let i=route.wi||0;while(i>0&&P.cum[i]>route.ps)i--;while(i<P.cum.length-1&&P.cum[i+1]<route.ps)i++;route.wi=i;
+    for(let j=i;j<P.cum.length&&P.cum[j]-route.ps<220;j++){const d=Math.max(3,P.cum[j]-route.ps);if(v>vt[j]+2.5){const need=(v*v-vt[j]*vt[j])/(2*d);if(need>2.6){show=true;sug=Math.max(10,Math.floor(vt[j]*3.6/5)*5);
+      const a=P.pts[Math.max(0,j-3)],b=P.pts[j],c=P.pts[Math.min(P.pts.length-1,j+3)];side=Math.sign((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]));break;}}}}
+  if(show!==pl.slowOn){pl.slowOn=show;el.style.display=show?'flex':'none';if(show)dong();}
+  if(show){const t=sug+' km/h';if(el.dataset.t!==t){el.dataset.t=t;el.querySelector('em').textContent=t;}el.querySelector('i').textContent=side>0?'↱':'↰';}}
 function updateNav(dt){if(!route)return;navT-=dt;if(navT>0)return;navT=0.2;
   const q=route.P.proj(pl.x,pl.z);route.ps=q.s;route.left=route.P.len-q.s;
   if(q.dist>28){offRouteT+=0.2;if(offRouteT>2.5){offRouteT=0;const r=buildRoute(route.dst);if(r){r.started=true;route=r;say('Ricalcolo del percorso');}return;}}else offRouteT=0;
