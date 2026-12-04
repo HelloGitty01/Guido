@@ -14,6 +14,7 @@ const CTRL_ORD=[['Guida',['thr','brk','left','right','hb','hold','gD','gR','gear
 let CTRL=JSON.parse(JSON.stringify(CTRL_DEF));
 try{const sv=JSON.parse(localStorage.getItem('sim_ctrl')||'null');if(sv){Object.assign(CTRL.keys,sv.keys||{});if(sv.pad){Object.assign(CTRL.pad,sv.pad);CTRL.pad.btn=Object.assign({},CTRL_DEF.pad.btn,sv.pad.btn||{});}}}catch(e){}
 // gamepad v147+: gas e freno sui grilletti (non più sulla levetta), clacson e cambio passano ai dorsali; la levetta destra serve per guardarsi attorno
+if(!CFG.padV4){CFG.pdrap=1.6;CFG.pret=2.5;CFG.pcurve=0.5;CFG.pgas=2;CFG.padV4=1;try{localStorage.setItem('sim_cfg',JSON.stringify(CFG));}catch(e){}}   // v163: regolazioni dello sterzo riportate a valori medi (la rapidità al minimo rendeva lo sterzo in ritardo)
 if(!CTRL.pad.v3){CTRL.pad=JSON.parse(JSON.stringify(CTRL_DEF.pad));CTRL.pad.v2=1;CTRL.pad.v3=1;['jdz','pcurve','pdrap','pret','jgain','psteer','pthr','pvmax','prap','pprec'].forEach(k=>delete CFG[k]);CFG.padV2=1;
   try{localStorage.setItem('sim_ctrl',JSON.stringify(CTRL));localStorage.setItem('sim_cfg',JSON.stringify(CFG));}catch(e){}}   // v149: impostazioni del gamepad riportate ai valori consigliati
 {const P=CTRL.pad;if(!CTRL.pad.v2){if(P.pedal.mode==='one')P.pedal.mode='trig';if(P.btn.horn===6)P.btn.horn=4;if(P.btn.gear===7)P.btn.gear=5;P.look=P.look||{a:2};CTRL.pad.v2=1;try{localStorage.setItem('sim_ctrl',JSON.stringify(CTRL));}catch(e){}}
@@ -275,8 +276,9 @@ function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
         // L'auto ci arriva con un'accelerazione tranquilla e la tiene; se in discesa la supera frena appena
         const vt=vtop*Math.pow(u,CFG.pgas??2),e=vt-vs;pl.padU=Math.min(1,0.25+u);
         if(u>0.97){thr=Math.max(thr,1);pl.pvI=0.6;}
-        else{pl.pvI=Math.max(-0.15,Math.min(0.5,(pl.pvI||0)+e*0.45*dt));const ff=0.04+Math.max(0,vs)/vtop*0.3,want=Math.max(0,Math.min(0.1+u*0.75,ff+e*0.3+pl.pvI));thr=Math.max(thr,want);if(e<-1.8&&vs>3)brk=Math.max(brk,Math.min(0.25,(-e-1.8)*0.08));}}
-      else{pl.pvI=0;pl.padU=0;}
+        else{pl.pvI=Math.max(-0.15,Math.min(0.5,(pl.pvI||0)+e*0.45*dt));const ff=0.04+Math.max(0,vs)/vtop*0.3,aMx=0.4+3.6*Math.pow(u,2.5),ax0=(rev?-1:1)*(pl.ax||0);pl.pvC=Math.max(0.03,Math.min(0.1+u*0.75,(pl.pvC??0.15)+(aMx-ax0)*0.5*dt));   /* spinta massima legata alla corsa: a metà grilletto si accelera con calma (≈1,5 m/s²), a fondo tutta la potenza */
+          const want=Math.max(0,Math.min(pl.pvC,ff+e*0.3+pl.pvI));thr=Math.max(thr,want);if(e<-1.8&&vs>3)brk=Math.max(brk,Math.min(0.25,(-e-1.8)*0.08));}}
+      else{pl.pvI=0;pl.padU=0;pl.pvC=0.15;}
       if(gB>tdz)brk=Math.max(brk,Math.pow((gB-tdz)/(1-tdz),1.25));
       {const tg=thr;pl.padThr=tg>(pl.padThr||0)?Math.min(tg,(pl.padThr||0)+dt*2):tg;thr=pl.padThr;}}   /* il gas del gamepad sale al massimo di 1.4 al secondo: anche un grilletto "a scatto" diventa progressivo */
     // levetta destra: guardarsi attorno
