@@ -442,7 +442,7 @@ function updateCamera(dt){
       pl.ckPitch=(pl.ckPitch??tg)+(tg-(pl.ckPitch??tg))*Math.min(1,dt*2.5);camera.rotateX(pl.ckPitch);}
     camFov(pl.ck&&pl.ck.model?60:72,7,dt);
     // la testa anticipa la curva: si gira un poco verso dove si sterza e, col navigatore, verso la svolta che arriva (come fa chi guida)
-    {const v=Math.abs(pl.vx),st=pl.steerIn||0;let yw=-st*(0.16+0.1*Math.max(0,1-v/25));
+    {const v=Math.abs(pl.vx),st=pl.steerIn||0;let yw=-st*(0.16+0.1*Math.max(0,1-v/25))*Math.min(1,Math.max(0,(v-0.5)/4));   /* da fermi la testa non segue il volante: girando lo sterzo la vista non si muove */
       try{if(route&&route.next&&route.started!==false){const d=route.next.s-(route.ps||0),a=(route.next.ang||0)*57.3;if(d>0&&d<110&&Math.abs(a)>=25&&Math.abs(a)<=150)yw+=-Math.sign(a)*0.2*Math.min(1,(110-d)/60)*Math.max(0.4,1-v/30);}}catch(e){}
       yw=Math.max(-0.32,Math.min(0.32,yw));pl.ckYaw=(pl.ckYaw??0)+(yw-(pl.ckYaw??0))*Math.min(1,dt*2.2);if(Math.abs(pl.ckYaw)>1e-4)camera.rotateOnWorldAxis(new THREE.Vector3(0,1,0),pl.ckYaw);}
     // guardarsi attorno (levetta destra o tasti): oltre pochi gradi la foto dell'abitacolo lascia il posto all'abitacolo 3D, che si può guardare da ogni lato
