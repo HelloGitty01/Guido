@@ -383,7 +383,7 @@ function calStick(gp,a){let x=gp.axes[a]||0,y=gp.axes[a+1]||0;const C=calGet();i
 function calTrig(w,v){const C=calGet();if(!C||!C.tr||!C.tr[w])return v;const T=C.tr[w];if(v<=T.lo)return 0;return Math.max(0,Math.min(1,(v-T.lo)/Math.max(0.05,T.hi-T.lo)));}
 const CALW={on:false};window.__calStop=()=>{CALW.on=false;};
 function calStart(){const gp=padMain();const box=document.getElementById('calOv');if(!gp){alert('Collega il gamepad e premi un tasto, poi riprova.');return;}
-  const steps=[{t:'Lascia levette e grilletti fermi',d:3,k:'rest'},{t:'Gira la levetta sinistra lungo il bordo, qualche giro completo',d:6,k:'stick'},{t:'Premi il grilletto destro lentamente fino in fondo, poi rilascia. Due volte',d:7,k:'T'},{t:'Ora il grilletto sinistro, lentamente fino in fondo e rilascia. Due volte',d:7,k:'B'}];
+  const steps=[{t:'Lascia levette e grilletti fermi',d:3,k:'rest'},{t:'Gira la levetta dello sterzo ('+(CTRL.pad.steer.a<2?'sinistra':'destra')+') lungo il bordo, qualche giro completo',d:6,k:'stick'},{t:'Premi il grilletto destro lentamente fino in fondo, poi rilascia. Due volte',d:7,k:'T'},{t:'Ora il grilletto sinistro, lentamente fino in fondo e rilascia. Due volte',d:7,k:'B'}];
   const A=CTRL.pad.steer.a,res={ok:1,id:gp.id,ax:{},st:{a:A,r:new Array(16).fill(0)},tr:{}},S={};let si=0,t0=performance.now();CALW.on=true;box.style.display='flex';
   const cv=document.getElementById('calCv'),g=cv.getContext('2d'),tx=document.getElementById('calTx'),pr=document.getElementById('calPr');
   const bv=(gp,i)=>gp.buttons[i]?(gp.buttons[i].value||0):0;
@@ -415,8 +415,8 @@ function padRecTick(dt){if(PADREC.armed&&started&&!paused&&pl.inDev==='pad'){PAD
 // taratura A/B: mentre guidi il gioco alterna due regolazioni; scegli quella che ti piace (croce ◀ A, B ▶ oppure tasti 1 e 3). Sei confronti
 const AB={on:false};
 function abMsg(t,d){const m=document.getElementById('abMsg');if(!m)return;m.textContent=t;m.style.display=t?'block':'none';AB.mT=d||0;}
-function abStart(){AB.on=true;AB.armed=true;AB.k=0;AB.base={pcurve:CFG.pcurve??0.5,pdrap:CFG.pdrap??1.6,pgas:CFG.pgas??2};
-  AB.plan=[['pcurve',0.3,0,1,'sensibilità al centro dello sterzo'],['pcurve',0.15,0,1,'sensibilità al centro dello sterzo'],['pdrap',0.9,0.5,4,'rapidità dello sterzo'],['pdrap',0.45,0.5,4,'rapidità dello sterzo'],['pgas',0.5,1.2,3,'risposta del gas'],['pgas',0.25,1.2,3,'risposta del gas']];
+function abStart(){AB.on=true;AB.armed=true;AB.k=0;AB.base={pcurve:CFG.pcurve??0.5,pdrap:Math.max(1.6,CFG.pdrap??1.6),pgas:CFG.pgas??2};
+  AB.plan=[['pcurve',0.3,0,1,'sensibilità al centro dello sterzo'],['pcurve',0.15,0,1,'sensibilità al centro dello sterzo'],['pdrap',0.8,1.1,4,'rapidità dello sterzo'],['pdrap',0.4,1.1,4,'rapidità dello sterzo'],['pgas',0.5,1.2,3,'risposta del gas'],['pgas',0.25,1.2,3,'risposta del gas']];
   const b=document.getElementById('abBtn');if(b)b.textContent='Pronto: torna a guidare';}
 function abApply(v){const P=AB.plan[AB.k];CFG[P[0]]=v;}
 function abTick(dt){if(!AB.on)return;if(AB.mT>0){AB.mT-=dt;if(AB.mT<=0&&!AB.wait)abMsg('');}
