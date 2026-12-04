@@ -260,7 +260,11 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
       if(Math.abs(e)<2.4){const fade=Math.max(0,1-Math.abs(si)/0.35),ff=Math.atan(wb*roadK(R,i,sg))*0.85,corr=(Math.max(-0.05,Math.min(0.05,(-0.035*e-0.4*psi)/(1+v/25)))+(Math.sign(si)===Math.sign(ff)||Math.abs(si)<0.05?ff*0.6:0))*fade;tgtD+=corr;pl.lka=corr;}}}}   // segue anche la curva della strada (accompagna lo sterzo, non lo sostituisce)
   if(AID>0&&avx>7&&pl.vx>0){const bF=Math.atan2(pl.vy+pl.r*a,avx),lim=AID===2?0.19:0.24;tgtD=Math.max(bF-lim,Math.min(bF+lim,tgtD));}
   const dd=tgtD-pl.delta,rateD=0.9*devRap()*devRet(tgtD,pl.delta)*(P.steerRate||1)/(1+v/13)*(pl.inDev==='pad'&&pl.steerAnalog?1.8:1);
-  pl.delta+=Math.sign(dd)*Math.min(Math.abs(dd),rateD*dt);
+  if(pl.inDev==='pad'&&pl.steerAnalog){// gamepad: il volante ha massa e si muove come una mano vera, con avvio e arresto morbidi (molla smorzata), senza scatti né spigoli;
+    // le piccole correzioni restano piccole e dolci, quelle grandi arrivano in fretta ma senza colpi
+    const w=11*Math.sqrt((CFG.pdrap??1.6)/1.6)*(P.steerRate||1)/(1+v/30)*(Math.abs(tgtD)<Math.abs(pl.delta)?1.12:1);
+    pl.dV=(pl.dV||0)+(w*w*dd-2*w*(pl.dV||0))*dt;const vm=rateD*2.2;pl.dV=Math.max(-vm,Math.min(vm,pl.dV));pl.delta+=pl.dV*dt;}
+  else{pl.dV=0;pl.delta+=Math.sign(dd)*Math.min(Math.abs(dd),rateD*dt);}
   const d=pl.delta+pl.pull,td=Math.tan(d);
   // gomme: curva di aderenza (tipo Pacejka) e forza laterale con ritardo di risposta
   const Bf=P.tyreB||9.5,Cc=1.45,Ee=0.25,_pk=(pl.alPk=Math.tan(Math.PI/2/1.45)/Bf*1.1),relax=Math.min(1,dt*Math.max(avx,2)/0.6);
