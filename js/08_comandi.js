@@ -265,7 +265,10 @@ function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
     let[sx,sy]=calStick(gp,CP.steer.a);sx*=CP.steer.s;if(CP.pedal.mode==='two'&&(CP.thrA.a===CP.steer.a+1||CP.brkA.a===CP.steer.a+1))sy=0;
     gT=calTrig('T',gT);gB=calTrig('B',gB);
     if(CFG.pswap)[gT,gB]=[gB,gT];   /* gas a sinistra e freno a destra, se scelto */
-    const st=padCurve(sx,sy),tdz=0.04;pl.padRaw=[sx,sy,st,gT,gB];pl.padLin=padCurve(sx,sy,1.35);
+    // sensibilità secondo la situazione: in velocità e lontano dagli incroci la levetta è più morbida al centro (microcorrezioni fini), vicino a un incrocio torna pronta
+    {pl.ctxT=(pl.ctxT||0)-dt;if(pl.ctxT<=0){pl.ctxT=0.25;let nj=1;if(NW&&pl.x>6000){const q=NW.roadAt(pl.x,pl.z,2);if(q){const R=q.R,c=R.cum[Math.min(q.i,R.N-1)];nj=Math.min(c,R.cum[R.N-1]-c)<45?1:0;}}
+      const v=Math.abs(pl.vx),tg=0.9*Math.max(0,Math.min(1,(v-14)/14))*(1-nj);pl.ctxTg=tg;}pl.ctxE=(pl.ctxE||0)+((pl.ctxTg||0)-(pl.ctxE||0))*Math.min(1,dt*1.5);}
+    const st=padCurve(sx,sy,1.3+1.8*(CFG.pcurve??0.5)+(pl.ctxE||0)),tdz=0.04;pl.padRaw=[sx,sy,st,gT,gB];pl.padLin=padCurve(sx,sy,1.35);
     PADREC.raw=[gp.axes.slice(0,6),[(gp.buttons[6]||{}).value||0,(gp.buttons[7]||{}).value||0]];
     if(st!==0||gT>tdz||gB>tdz){analog=true;pl.inDev='pad';
       const v=Math.abs(pl.vx);pl.steerTgt=st;   /* la riduzione con la velocità la fa la fisica: la levetta chiede una curva */

@@ -116,6 +116,25 @@ function unflip(){if(pl.wat){waterRescue();return;}if(!pl.flip)return;pl.flip=nu
 // ---- fisica a quattro ruote: carichi dinamici con molle e ammortizzatori, gomme con curva di aderenza, differenziale, aiuti alla guida ----
 // ---- aiuti alla guida: lettura della strada sotto e davanti all'auto ----
 // curvatura con segno (positiva = curva a destra nel senso di marcia) al punto i della strada R, percorsa nel verso sg
+// pilota di corsia (aiuti alla guida, gamepad): punto da inseguire sulla corsia di destra, a una distanza che cresce con la velocità; agli incroci sceglie la strada indicata dalla levetta
+function apSteer(v,si,wb){const q=NW.roadAt(pl.x,pl.z,2.5);if(!q||q.R.priv||q.R.w<5)return null;const R=q.R,i=Math.min(q.i,R.N-2);let tx=R.X[i+1]-R.X[i],tz=R.Z[i+1]-R.Z[i];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
+  const fx=Math.cos(pl.h),fz=-Math.sin(pl.h),fw=fx*tx+fz*tz;if(Math.abs(fw)<0.5)return null;const sg=Math.sign(fw);
+  const AP=pl.ap||(pl.ap={});if(Math.abs(si)>0.55){AP.int=Math.sign(si);AP.intT=4;}else if(AP.intT>0)AP.intT-=1/240;if(!(AP.intT>0))AP.int=0;
+  const Ld=Math.max(7,Math.min(40,6+v*0.9));let rem=Ld,Rc=R,sc=sg,s0=R.cum[i]+q.t*(R.cum[i+1]-R.cum[i]),turn=false,guard=0;const jd=Math.abs((sg>0?R.cum[R.N-1]:0)-s0);
+  const want=r=>r.o?(r.w>=9?1.75:0):Math.min(r.w/4,2.1);
+  while(guard++<4){const end=sc>0?Rc.cum[Rc.N-1]:0,left=Math.abs(end-s0);
+    if(left>=rem){const sT=s0+sc*rem;let j=0;while(j<Rc.N-2&&Rc.cum[j+1]<sT)j++;const f=(sT-Rc.cum[j])/((Rc.cum[j+1]-Rc.cum[j])||1),px=Rc.X[j]+(Rc.X[j+1]-Rc.X[j])*f,pz=Rc.Z[j]+(Rc.Z[j+1]-Rc.Z[j])*f;
+      let dx=(Rc.X[j+1]-Rc.X[j])*sc,dz=(Rc.Z[j+1]-Rc.Z[j])*sc;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;const w=want(Rc),Tx=px-dz*w,Tz=pz+dx*w;
+      const hT=Math.atan2(-(Tz-pl.z),Tx-pl.x);let al=pl.h-hT;al=Math.atan2(Math.sin(al),Math.cos(al));const D=Math.hypot(Tx-pl.x,Tz-pl.z)||1;return {d:Math.atan(2*wb*Math.sin(al)/D),turn,jd,int:AP.int};}
+    // incrocio: strade che partono dal punto in fondo
+    rem-=left;const ji=sc>0?Rc.N-1:0,Jx=Rc.X[ji],Jz=Rc.Z[ji],dX=(Rc.X[ji]-Rc.X[ji-sc]),dZ=(Rc.Z[ji]-Rc.Z[ji-sc]),hc=Math.atan2(-dZ,dX);
+    const C=NW.near(Jx,Jz,2).slice();let best=null,bs=1e9;
+    for(const c of C){const S=c.R;if(S===Rc||S.priv||S.w<4)continue;const cand=[];const e0=Math.hypot(S.X[0]-Jx,S.Z[0]-Jz),e1=Math.hypot(S.X[S.N-1]-Jx,S.Z[S.N-1]-Jz);
+      if(e0<S.w)cand.push([1,0]);else if(e1<S.w)cand.push([-1,S.N-1]);else{cand.push([1,c.i]);cand.push([-1,c.i+1]);}
+      for(const[dir,k] of cand){if(S.o&&dir<0)continue;const k2=Math.max(0,Math.min(S.N-1,k+dir*2));const ang=Math.atan2(-(S.Z[k2]-S.Z[k]),S.X[k2]-S.X[k]);let da=hc-ang;da=Math.atan2(Math.sin(da),Math.cos(da));
+        if(Math.abs(da)>2.6)continue;const sc2=AP.int?(Math.sign(da)===AP.int&&Math.abs(da)>0.35?Math.abs(Math.abs(da)-1.57):9+Math.abs(da)):Math.abs(da);if(sc2<bs){bs=sc2;best={S,dir,k,da};}}}
+    if(!best)return null;if(Math.abs(best.da)>0.35)turn=true;Rc=best.S;sc=best.dir;s0=Rc.cum[best.k];}
+  return null;}
 function roadK(R,i,sg){const j0=Math.max(0,Math.min(R.N-3,i-(sg>0?0:1)));const ax=R.X[j0+1]-R.X[j0],az=R.Z[j0+1]-R.Z[j0],bx=R.X[j0+2]-R.X[j0+1],bz=R.Z[j0+2]-R.Z[j0+1],la=Math.hypot(ax,az)||1,lb=Math.hypot(bx,bz)||1;
   const k=(ax*bz-az*bx)/(la*lb)/((la+lb)/2);return k*sg;}
 // velocità a cui conviene arrivare adesso, viste le curve dei prossimi metri (frenando con calma prima)
@@ -254,8 +273,11 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
     const lock=0.6*(P.truck?0.85:1),aL=G*0.9*(P.mu||0.8),vv=Math.max(0.8,avx);
     const dN=Math.min(lock,Math.max(maxD*0.55,Math.atan(wb*aL/(vv*vv)))),hk=Math.max(0,Math.min(1,((pl.kbHold||0)-0.4)/0.9));
     tgtD=si*(dN+(Math.max(dN,maxD)-dN)*hk);}
+  // "Con aiuti alla guida" col gamepad: l'auto segue da sola la sua corsia e le curve; la levetta sceglie dove andare (spinta decisa vicino a un incrocio = svolta da quella parte,
+  // la fa l'auto); a metà corsa la guida torna tua, sfumando
+  pl.apOn=false;if(AID===2&&pl.inDev==='pad'&&pl.steerAnalog&&pl.vx>2&&NW&&pl.x>6000&&!pl.air){const A=apSteer(avx,si,wb);if(A){pl.apOn=true;const a=Math.abs(si),turn=A.turn||(A.int&&A.jd<70),wU=turn?0:Math.max(0,Math.min(1,(a-0.2)/0.35));if(turn&&!pl.apMsg){pl.apMsg=1;pl.navMsg=A.int>0?'Svolta a destra al prossimo incrocio':'Svolta a sinistra al prossimo incrocio';pl.navMsgT=1.6;}if(!turn)pl.apMsg=0;tgtD=A.d*(1-wU)+tgtD*wU;}}
   // profilo Facile: un leggero richiamo verso il centro della corsia quando non si sterza
-  pl.lka=0;if(AID===2&&pl.vx>6&&Math.abs(si)<0.35&&NW&&pl.x>6000&&!pl.air){const q=NW.roadAt(pl.x,pl.z,3);if(q&&!q.R.priv&&q.R.w>=5){const R=q.R,i=Math.min(q.i,R.N-2);let tx=R.X[i+1]-R.X[i],tz=R.Z[i+1]-R.Z[i];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
+  pl.lka=0;if(!pl.apOn&&AID===2&&pl.vx>6&&Math.abs(si)<0.35&&NW&&pl.x>6000&&!pl.air){const q=NW.roadAt(pl.x,pl.z,3);if(q&&!q.R.priv&&q.R.w>=5){const R=q.R,i=Math.min(q.i,R.N-2);let tx=R.X[i+1]-R.X[i],tz=R.Z[i+1]-R.Z[i];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
     const fx=Math.cos(pl.h),fz=-Math.sin(pl.h),fw=fx*tx+fz*tz;if(Math.abs(fw)>0.9){const sg=Math.sign(fw),rx=-tz*sg,rz=tx*sg,lat=(pl.x-R.X[i])*rx+(pl.z-R.Z[i])*rz,want=R.o?(R.w>=9?(lat>0?1.75:-1.75):0):Math.min(R.w/4,2.1),e=lat-want,psi=fx*rx+fz*rz;
       if(Math.abs(e)<2.4){const fade=Math.max(0,1-Math.abs(si)/0.35),ff=Math.atan(wb*roadK(R,i,sg))*0.85,corr=(Math.max(-0.05,Math.min(0.05,(-0.035*e-0.4*psi)/(1+v/25)))+(Math.sign(si)===Math.sign(ff)||Math.abs(si)<0.05?ff*0.6:0))*fade;tgtD+=corr;pl.lka=corr;}}}}   // segue anche la curva della strada (accompagna lo sterzo, non lo sostituisce)
   if(AID>0&&avx>7&&pl.vx>0){const bF=Math.atan2(pl.vy+pl.r*a,avx),lim=AID===2?0.19:0.24;tgtD=Math.max(bF-lim,Math.min(bF+lim,tgtD));}
