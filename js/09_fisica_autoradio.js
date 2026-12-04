@@ -273,9 +273,9 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
     const lock=0.6*(P.truck?0.85:1),aL=G*0.9*(P.mu||0.8),vv=Math.max(0.8,avx);
     const dN=Math.min(lock,Math.max(maxD*0.55,Math.atan(wb*aL/(vv*vv)))),hk=Math.max(0,Math.min(1,((pl.kbHold||0)-0.4)/0.9));
     tgtD=si*(dN+(Math.max(dN,maxD)-dN)*hk);}
-  // "Con aiuti alla guida" col gamepad: l'auto segue da sola la sua corsia e le curve; la levetta sceglie dove andare (spinta decisa vicino a un incrocio = svolta da quella parte,
+  // "Con aiuti alla guida" (con qualunque comando): l'auto segue da sola la sua corsia e le curve; la levetta sceglie dove andare (spinta decisa vicino a un incrocio = svolta da quella parte,
   // la fa l'auto); a metà corsa la guida torna tua, sfumando
-  pl.apOn=false;if(AID===2&&pl.inDev==='pad'&&pl.steerAnalog&&pl.vx>2&&NW&&pl.x>6000&&!pl.air){const A=apSteer(avx,si,wb);if(A){pl.apOn=true;const a=Math.abs(si),turn=A.turn||(A.int&&A.jd<70),wU=turn?0:Math.max(0,Math.min(1,(a-0.2)/0.35));if(turn&&!pl.apMsg){pl.apMsg=1;pl.navMsg=A.int>0?'Svolta a destra al prossimo incrocio':'Svolta a sinistra al prossimo incrocio';pl.navMsgT=1.6;}if(!turn)pl.apMsg=0;tgtD=A.d*(1-wU)+tgtD*wU;}}
+  pl.apOn=false;if(AID===2&&pl.vx>2&&NW&&pl.x>6000&&!pl.air){const A=apSteer(avx,si,wb);if(A){pl.apOn=true;const a=Math.abs(si),turn=A.turn||(A.int&&A.jd<70),wU=turn?0:Math.max(0,Math.min(1,(a-0.2)/0.35));if(turn&&!pl.apMsg){pl.apMsg=1;pl.navMsg=A.int>0?'Svolta a destra al prossimo incrocio':'Svolta a sinistra al prossimo incrocio';pl.navMsgT=1.6;}if(!turn)pl.apMsg=0;tgtD=A.d*(1-wU)+tgtD*wU;}}
   // profilo Facile: un leggero richiamo verso il centro della corsia quando non si sterza
   pl.lka=0;if(!pl.apOn&&AID===2&&pl.vx>6&&Math.abs(si)<0.35&&NW&&pl.x>6000&&!pl.air){const q=NW.roadAt(pl.x,pl.z,3);if(q&&!q.R.priv&&q.R.w>=5){const R=q.R,i=Math.min(q.i,R.N-2);let tx=R.X[i+1]-R.X[i],tz=R.Z[i+1]-R.Z[i];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
     const fx=Math.cos(pl.h),fz=-Math.sin(pl.h),fw=fx*tx+fz*tz;if(Math.abs(fw)>0.9){const sg=Math.sign(fw),rx=-tz*sg,rz=tx*sg,lat=(pl.x-R.X[i])*rx+(pl.z-R.Z[i])*rz,want=R.o?(R.w>=9?(lat>0?1.75:-1.75):0):Math.min(R.w/4,2.1),e=lat-want,psi=fx*rx+fz*rz;
