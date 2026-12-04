@@ -228,7 +228,7 @@ renderer.domElement.addEventListener('mousedown',e=>{if(CFG.dev!=='mouse')return
 addEventListener('mouseup',e=>{if(e.button===0)MOUSE.l=false;if(e.button===2)MOUSE.r=false;});
 renderer.domElement.addEventListener('contextmenu',e=>{if(CFG.dev==='mouse')e.preventDefault();});
 addEventListener('blur',()=>{MOUSE.l=MOUSE.r=false;});
-function readInput(dt){
+function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
   if(CINE.intro){pl.thrIn=0;pl.brkIn=1;pl.steerIn*=0.9;return;}
   pl.hb=kd(KEYMAP.hb);pl.flash=kd(KEYMAP.flash||[]);let thr=kd(KEYMAP.thr)?1:0,brk=kd(KEYMAP.brk)?1:0,steerT=(kd(KEYMAP.right)?1:0)-(kd(KEYMAP.left)?1:0),analog=false;
   // tastiera progressiva: un tocco dà poco gas o poco freno, tenendo premuto si arriva al massimo (più in fretta nel profilo Facile)
@@ -261,9 +261,11 @@ function readInput(dt){
     else{const bv=i=>gp.buttons[i]?(gp.buttons[i].value||(gp.buttons[i].pressed?1:0)):0;gT=bv(7);gB=bv(6);
       const TA=padTrigAx(gp);if(TA){gB=Math.max(gB,((gp.axes[TA[0]]??-1)+1)/2);gT=Math.max(gT,((gp.axes[TA[1]]??-1)+1)/2);}}
     // levetta sinistra: zona morta rotonda, ultimi millimetri già al 100%, curva morbida al centro, sterzo che si riduce con la velocità
-    const sx=(gp.axes[CP.steer.a]||0)*CP.steer.s,sy=CP.pedal.mode==='two'&&(CP.thrA.a===CP.steer.a+1||CP.brkA.a===CP.steer.a+1)?0:(gp.axes[CP.steer.a+1]||0);
+    let[sx,sy]=calStick(gp,CP.steer.a);sx*=CP.steer.s;if(CP.pedal.mode==='two'&&(CP.thrA.a===CP.steer.a+1||CP.brkA.a===CP.steer.a+1))sy=0;
+    gT=calTrig('T',gT);gB=calTrig('B',gB);
     if(CFG.pswap)[gT,gB]=[gB,gT];   /* gas a sinistra e freno a destra, se scelto */
     const st=padCurve(sx,sy),tdz=0.04;pl.padRaw=[sx,sy,st,gT,gB];pl.padLin=padCurve(sx,sy,1.35);
+    PADREC.raw=[gp.axes.slice(0,6),[(gp.buttons[6]||{}).value||0,(gp.buttons[7]||{}).value||0]];
     if(st!==0||gT>tdz||gB>tdz){analog=true;pl.inDev='pad';
       const v=Math.abs(pl.vx);pl.steerTgt=st;   /* la riduzione con la velocità la fa la fisica: la levetta chiede una curva */
       // grilletto del gas come in un'auto a variatore (CVT): il grilletto sceglie i giri del motore, che salgono con calma e tanto più in fretta quanto più si preme;
@@ -271,7 +273,7 @@ function readInput(dt){
       if(gT>tdz){const u=(gT-tdz)/(1-tdz),rev=pl.sel==='R',vs=rev?-pl.vx:pl.vx,vtop=rev?6:(pl.P.vmax?pl.P.vmax/3.6:45);
         // il grilletto è la velocità: la corsa vale da 0 alla velocità massima dell'auto, con un rapporto basso all'inizio (¼ ≈ 6%, ½ ≈ 25%, ¾ ≈ 56% della massima).
         // L'auto ci arriva con un'accelerazione tranquilla e la tiene; se in discesa la supera frena appena
-        const vt=vtop*u*u,e=vt-vs;pl.padU=Math.min(1,0.25+u);
+        const vt=vtop*Math.pow(u,CFG.pgas??2),e=vt-vs;pl.padU=Math.min(1,0.25+u);
         if(u>0.97){thr=Math.max(thr,1);pl.pvI=0.6;}
         else{pl.pvI=Math.max(-0.15,Math.min(0.5,(pl.pvI||0)+e*0.45*dt));const ff=0.04+Math.max(0,vs)/vtop*0.3,want=Math.max(0,Math.min(0.1+u*0.75,ff+e*0.3+pl.pvI));thr=Math.max(thr,want);if(e<-1.8&&vs>3)brk=Math.max(brk,Math.min(0.25,(-e-1.8)*0.08));}}
       else{pl.pvI=0;pl.padU=0;}
@@ -371,3 +373,59 @@ const CAL={st:-1,base:null,cand:null,
     if(this.st===7){const sv=CTRL.pad.cal;CTRL.pad.cal=this.tmp;const R=this.read(g);CTRL.pad.cal=sv;el.innerHTML=bar('Sterzo',R.s,true)+bar('Gas',R.t)+bar('Freno',R.b)+'<div style="font:12px monospace;color:#9aa">asse '+this.tmp.steer.i+': ora '+(g.axes[this.tmp.steer.i]||0).toFixed(2)+' · sx '+this.tmp.steer.l.toFixed(2)+' · centro '+this.tmp.steer.c.toFixed(2)+' · dx '+this.tmp.steer.r.toFixed(2)+'</div>';}
     else el.innerHTML='<div style="font:12px monospace;color:#9aa;word-break:break-all">dispositivo: '+g.id.replace(/[<>&]/g,'')+' ('+(navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean).length:0)+' collegati)<br>assi: '+g.axes.map(v=>v.toFixed(2)).join(' ')+'<br>pulsanti analogici: '+g.buttons.map((b,i)=>b.value>0.02?i+':'+b.value.toFixed(2):'').filter(Boolean).join(' ')+'</div>';}};
 addEventListener('keydown',e=>{if(CAL.st>=0&&(e.code==='Enter'||e.code==='NumpadEnter')){e.preventDefault();e.stopImmediatePropagation();CAL.next();}},true);
+
+// ================= gamepad: calibrazione, registrazione di prova, taratura A/B =================
+// calibrazione: centro e tremolio di ogni asse, corsa reale della levetta in 16 direzioni, inizio e fine utili dei grilletti
+function calGet(){const C=CTRL.pad.cal2;return C&&C.ok?C:null;}
+function calStick(gp,a){let x=gp.axes[a]||0,y=gp.axes[a+1]||0;const C=calGet();if(!C||!C.st||C.st.a!==a)return[x,y];
+  x-=C.ax[a]?C.ax[a].c:0;y-=C.ax[a+1]?C.ax[a+1].c:0;const m=Math.hypot(x,y);if(m<1e-4)return[0,0];
+  const R=C.st.r,k=((Math.atan2(y,x)/(2*Math.PI))*16+16)%16,i=Math.floor(k),f=k-i,rm=Math.max(0.35,R[i%16]*(1-f)+R[(i+1)%16]*f)*0.97;const q=Math.min(1,m/rm)/m;return[x*q,y*q];}
+function calTrig(w,v){const C=calGet();if(!C||!C.tr||!C.tr[w])return v;const T=C.tr[w];if(v<=T.lo)return 0;return Math.max(0,Math.min(1,(v-T.lo)/Math.max(0.05,T.hi-T.lo)));}
+const CALW={on:false};window.__calStop=()=>{CALW.on=false;};
+function calStart(){const gp=padMain();const box=document.getElementById('calOv');if(!gp){alert('Collega il gamepad e premi un tasto, poi riprova.');return;}
+  const steps=[{t:'Lascia levette e grilletti fermi',d:3,k:'rest'},{t:'Gira la levetta sinistra lungo il bordo, qualche giro completo',d:6,k:'stick'},{t:'Premi il grilletto destro lentamente fino in fondo, poi rilascia. Due volte',d:7,k:'T'},{t:'Ora il grilletto sinistro, lentamente fino in fondo e rilascia. Due volte',d:7,k:'B'}];
+  const A=CTRL.pad.steer.a,res={ok:1,id:gp.id,ax:{},st:{a:A,r:new Array(16).fill(0)},tr:{}},S={};let si=0,t0=performance.now();CALW.on=true;box.style.display='flex';
+  const cv=document.getElementById('calCv'),g=cv.getContext('2d'),tx=document.getElementById('calTx'),pr=document.getElementById('calPr');
+  const bv=(gp,i)=>gp.buttons[i]?(gp.buttons[i].value||0):0;
+  const loop=()=>{if(!CALW.on)return;requestAnimationFrame(loop);const gp=padMain();if(!gp)return;const st=steps[si],el=(performance.now()-t0)/1000;tx.textContent=(si+1)+'/'+steps.length+' · '+st.t;pr.style.width=Math.min(100,el/st.d*100)+'%';
+    g.clearRect(0,0,240,240);g.strokeStyle='rgba(255,255,255,.3)';g.beginPath();g.arc(120,120,100,0,7);g.stroke();
+    if(st.k==='rest'){gp.axes.forEach((v,i)=>{const q=S[i]||(S[i]={s:0,n:0,mn:9,mx:-9});q.s+=v;q.n++;q.mn=Math.min(q.mn,v);q.mx=Math.max(q.mx,v);});}
+    if(st.k==='stick'){const c0=res.ax[A]?res.ax[A].c:0,c1=res.ax[A+1]?res.ax[A+1].c:0,x=(gp.axes[A]||0)-c0,y=(gp.axes[A+1]||0)-c1,m=Math.hypot(x,y),k=Math.round(((Math.atan2(y,x)/(2*Math.PI))*16+16))%16;if(m>res.st.r[k])res.st.r[k]=m;
+      g.strokeStyle='#8fd3ff';g.lineWidth=2;g.beginPath();res.st.r.forEach((r,i)=>{const a=i/16*2*Math.PI;i?g.lineTo(120+Math.cos(a)*r*100,120+Math.sin(a)*r*100):g.moveTo(120+Math.cos(a)*r*100,120+Math.sin(a)*r*100);});g.closePath();g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(120+x*100,120+y*100,5,0,7);g.fill();}
+    if(st.k==='T'||st.k==='B'){const bi=st.k==='T'?7:6,TA=padTrigAx(gp);let v=bv(gp,bi);if(TA)v=Math.max(v,((gp.axes[TA[st.k==='T'?1:0]]??-1)+1)/2);const q=S[st.k]||(S[st.k]={lo:9,hi:0,set:new Set()});if(v>0.005){q.lo=Math.min(q.lo,v);}q.hi=Math.max(q.hi,v);q.set.add(Math.round(v*1000));
+      g.fillStyle='rgba(255,255,255,.15)';g.fillRect(100,20,40,200);g.fillStyle='#7ee08a';g.fillRect(100,220-200*v,40,200*v);}
+    if(el>=st.d){if(st.k==='rest')Object.keys(S).forEach(i=>{if(i==='T'||i==='B')return;const q=S[i];res.ax[i]={c:Math.abs(q.s/q.n)<0.25?q.s/q.n:0,n:(q.mx-q.mn)/2};});
+      if(st.k==='stick'){const R=res.st.r;for(let i=0;i<16;i++)if(R[i]<0.3)R[i]=Math.max(R[(i+15)%16],R[(i+1)%16],0.9);}
+      if(st.k==='T'||st.k==='B'){const q=S[st.k];if(q&&q.hi>0.3)res.tr[st.k]={lo:Math.min(0.3,q.lo===9?0:q.lo)+0.01,hi:Math.max(0.5,q.hi-0.02),steps:q.set.size,dig:q.set.size<6};}
+      si++;t0=performance.now();if(si>=steps.length)return calEnd(res);}};loop();}
+function calEnd(res){CALW.on=false;const A=res.st.a,nz=Math.max(res.ax[A]?res.ax[A].n:0,res.ax[A+1]?res.ax[A+1].n:0);
+  CFG.jdz=Math.max(0.04,Math.min(0.2,nz*3+0.03));CTRL.pad.cal2=res;saveCtrl();try{localStorage.setItem('sim_cfg',JSON.stringify(CFG));}catch(e){}
+  const D=['Zona morta: '+Math.round(CFG.jdz*100)+'%'];['T','B'].forEach(k=>{const T=res.tr[k];D.push((k==='T'?'Grilletto destro':'Grilletto sinistro')+': '+(T?(T.dig?'a scatto ('+T.steps+' valori): non si può dosare':'risponde dal '+Math.round(T.lo*100)+'% al '+Math.round(T.hi*100)+'% della corsa, '+T.steps+' valori'):'non rilevato'));});
+  document.getElementById('calTx').textContent='Fatto. '+D.join(' · ');document.getElementById('calPr').style.width='100%';
+  const jd=document.getElementById('cfgJdz');if(jd)jd.value=CFG.jdz;setTimeout(()=>{document.getElementById('calOv').style.display='none';},6000);if(typeof ctrlUI==='function')ctrlUI();}
+// registrazione di 30 secondi di guida col gamepad, da mandare per capire cosa non va
+const PADREC={on:false,armed:false,rows:[],raw:null};
+function padRecArm(){PADREC.armed=true;PADREC.rows=[];const b=document.getElementById('padRecBtn');if(b)b.textContent='Pronto: torna a guidare, registro 30 secondi';}
+function padRecTick(dt){if(PADREC.armed&&started&&!paused&&pl.inDev==='pad'){PADREC.armed=false;PADREC.on=true;PADREC.t=0;PADREC.rows=[];abMsg('● Registrazione dei comandi: 30 s',2);}
+  if(!PADREC.on)return;PADREC.t+=dt;const p=pl,r=p.padRaw||[0,0,0,0,0];PADREC.rows.push([+PADREC.t.toFixed(3),...r.map(v=>+(+v).toFixed(3)),+(p.steerIn||0).toFixed(3),+(p.delta||0).toFixed(4),+(p.thrIn||0).toFixed(3),+(p.brkIn||0).toFixed(3),+(p.vx||0).toFixed(2),+(p.vy||0).toFixed(2),+(p.r||0).toFixed(3),p.gear,Math.round(p.rpm||0),PADREC.raw?JSON.stringify(PADREC.raw):'']);
+  if(PADREC.t>=30){PADREC.on=false;const out={v:document.title,car:selKey,aids:CFG.aids,cfg:{jdz:CFG.jdz,pcurve:CFG.pcurve,pdrap:CFG.pdrap,pret:CFG.pret,pgas:CFG.pgas,pswap:CFG.pswap},pad:CTRL.pad,ua:navigator.userAgent,
+      cols:['t','levX','levY','sterzoChiesto','gasGrill','frenoGrill','sterzoIn','angoloRuote','gas','freno','vx','vy','imbardata','marcia','giri','grezzi'],rows:PADREC.rows};
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='guido-gamepad-'+Date.now()+'.json';document.body.appendChild(a);a.click();a.remove();
+    abMsg('Registrazione salvata nei download: mandamela',5);const b=document.getElementById('padRecBtn');if(b)b.textContent='Registra 30 s di guida';}}
+// taratura A/B: mentre guidi il gioco alterna due regolazioni; scegli quella che ti piace (croce ◀ A, B ▶ oppure tasti 1 e 3). Sei confronti
+const AB={on:false};
+function abMsg(t,d){const m=document.getElementById('abMsg');if(!m)return;m.textContent=t;m.style.display=t?'block':'none';AB.mT=d||0;}
+function abStart(){AB.on=true;AB.armed=true;AB.k=0;AB.base={pcurve:CFG.pcurve??0.5,pdrap:CFG.pdrap??1.6,pgas:CFG.pgas??2};
+  AB.plan=[['pcurve',0.3,0,1,'sensibilità al centro dello sterzo'],['pcurve',0.15,0,1,'sensibilità al centro dello sterzo'],['pdrap',0.9,0.5,4,'rapidità dello sterzo'],['pdrap',0.45,0.5,4,'rapidità dello sterzo'],['pgas',0.5,1.2,3,'risposta del gas'],['pgas',0.25,1.2,3,'risposta del gas']];
+  const b=document.getElementById('abBtn');if(b)b.textContent='Pronto: torna a guidare';}
+function abApply(v){const P=AB.plan[AB.k];CFG[P[0]]=v;}
+function abTick(dt){if(!AB.on)return;if(AB.mT>0){AB.mT-=dt;if(AB.mT<=0&&!AB.wait)abMsg('');}
+  if(AB.armed){if(!started||paused||pl.inDev!=='pad')return;AB.armed=false;AB.ph=0;AB.t=0;}
+  if(AB.k>=AB.plan.length){AB.on=false;Object.assign(AB.base,{});try{localStorage.setItem('sim_cfg',JSON.stringify(CFG));}catch(e){}abMsg('Taratura finita e salvata',4);const b=document.getElementById('abBtn');if(b)b.textContent='Taratura A/B guidando';return;}
+  const P=AB.plan[AB.k],cur=AB.base[P[0]],A=Math.max(P[2],cur-P[1]),B=Math.min(P[3],cur+P[1]);
+  if(AB.ph===0){abApply(A);abMsg('Prova A · '+P[4]+' ('+(AB.k+1)+'/'+AB.plan.length+')',2);AB.ph=1;AB.t=0;}
+  else if(AB.ph===1){AB.t+=dt;if(AB.t>12){abApply(B);abMsg('Prova B · '+P[4],2);AB.ph=2;AB.t=0;}}
+  else if(AB.ph===2){AB.t+=dt;if(AB.t>12){AB.ph=3;AB.wait=true;abMsg('Quale preferisci?  ◀ A   ·   B ▶   (croce o tasti 1 / 3)',0);}}
+  else if(AB.ph===3){const gp=padMain(),L=(gp&&gp.buttons[14]&&gp.buttons[14].pressed)||keys['Digit1'],R=(gp&&gp.buttons[15]&&gp.buttons[15].pressed)||keys['Digit3'];
+    if(L||R){const v=L?A:B;AB.base[P[0]]=v;CFG[P[0]]=v;AB.k++;AB.ph=0;AB.wait=false;abMsg('Scelta '+(L?'A':'B'),1.2);}}
+}
