@@ -5,7 +5,7 @@ const keys={};
 const CTRL_DEF={keys:{thr:['KeyA','ArrowUp'],brk:['KeyZ','ArrowDown'],hold:['KeyS',''],left:['Comma','ArrowLeft'],right:['Period','ArrowRight'],hb:['Space',''],horn:['KeyH',''],
     gD:['KeyD',''],gR:['KeyR',''],lights:['KeyL',''],view:['KeyC',''],blL:['KeyQ',''],blR:['KeyE',''],haz:['KeyX',''],pause:['KeyP',''],end:['KeyF',''],unflip:['Enter',''],car:['KeyV',''],radio:['KeyM',''],radioP:['KeyN',''],navMute:['KeyU',''],flash:['KeyG',''],volUp:['Equal','NumpadAdd'],volDn:['Minus','NumpadSubtract'],map:['Tab','KeyT'],photo:['KeyO',''],rec:['KeyJ',''],lookL:['Digit1','Numpad4'],lookB:['Digit2','Numpad2'],lookR:['Digit3','Numpad6']},
   pad:{steer:{a:0,s:1},pedal:{mode:'trig',a:'auto',s:-1},look:{a:-1,auto:1},thrA:{a:-1,rest:0,full:1},brkA:{a:-1,rest:0,full:1},
-    btn:{gD:-1,gR:-1,radioP:-1,navMute:-1,gear:5,horn:4,view:0,lights:3,haz:2,blL:14,blR:15,hb:1,unflip:1,car:-1,radio:-1,flash:-1,volUp:-1,volDn:-1,map:-1,photo:-1,rec:-1}}};
+    btn:{gD:-1,gR:-1,radioP:-1,navMute:-1,gear:5,horn:4,view:0,lights:3,haz:2,blL:14,blR:15,hb:1,unflip:1,car:-1,radio:-1,flash:-1,volUp:-1,volDn:-1,map:-1,photo:-1,rec:-1,lookL:-1,lookB:-1,lookR:-1}}};
 const CTRL_LBL={thr:'Acceleratore',brk:'Freno',hold:'Mantieni velocità (tenere premuto)',left:'Sterzo a sinistra',right:'Sterzo a destra',hb:'Freno a mano',horn:'Clacson',gD:'Marcia D',gR:'Retromarcia R',
   lights:'Fari',view:'Cambia vista',blL:'Freccia sinistra',blR:'Freccia destra',haz:'Quattro frecce',pause:'Pausa',end:'Fine corsa',unflip:'Raddrizza auto',gear:'Cambio D↔R',car:'Cambia auto',radio:'Autoradio (stazione successiva)',radioP:'Autoradio (stazione precedente)',navMute:'Voce del navigatore sì/no',flash:'Lampeggio abbaglianti',volUp:'Volume radio +',volDn:'Volume radio −',map:'Mappa grande',photo:'Scatta una foto (va nell\'Album)',rec:'Registra clip, avvia/ferma (va nell\'Album)',lookL:'Guarda a sinistra (tenere premuto)',lookB:'Guarda dietro (tenere premuto)',lookR:'Guarda a destra (tenere premuto)'};
 // ordine in cui i comandi compaiono nelle pagine di assegnazione, raggruppati
@@ -35,7 +35,7 @@ function ctrlUI(){const kb=document.getElementById('kbBody'),bx=document.getElem
   h+=`<tr><td>Gas e freno</td><td colspan=2><select id="pedMode"><option value="trig"${P.pedal.mode!=='two'?' selected':''}>grilletti (destro gas, sinistro freno)</option><option value="two"${P.pedal.mode==='two'?' selected':''}>due assi da assegnare</option></select></td></tr>`;
   if(P.pedal.mode==='two'){h+=`<tr><td>Asse acceleratore</td><td colspan=2><button class="sm ca" data-w="thrA">${ctrlWait&&ctrlWait.what==='thrA'?'premi a fondo…':(P.thrA.b>=0?'grilletto (pulsante '+P.thrA.b+')':ax(P.thrA.a))}</button></td></tr>`;
     h+=`<tr><td>Asse freno</td><td colspan=2><button class="sm ca" data-w="brkA">${ctrlWait&&ctrlWait.what==='brkA'?'premi a fondo…':(P.brkA.b>=0?'grilletto (pulsante '+P.brkA.b+')':ax(P.brkA.a))}</button></td></tr>`;}
-  h+=`<tr><td>Guardarsi attorno</td><td colspan=2><button class="sm ca" data-w="look">${ctrlWait&&ctrlWait.what==='look'?'muovi la levetta a destra…':(P.look&&P.look.a>=0&&!P.look.auto?'asse '+P.look.a:'levetta destra (automatico)')}</button></td></tr>`;
+  {const L=P.look||{},m=L.none?'none':(L.a>=0&&!L.auto?'ax':'auto');h+=`<tr><td>Guardarsi attorno (levetta)</td><td><select id="lookMode"><option value="auto"${m==='auto'?' selected':''}>levetta destra</option><option value="ax"${m==='ax'?' selected':''}>levetta da assegnare</option><option value="none"${m==='none'?' selected':''}>nessuna levetta</option></select></td><td>${m==='ax'?`<button class="sm ca" data-w="look">${ctrlWait&&ctrlWait.what==='look'?'muovi la levetta a destra…':'asse '+L.a}</button>`:''}</td></tr>`;}
   {const L=P.lever||(P.lever={mode:'one'}),nm=q=>!q?'—':q.t==='b'?'pulsante '+q.i:'asse '+q.i+(q.s>0?' +':' −'),w=x=>ctrlWait&&ctrlWait.kind==='lever'&&ctrlWait.which===x;
    h+=`<tr><td>Leva del cambio</td><td colspan=2><select id="levMode"><option value="one"${L.mode!=='two'?' selected':''}>un comando: alterna D e R</option><option value="two"${L.mode==='two'?' selected':''}>indietro = D, avanti = R</option></select></td></tr>`;
    if(L.mode==='two'){h+=`<tr><td>Leva indietro → D</td><td colspan=2><button class="sm cl" data-w="D">${w('D')?'tira la leva indietro…':nm(L.D)}</button></td></tr>`;h+=`<tr><td>Leva avanti → R</td><td colspan=2><button class="sm cl" data-w="R">${w('R')?'spingi la leva avanti…':nm(L.R)}</button></td></tr>`;}}
@@ -48,6 +48,7 @@ function ctrlUI(){const kb=document.getElementById('kbBody'),bx=document.getElem
   {const lm=document.getElementById('levMode');if(lm)lm.onchange=()=>{P.lever.mode=lm.value;saveCtrl();ctrlUI();};}
   bx.querySelectorAll('.ca').forEach(b=>b.onclick=()=>{ctrlWait={kind:'axis',what:b.dataset.w,base:padSnap()};ctrlUI();});
   const pm=document.getElementById('pedMode');if(pm)pm.onchange=()=>{P.pedal.mode=pm.value;saveCtrl();ctrlUI();};
+  const lm=document.getElementById('lookMode');if(lm)lm.onchange=()=>{const v=lm.value;P.look=v==='none'?{a:-1,none:1}:v==='auto'?{a:-1,auto:1}:{a:(P.look&&P.look.a>=0?P.look.a:2)};saveCtrl();ctrlUI();};
 }
 // volante/pedaliera: tra i dispositivi collegati sceglie quello vero (con assi), preferendo quello calibrato; ignora cuffie, tastiere e dispositivi virtuali senza assi
 function padList(){return(navigator.getGamepads?[...navigator.getGamepads()]:[]).filter(g=>g&&g.connected!==false);}
@@ -285,7 +286,8 @@ function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
       if(gB>tdz)brk=Math.max(brk,Math.pow((gB-tdz)/(1-tdz),1.25));
       {const tg=thr;pl.padThr=tg>(pl.padThr||0)?Math.min(tg,(pl.padThr||0)+dt*2):tg;thr=pl.padThr;}}   /* il gas del gamepad sale al massimo di 1.4 al secondo: anche un grilletto "a scatto" diventa progressivo */
     // levetta destra: guardarsi attorno
-    {const TA2=padTrigAx(gp),la=CP.look&&CP.look.a>=0&&!CP.look.auto?CP.look.a:(TA2&&TA2[0]===2?3:2),used=CP.pedal.mode==='two'&&(CP.thrA.a===la||CP.brkA.a===la||CP.thrA.a===la+1||CP.brkA.a===la+1);if(la>=0&&!used){const x=gp.axes[la]||0,y=gp.axes[la+1]||0,m=Math.hypot(x,y);if(m>0.18){const k=Math.min(1,(m-0.18)/0.72)/m;LOOK.px=x*k;LOOK.py=y*k;LOOK.back=false;}}}
+    {const TA2=padTrigAx(gp),la=CP.look&&CP.look.none?-1:CP.look&&CP.look.a>=0&&!CP.look.auto?CP.look.a:(TA2&&TA2[0]===2?3:2),used=la===CP.steer.a||la+1===CP.steer.a||CP.pedal.mode==='two'&&(CP.thrA.a===la||CP.brkA.a===la||CP.thrA.a===la+1||CP.brkA.a===la+1);if(la>=0&&!used){const x=gp.axes[la]||0,y=gp.axes[la+1]||0,m=Math.hypot(x,y);if(m>0.18){const k=Math.min(1,(m-0.18)/0.72)/m;LOOK.px=x*k;LOOK.py=y*k;LOOK.back=false;}}}
+    {const pb=i=>i>=0&&gp.buttons[i]&&gp.buttons[i].pressed,B=CP.btn;if(pb(B.lookB)){LOOK.back=true;LOOK.px=0;LOOK.py=0;}else if(pb(B.lookL)){LOOK.px=-0.82;LOOK.py=0;LOOK.back=false;}else if(pb(B.lookR)){LOOK.px=0.82;LOOK.py=0;LOOK.back=false;}}   /* guardarsi attorno anche con pulsanti (tenendoli premuti) */
     break;}
   if(touch.on){analog=true;thr=Math.max(thr,touch.thr);brk=Math.max(brk,touch.brk);pl.steerTgt=touch.steer;}
   if(touch.on)pl.inDev='touch';
