@@ -49,13 +49,38 @@ scene.fog = new THREE.Fog(HORIZON, 260, 1500);
 vec3 guidoGrade(vec3 c){
 ${nat?`float l=dot(c,vec3(0.2126,0.7152,0.0722));
   float gx=max(0.0,c.g-max(c.r,c.b));c.g-=gx*0.35;c.r+=gx*0.12;
-  c=mix(vec3(l),c,0.70);
-  c=c*0.95+0.012;c=c/(1.0+max(0.0,l-0.75)*0.25);
-  c*=vec3(1.0,0.99,0.975);`:''}
+  c=mix(vec3(l),c,0.76);
+  float sh=1.0-smoothstep(0.0,0.45,l),hi=smoothstep(0.35,0.95,l);
+  c*=mix(vec3(1.0),vec3(0.95,0.985,1.06),sh*0.9);c*=mix(vec3(1.0),vec3(1.045,1.0,0.93),hi*0.85);   /* come nei film: ombre verso l'azzurro, luci verso l'oro */
+  c=c*0.94+0.018;c=c/(1.0+max(0.0,l-0.72)*0.3);`:''}
   return c;}`;
 document.body.classList.toggle('natcol',nat);THREE.ShaderChunk.tonemapping_fragment=`#if defined( TONE_MAPPING )
 	gl_FragColor.rgb = guidoGrade(toneMapping( gl_FragColor.rgb ));
 #endif`;}
+// ---- atmosfera (v170): la foschia prende il colore del cielo che ha dietro ----
+// verso il sole è più calda e luminosa (al tramonto un grande alone dorato sull'orizzonte), dalla parte opposta al tramonto si tinge di rosa-lilla
+// come la "cintura di Venere"; è più fitta nelle valli e più leggera sulle cime che stanno sopra la telecamera. Le ombre delle nuvole scorrono sul paesaggio.
+// I dati arrivano a tutti i materiali da quattro oggetti condivisi (ATM), aggiornati una volta per fotogramma: nessun passaggio di disegno in più
+THREE.ShaderChunk.fog_pars_vertex=`#ifdef USE_FOG
+varying float fogDepth;varying vec3 vFogV;
+#endif`;
+THREE.ShaderChunk.fog_vertex=`#ifdef USE_FOG
+fogDepth=-mvPosition.z;vFogV=mvPosition.xyz;
+#endif`;
+THREE.ShaderChunk.fog_pars_fragment=`#ifdef USE_FOG
+uniform vec3 fogColor;varying float fogDepth;varying vec3 vFogV;uniform vec4 gSunV;uniform vec3 gSunC;uniform vec4 gUpV;uniform vec4 gCld;
+#ifdef FOG_EXP2
+uniform float fogDensity;
+#else
+uniform float fogNear;uniform float fogFar;
+#endif
+float gHs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float gVn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gHs(i),gHs(i+vec2(1,0)),f.x),mix(gHs(i+vec2(0,1)),gHs(i+vec2(1,1)),f.x),f.y);}
+float gCloud(){if(gCld.z<=0.0)return 1.0;vec3 wp=cameraPosition+(vec4(vFogV,0.0)*viewMatrix).xyz;vec2 p=wp.xz/900.0+vec2(gCld.y,gCld.y*0.45);
+  float n=gVn(p)*0.62+gVn(p*2.37+vec2(5.1,1.7))*0.38;return 1.0-gCld.z*smoothstep(gCld.x,gCld.x+0.16,n);}
+#endif`;
+THREE.ShaderChunk.lights_fragment_begin=THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );','getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );\n#ifdef USE_FOG\ndirectLight.color*=gCl;\n#endif');
+THREE.ShaderChunk.lights_fragment_begin='#ifdef USE_FOG\nfloat gCl=gCloud();\n#endif\n'+THREE.ShaderChunk.lights_fragment_begin;
 THREE.ShaderChunk.fog_fragment=`#ifdef USE_FOG
 {vec3 gq=gl_FragColor.rgb;float lq=dot(gq,vec3(0.299,0.587,0.114));gq=mix(vec3(lq),gq,0.84);gq=gq*vec3(1.025,1.0,0.965)+vec3(0.004,0.008,0.02)*(1.0-clamp(lq*2.0,0.0,1.0));gl_FragColor.rgb=gq;}
 #ifdef FOG_EXP2
@@ -63,20 +88,33 @@ float fogFactor=1.0-exp(-fogDensity*fogDensity*fogDepth*fogDepth);
 #else
 float fT=clamp((fogDepth-fogNear)/(fogFar-fogNear),0.0,1.0);float fogFactor=(1.0-exp(-2.6*fT))/0.92573;
 #endif
-gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor*vec3(0.87,0.89,0.79),clamp(fogFactor,0.0,1.0));
+float hRel=dot(vFogV,gUpV.xyz);fogFactor*=hRel>0.0?mix(1.0,0.6,smoothstep(0.0,550.0,hRel)):mix(1.0,1.2,smoothstep(0.0,200.0,-hRel));
+vec3 fc=fogColor*vec3(0.9,0.91,0.86);
+if(gSunV.w>0.0){vec3 vd=normalize(vFogV);float mu=dot(vd,gSunV.xyz),mp=max(mu,0.0),el=dot(gSunV.xyz,gUpV.xyz),low=1.0-smoothstep(0.0,0.45,max(el,0.0)),
+  set=gCld.w,day=gSunV.w,fl=dot(fogColor,vec3(0.333));low=max(low,set*0.8);
+  fc=mix(fc,fogColor,0.5*day);   /* di giorno la foschia lontana è più chiara e lattiginosa, come l'aria vera */
+  fc=mix(fc,vec3(0.97,0.72,0.66)*(fl*1.1+0.08),set*0.5);   /* ora dorata: la foschia diventa pesca-rosata, come il cielo basso */
+  fc+=gSunC*(pow(mp,6.0)*0.22+pow(mp,2.0)*0.07+pow(mp,1.5)*set*0.16)*(0.5+low)*day;
+  fc=mix(fc,gSunC*1.02,pow(mp,3.0)*0.45*low*day);
+  fc=mix(fc,vec3(0.80,0.66,0.80)*(fl*1.1+0.1),max(-mu,0.0)*set*day*0.5);}
+if(gCld.w>0.0){vec3 c0=gl_FragColor.rgb;float l0=dot(c0,vec3(0.299,0.587,0.114));   /* ora dorata su tutta la scena: ombre verso il lilla, luci verso la pesca */
+  gl_FragColor.rgb=mix(c0,c0*mix(vec3(0.94,0.9,1.1),vec3(1.1,0.97,0.88),smoothstep(0.08,0.6,l0)),gCld.w*0.85);}
+gl_FragColor.rgb=mix(gl_FragColor.rgb,fc,clamp(fogFactor,0.0,1.0));
 #endif`;   // la foschia sulla terra è un filo più scura e verde del cielo all'orizzonte: la pianura lontana resta terra e le montagne ci poggiano sopra invece di galleggiare su una striscia celeste
 const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, LOGZ?0.08:0.4, 6000);
 // volta celeste a gradiente
 const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false,
-  uniforms:{top:{value:new THREE.Color(0x3f73c4)},mid:{value:new THREE.Color(0x8db6e3)},bot:{value:new THREE.Color(HORIZON)},uT:{value:0},uCov:{value:0.56},uDay:{value:1},uSun:{value:new THREE.Vector3(-0.5,0.7,0.4).normalize()},uSunC:{value:new THREE.Color(0xfff2dc)}},
+  uniforms:{top:{value:new THREE.Color(0x3f73c4)},mid:{value:new THREE.Color(0x8db6e3)},bot:{value:new THREE.Color(HORIZON)},uT:{value:0},uCov:{value:0.56},uDay:{value:1},uSun:{value:new THREE.Vector3(-0.5,0.7,0.4).normalize()},uSunC:{value:new THREE.Color(0xfff2dc)},uSet:{value:0}},
   vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-  fragmentShader:`uniform vec3 top,mid,bot,uSun,uSunC;uniform float uT,uCov,uDay;varying vec3 vP;
+  fragmentShader:`uniform vec3 top,mid,bot,uSun,uSunC;uniform float uT,uCov,uDay,uSet;varying vec3 vP;
     float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
     float fb(vec2 p){float s=0.0,a=0.5;for(int k=0;k<5;k++){s+=a*ns(p);p=p*2.03+vec2(1.7,9.2);a*=0.5;}return s;}
     void main(){float h=max(vP.y,0.0);vec3 c=mix(bot,mid,smoothstep(0.0,0.12,h));c=mix(c,top,smoothstep(0.12,0.65,h));c*=mix(1.0,0.86,smoothstep(0.5,1.0,h)*uDay);c=mix(c,mix(bot,vec3(1.0),0.3),(1.0-smoothstep(0.0,0.05,h))*0.35*uDay);   /* zenit più profondo, velo chiaro proprio sull'orizzonte */
-      float sd=max(dot(normalize(vP),normalize(uSun)),0.0),low=1.0-smoothstep(0.0,0.45,max(uSun.y,0.0));
-      c+=uSunC*(pow(sd,6.0)*0.22+pow(sd,2.0)*0.06)*(0.5+low)*uDay;c=mix(c,uSunC*1.05,pow(sd,3.0)*(1.0-smoothstep(0.0,0.22,h))*0.55*low*uDay);float cl=0.0;
+      float sd=max(dot(normalize(vP),normalize(uSun)),0.0),low=max(1.0-smoothstep(0.0,0.45,max(uSun.y,0.0)),uSet*0.8);
+      float set=uSet,anti=max(-dot(normalize(vP),normalize(uSun)),0.0);
+      c=mix(c,vec3(0.84,0.64,0.72)*(dot(bot,vec3(0.333))*1.15+0.08),anti*set*uDay*0.42*(1.0-smoothstep(0.02,0.28,h)));   /* cintura di Venere: al tramonto, dalla parte opposta al sole, una fascia rosa-lilla sopra l'orizzonte */
+      c+=uSunC*(pow(sd,6.0)*0.22+pow(sd,2.0)*0.07+pow(sd,1.5)*set*0.16*(1.0-smoothstep(0.0,0.4,h)))*(0.5+low)*uDay;   /* alone del sole: al tramonto si allarga su un lungo tratto d'orizzonte */c=mix(c,uSunC*1.05,pow(sd,3.0)*(1.0-smoothstep(0.0,0.22,h))*0.55*low*uDay);float cl=0.0;
       if(vP.y>0.0){vec2 p=vP.xz/(vP.y+0.18)*1.4+vec2(uT*0.006,uT*0.0025);float n=fb(p),sh=fb(p*1.7+vec2(0.4,0.1));
         cl=smoothstep(uCov,uCov+0.22,n)*smoothstep(0.0,0.14,vP.y);float lt=clamp(0.55+(n-fb(p+normalize(uSun.xz+vec2(1e-4))*0.22))*3.0,0.0,1.0);vec3 cc=mix(vec3(0.58,0.62,0.69),vec3(1.0,0.99,0.97),clamp(sh*0.8+lt*0.8-0.35,0.0,1.0));cc=mix(cc,cc*uSunC*1.08,pow(sd,4.0)*0.5);   /* nuvole illuminate dal lato del sole, ventre più grigio */
         cc=mix(top*1.35+vec3(0.03),cc,uDay);c=mix(c,cc,cl*0.92);
@@ -85,6 +123,18 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,dept
       c+=uSunC*(smoothstep(0.9993,0.9997,sd)*6.0+pow(sd,350.0)*1.2)*(1.0-cl)*uDay;
       gl_FragColor=vec4(c,1.0);}`});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(4000,32,16),skyMat);sky.renderOrder=-1;scene.add(sky);
+// dati dell'atmosfera condivisi da tutti i materiali con la nebbia (vedi fog_pars_fragment): oggetti semplici, che Three copia per riferimento
+// in ogni materiale, così un solo aggiornamento per fotogramma vale per tutti. Direzioni "viste dalla telecamera"; per gli specchietti si ricalcola
+const ATM={sun:{x:0,y:0,z:0,w:0},sunC:{x:1,y:1,z:1},up:{x:0,y:1,z:0,w:0},cld:{x:0.6,y:0,z:0,w:0},_v:new THREE.Vector3(),_m:new THREE.Matrix4(),
+  frame(cam){const U=skyMat.uniforms,v=this._v,m=this._m;cam.updateMatrixWorld();m.copy(cam.matrixWorld).invert();
+    v.copy(U.uSun.value).normalize().transformDirection(m);this.sun.x=v.x;this.sun.y=v.y;this.sun.z=v.z;this.sun.w=U.uDay.value;
+    v.set(0,1,0).transformDirection(m);this.up.x=v.x;this.up.y=v.y;this.up.z=v.z;this.up.w=cam.matrixWorld.elements[13];
+    const c=U.uSunC.value;this.sunC.x=c.r;this.sunC.y=c.g;this.sunC.z=c.b;
+    const gold=Math.max(0,Math.min(1,(0.85-c.b/Math.max(c.r,0.01))/0.4))*Math.min(1,U.uDay.value*1.5);this.cld.w=gold;U.uSet.value=gold;   // ora dorata: dal colore del sole, perché in Guido il tramonto è un colore e il sole resta alto
+    // ombre delle nuvole: stessa copertura del cielo, scorrono col vento; solo di giorno e col sole alto abbastanza da fare ombra
+    const el=U.uSun.value.y/(U.uSun.value.length()||1);this.cld.x=U.uCov.value-0.04;this.cld.y=U.uT.value*0.009;this.cld.z=(CFG.cloudSh??1)?0.42*U.uDay.value*Math.min(1,Math.max(0,(el-0.08)/0.2)):0;}};
+{const add=u=>{if(u&&u.fogColor){u.gSunV={value:ATM.sun};u.gSunC={value:ATM.sunC};u.gUpV={value:ATM.up};u.gCld={value:ATM.cld};}};
+ for(const k in THREE.ShaderLib)add(THREE.ShaderLib[k].uniforms);add(THREE.UniformsLib.fog);}
 // mappa d'ambiente per i riflessi (vernici, vetri, cromature): cubemap disegnata su canvas
 {const face=(kind)=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
    if(kind==='up'){const gr=g.createRadialGradient(64,64,0,64,64,90);gr.addColorStop(0,'#4f80c8');gr.addColorStop(1,'#8db6e3');g.fillStyle=gr;g.fillRect(0,0,128,128);}

@@ -1,6 +1,6 @@
 # Guido · Guida per lo sviluppatore
 
-Hopthop Studio · aggiornata al 5 dicembre 2026 (v169)
+Hopthop Studio · aggiornata al 5 dicembre 2026 (v170)
 
 Questa guida serve a rimettere le mani sul codice di Guido senza doverlo rileggere tutto. Per il quadro d'insieme (componenti, flussi, scelte di fondo) c'è il documento [Guido-architettura.pdf](Guido-architettura.pdf).
 
@@ -100,6 +100,7 @@ L'ultimo blocco di `14_mondo_ornavia.js` chiude l'avvio: nasconde il mondo di ri
 | Aggiungere una modalità o una missione | riquadro `data-m` in `index.html`, `MODE`/`startRun` in `11`, lavori in `JOB` (`12`) |
 | Cambiare l'intro | `CINE` in `10_camera_meteo.js` (riprese a tempo con la sigla, 115 bpm) |
 | Ritoccare la luce, il meteo, le stagioni | `envAt`, `applyEnv` (`10`); stagioni in testa a `14` |
+| Foschia, colori, ora dorata, ombre delle nuvole | blocchi `fog_*` e `guidoGrade` in `01_base.js`; i dati arrivano dall'oggetto `ATM`, aggiornato a ogni fotogramma prima del disegno |
 | Cambiare menu, testi, crediti | `index.html` (struttura) e `11` (comportamento) |
 | Cambiare città, strade, paesaggio | `tools/ornavia/` e rigenerare il mondo (§ 6) |
 | Cambiare come appaiono gli edifici o le strade | `14_mondo_ornavia.js` (materiali, nastri stradali, piazze, varietà) |
@@ -140,10 +141,10 @@ cp ornavia.json ../../models/ornavia.json
 
 1. Provare in locale (§ 2), con la console aperta, sia con tastiera sia con gamepad se si è toccato l'input.
 2. **Alzare il numero di versione in due posti**, sempre insieme:
-   - `index.html`, nel piè di pagina: `Guido v169`
+   - `index.html`, nel piè di pagina: `Guido v170`
    - `sw.js`, prima riga utile: `const V = 'guido-v169';`
    Se `sw.js` non cambia, chi ha installato la webapp continua a vedere la versione vecchia.
-3. Commit con messaggio nel formato `v170: descrizione breve in italiano` e push su `main`.
+3. Commit con messaggio nel formato `v171: descrizione breve in italiano` e push su `main`.
 4. GitHub Pages pubblica da solo in un paio di minuti su https://hellogitty01.github.io/Guido/. Ricaricare con Ctrl+F5 per controllare.
 
 Per tornare indietro: `git revert <commit>` e una nuova versione (come fatto per v145 e v146).
