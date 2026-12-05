@@ -1,6 +1,6 @@
 # Guido · Guida per lo sviluppatore
 
-Hopthop Studio · aggiornata al 5 dicembre 2026 (v168)
+Hopthop Studio · aggiornata al 5 dicembre 2026 (v169)
 
 Questa guida serve a rimettere le mani sul codice di Guido senza doverlo rileggere tutto. Per il quadro d'insieme (componenti, flussi, scelte di fondo) c'è il documento [Guido-architettura.pdf](Guido-architettura.pdf).
 
@@ -90,8 +90,11 @@ L'ultimo blocco di `14_mondo_ornavia.js` chiude l'avvio: nasconde il mondo di ri
 |---|---|
 | Cambiare come sterza, frena o tiene la strada un'auto | `PHYS` in `06_veicolo.js`; la fisica in `stepPhysics` (`09`) |
 | Aggiungere o togliere un'auto guidabile | `TYPES`/`GLB_FLEET` in `04`, `PHYS` in `06`, foto in `cockpit/`, quadranti in `10` (`CKIMG`), crediti in `index.html` |
-| Cambiare i tasti predefiniti | `CTRL_DEF` in `08_comandi.js` |
-| Ritoccare il comportamento del gamepad | `readInput`, `padCurve`, `padPedals` in `08` |
+| Cambiare i tasti predefiniti | `CTRL_DEF` in `08_comandi.js` (nuovi comandi: aggiungere anche una piccola migrazione, come `cruV1`, per non rubare tasti già assegnati) |
+| Regolatore di velocità e limitatore | `CRU` in `08_comandi.js` (applicato alla fine di `readInput`) |
+| ABS, antislittamento, controllo di stabilità | `stepPhysics` in `09` (`CFG.aids`: 1 tutti, 0 senza stabilità) |
+| Vibrazione del gamepad | `HAPT` in `08_comandi.js` |
+| Ritoccare il comportamento del gamepad | `readInput`, `padCurve`, `padPedals` in `08`; la legge «la levetta chiede una curva» è in `stepPhysics` (`09`) |
 | Toccare il traffico di Valdovia | `TRF` in `14_mondo_ornavia.js` (la legge di inseguimento IDM è scritta lì dentro; `idm` in `05` serve solo al mondo di riserva) |
 | Cambiare i limiti di velocità | `NW.limit` in `03`, `limitAt` in `10` |
 | Aggiungere una modalità o una missione | riquadro `data-m` in `index.html`, `MODE`/`startRun` in `11`, lavori in `JOB` (`12`) |
@@ -137,10 +140,10 @@ cp ornavia.json ../../models/ornavia.json
 
 1. Provare in locale (§ 2), con la console aperta, sia con tastiera sia con gamepad se si è toccato l'input.
 2. **Alzare il numero di versione in due posti**, sempre insieme:
-   - `index.html`, nel piè di pagina: `Guido v168`
-   - `sw.js`, prima riga utile: `const V = 'guido-v168';`
+   - `index.html`, nel piè di pagina: `Guido v169`
+   - `sw.js`, prima riga utile: `const V = 'guido-v169';`
    Se `sw.js` non cambia, chi ha installato la webapp continua a vedere la versione vecchia.
-3. Commit con messaggio nel formato `v169: descrizione breve in italiano` e push su `main`.
+3. Commit con messaggio nel formato `v170: descrizione breve in italiano` e push su `main`.
 4. GitHub Pages pubblica da solo in un paio di minuti su https://hellogitty01.github.io/Guido/. Ricaricare con Ctrl+F5 per controllare.
 
 Per tornare indietro: `git revert <commit>` e una nuova versione (come fatto per v145 e v146).
@@ -175,7 +178,7 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
 ## 10. Strumenti di controllo
 
 - **Misuratore di prestazioni**: menu → Grafica → casella delle prestazioni. Mostra scheda video, fps, livello di qualità automatica, chiamate di disegno, triangoli e gli scatti più lunghi.
-- **Console**: `window.__sim` espone gli oggetti principali (`pl`, `scene`, `camera`, `NW`, `NWT`, `PHYS`, `cars`…), e `__sim.env('night')` cambia l'ora (`day`, `sunset`, `night`, `cycle`). Altri accessi: `__setCar('hellcat')`, `__home`, `__cine`.
+- **Console**: `window.__sim` espone gli oggetti principali (`pl`, `scene`, `camera`, `NW`, `NWT`, `PHYS`, `cars`…), e `__sim.env('night')` cambia l'ora (`day`, `sunset`, `night`, `cycle`). Altri accessi: `__setCar('hellcat')`, `__home`, `__cine`, `__cru` (regolatore), `__hapt` (vibrazione). `__sim.step(dt)` fa avanzare comandi e fisica a mano, utile per provare la guida in modo ripetibile.
 - **Seme del mondo di riserva**: aggiungere `#w12345` all'indirizzo.
 - **Azzerare tutto**: in DevTools → Application → Storage → *Clear site data*. Le chiavi salvate iniziano con `sim_` (impostazioni `sim_cfg`, comandi `sim_ctrl`, assetti `sim_tune`, carriera `sim_career`, record `sim_rec_*`, classifiche `sim_lb_*`…); foto e clip stanno in IndexedDB (`guido_album`).
 

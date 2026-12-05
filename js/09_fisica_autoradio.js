@@ -61,7 +61,7 @@ const RADIO=(()=>{const web=/github\.io$|^localhost$|^127\./.test(location.hostn
     setVol(v){vol=v;if(audio)audio.volume=v*duck;if(gen)gen.vol(v);},duck(on){duck=on?0.28:1;if(audio)audio.volume=vol*duck;},el:()=>audio};
 })();
 // cambio d'auto al volo: stessa posizione, stessa velocità, la corsa continua
-function switchCar(k){if(!PHYS[k]||k===selKey)return;if(!CAR.owns(k)){pl.navMsg=PHYS[k].label+': si compra nel garage di casa ('+CAR.fmt(CAR.price(k))+')';pl.navMsgT=3;return;}const S={};['x','z','h','vx','vy','r','terrH','sel','lights','km','hits','infr','dmg','overN','vmax','ended','hazard'].forEach(q=>S[q]=pl[q]);
+function switchCar(k){if(!PHYS[k]||k===selKey)return;CRU.on=false;if(!CAR.owns(k)){pl.navMsg=PHYS[k].label+': si compra nel garage di casa ('+CAR.fmt(CAR.price(k))+')';pl.navMsgT=3;return;}const S={};['x','z','h','vx','vy','r','terrH','sel','lights','km','hits','infr','dmg','overN','vmax','ended','hazard'].forEach(q=>S[q]=pl[q]);
   const cam=camera.position.clone();selKey=k;[...vl.children].forEach((b,i)=>b.classList.toggle('sel',Object.keys(PHYS)[i]===k));
   resetPlayer();Object.assign(pl,S);pl.camInit=true;camera.position.copy(cam);
   if(pl.sel==='D')pl.gear=Math.min(pl.P.gears.length,Math.max(1,pl.gear||1));pl.rpm=pl.P.idle;applyView();
@@ -113,35 +113,7 @@ function unflip(){if(pl.wat){waterRescue();return;}if(!pl.flip)return;pl.flip=nu
   let hh=Math.atan2(-tz,tx);if(Math.cos(hh-pl.h)<0&&!R.o){hh+=Math.PI;tx=-tx;tz=-tz;}
   const t=Math.max(0,Math.min(1,((pl.x-R.X[i])*(R.X[i+1]-R.X[i])+(pl.z-R.Z[i])*(R.Z[i+1]-R.Z[i]))/(l*l))),cx=R.X[i]+(R.X[i+1]-R.X[i])*t,cz=R.Z[i]+(R.Z[i+1]-R.Z[i])*t,h=R.Hh[i]+(R.Hh[i+1]-R.Hh[i])*t;
   const off=R.o?0:Math.max(0,R.w/4);pl.x=cx-tz*off;pl.z=cz+tx*off;pl.h=hh;NW.yh=h;pl.yb=h;pl.terrH=TH(pl.x,pl.z);pl.navMsg='Auto raddrizzata e rimessa in strada';pl.navMsgT=2.5;}
-// ---- fisica a quattro ruote: carichi dinamici con molle e ammortizzatori, gomme con curva di aderenza, differenziale, aiuti alla guida ----
-// ---- aiuti alla guida: lettura della strada sotto e davanti all'auto ----
-// curvatura con segno (positiva = curva a destra nel senso di marcia) al punto i della strada R, percorsa nel verso sg
-// pilota di corsia (aiuti alla guida, gamepad): punto da inseguire sulla corsia di destra, a una distanza che cresce con la velocità; agli incroci sceglie la strada indicata dalla levetta
-function apSteer(v,si,wb){const q=NW.roadAt(pl.x,pl.z,2.5);if(!q||q.R.priv||q.R.w<5)return null;const R=q.R,i=Math.min(q.i,R.N-2);let tx=R.X[i+1]-R.X[i],tz=R.Z[i+1]-R.Z[i];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
-  const fx=Math.cos(pl.h),fz=-Math.sin(pl.h),fw=fx*tx+fz*tz;if(Math.abs(fw)<0.5)return null;const sg=Math.sign(fw);
-  const AP=pl.ap||(pl.ap={});if(Math.abs(si)>0.55){AP.int=Math.sign(si);AP.intT=4;}else if(AP.intT>0)AP.intT-=1/240;if(!(AP.intT>0))AP.int=0;
-  const Ld=Math.max(7,Math.min(40,6+v*0.9));let rem=Ld,Rc=R,sc=sg,s0=R.cum[i]+q.t*(R.cum[i+1]-R.cum[i]),turn=false,guard=0;const jd=Math.abs((sg>0?R.cum[R.N-1]:0)-s0);
-  const want=r=>r.o?(r.w>=9?1.75:0):Math.min(r.w/4,2.1);
-  while(guard++<4){const end=sc>0?Rc.cum[Rc.N-1]:0,left=Math.abs(end-s0);
-    if(left>=rem){const sT=s0+sc*rem;let j=0;while(j<Rc.N-2&&Rc.cum[j+1]<sT)j++;const f=(sT-Rc.cum[j])/((Rc.cum[j+1]-Rc.cum[j])||1),px=Rc.X[j]+(Rc.X[j+1]-Rc.X[j])*f,pz=Rc.Z[j]+(Rc.Z[j+1]-Rc.Z[j])*f;
-      let dx=(Rc.X[j+1]-Rc.X[j])*sc,dz=(Rc.Z[j+1]-Rc.Z[j])*sc;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;const w=want(Rc),Tx=px-dz*w,Tz=pz+dx*w;
-      const hT=Math.atan2(-(Tz-pl.z),Tx-pl.x);let al=pl.h-hT;al=Math.atan2(Math.sin(al),Math.cos(al));const D=Math.hypot(Tx-pl.x,Tz-pl.z)||1;return {d:Math.atan(2*wb*Math.sin(al)/D),turn,jd,int:AP.int};}
-    // incrocio: strade che partono dal punto in fondo
-    rem-=left;const ji=sc>0?Rc.N-1:0,Jx=Rc.X[ji],Jz=Rc.Z[ji],dX=(Rc.X[ji]-Rc.X[ji-sc]),dZ=(Rc.Z[ji]-Rc.Z[ji-sc]),hc=Math.atan2(-dZ,dX);
-    const C=NW.near(Jx,Jz,2).slice();let best=null,bs=1e9;
-    for(const c of C){const S=c.R;if(S===Rc||S.priv||S.w<4)continue;const cand=[];const e0=Math.hypot(S.X[0]-Jx,S.Z[0]-Jz),e1=Math.hypot(S.X[S.N-1]-Jx,S.Z[S.N-1]-Jz);
-      if(e0<S.w)cand.push([1,0]);else if(e1<S.w)cand.push([-1,S.N-1]);else{cand.push([1,c.i]);cand.push([-1,c.i+1]);}
-      for(const[dir,k] of cand){if(S.o&&dir<0)continue;const k2=Math.max(0,Math.min(S.N-1,k+dir*2));const ang=Math.atan2(-(S.Z[k2]-S.Z[k]),S.X[k2]-S.X[k]);let da=hc-ang;da=Math.atan2(Math.sin(da),Math.cos(da));
-        if(Math.abs(da)>2.6)continue;const sc2=AP.int?(Math.sign(da)===AP.int&&Math.abs(da)>0.35?Math.abs(Math.abs(da)-1.57):9+Math.abs(da)):Math.abs(da);if(sc2<bs){bs=sc2;best={S,dir,k,da};}}}
-    if(!best)return null;if(Math.abs(best.da)>0.35)turn=true;Rc=best.S;sc=best.dir;s0=Rc.cum[best.k];}
-  return null;}
-function roadK(R,i,sg){const j0=Math.max(0,Math.min(R.N-3,i-(sg>0?0:1)));const ax=R.X[j0+1]-R.X[j0],az=R.Z[j0+1]-R.Z[j0],bx=R.X[j0+2]-R.X[j0+1],bz=R.Z[j0+2]-R.Z[j0+1],la=Math.hypot(ax,az)||1,lb=Math.hypot(bx,bz)||1;
-  const k=(ax*bz-az*bx)/(la*lb)/((la+lb)/2);return k*sg;}
-// velocità a cui conviene arrivare adesso, viste le curve dei prossimi metri (frenando con calma prima)
-function curveLimit(){const q=NW.roadAt(pl.x,pl.z,3);if(!q||q.R.priv)return 99;const R=q.R,i=Math.min(q.i,R.N-2);const tx=R.X[i+1]-R.X[i],tz=R.Z[i+1]-R.Z[i],fx=Math.cos(pl.h),fz=-Math.sin(pl.h),sg=fx*tx+fz*tz>=0?1:-1;
-  const look=Math.max(35,pl.vx*3);let d=0,vmin=99;for(let j=i,n=0;n<120&&j>0&&j<R.N-2;j+=sg,n++){const ds=Math.hypot(R.X[j+sg]-R.X[j],R.Z[j+sg]-R.Z[j]);d+=ds;if(d>look)break;
-    const k=Math.abs(roadK(R,j,sg));if(k<1/400)continue;const vs=Math.sqrt(5.4/k),va=Math.sqrt(vs*vs+2*3.2*Math.max(0,d-6));if(va<vmin)vmin=va;}return vmin;}
-function AID2(){return (CFG.aids??1)===2;}
+// ---- fisica a quattro ruote: carichi dinamici con molle e ammortizzatori, gomme con curva di aderenza, differenziale, ABS, antislittamento, controllo di stabilità ----
 function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   if(pl.flip){stepFlip(dt);return;}
   if(!pl.flip&&waterStep(dt))return;
@@ -181,9 +153,7 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   const muF=(muWi[0]+muWi[1])/2,muR=(muWi[2]+muWi[3])/2;const rr=(SURF[sfW[0]].rr+SURF[sfW[1]].rr+SURF[sfW[2]].rr+SURF[sfW[3]].rr)/4;
   const sel=pl.sel,fwd=sel==='D',rev=sel==='R',neu=sel==='N';
   if(fwd&&pl.gear>1&&Math.abs(pl.vx)<1.5)pl.gear=1;
-  // aiuti alla guida: se si entra troppo forte in una curva stretta l'auto toglie gas e, se serve, frena dolcemente
-  let thrA=pl.thrIn,brkA=pl.brkIn;pl.csaOn=false;if(AID===2&&pl.vx>9&&NW&&!pl.air&&pl.x>6000){if((pl.csT=(pl.csT||0)-dt)<=0){pl.csT=0.15;try{pl.csV=curveLimit();}catch(e){pl.csV=99;}}
-    const over=pl.vx-(pl.csV??99);if(over>0){thrA*=Math.max(0,1-over/3);if(over>1.5){brkA=Math.max(brkA,Math.min(0.4,(over-1.5)*0.09));pl.csaOn=true;}}}
+  const thrA=pl.thrIn,brkA=pl.brkIn;
   const drive=neu?thrA:Math.max(thrA,brkA<0.05?0.045:0),brake=brkA;
   const ratio=(rev?3.5:P.gears[pl.gear-1])*P.fd;
   // giri del motore: con le ruote motrici che pattinano salgono
@@ -243,7 +213,6 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   if(sfF!=='asphalt'&&!P.rwd)for(const i of [0,1])if(spin[i])Fx[i]*=0.9;
   // freni ruota per ruota: ABS o bloccaggio
   const sgn=Math.sign(pl.vx);let Fb=brake*P.brake*m*9.5;
-  if(AID===2&&brake>0.6&&Math.abs(pl.vx)>8)Fb=Math.max(Fb,P.brake*m*9.5);   // frenata assistita
   const bb=P.bb??0.7;pl.absOn=false;
   for(let i=0;i<4;i++){const req=Fb*(i<2?bb:1-bb)/2;if(req<=0)continue;let fb=req;
     if(P.abs!==false){const ak=(i<2?0.82:0.9)+(AID===0?0.04:0);if(req>cap[i]*ak&&Math.abs(pl.vx)>3)pl.absOn=true;fb=Math.min(req,cap[i]*ak);}   /* l'ABS lascia alle gomme un margine per sterzare: frenando forte l'auto gira ancora */
@@ -258,14 +227,12 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   const si=pl.steerIn;// risposta progressiva: un tocco di tasto o un filo di levetta = poco sterzo; il pieno arriva solo tenendo premuto (o a fondo corsa)
   let tgtD;
   if(pl.steerAnalog&&pl.wheelIn&&!touch.on)tgtD=si*0.6*(P.truck?0.85:1);   // volante calibrato: il volante vero comanda direttamente le ruote (fondo corsa = tutto sterzo), la curva è già nella calibrazione
-  else if(pl.steerAnalog&&pl.inDev==='pad'){// gamepad: la levetta chiede una curva (quanto stretta), non l'angolo delle ruote. A fondo corsa = la curva più stretta che le gomme reggono
-    // a quella velocità. Negli aiuti "Normale" e "Con aiuti" lo sterzo corregge da sé perché l'auto giri esattamente quanto chiesto: niente sottosterzo da compensare,
-    // niente coda che parte (controsterza da solo). In "Realistico" solo la parte geometrica: il resto è tuo
-    const lock=0.6*(P.truck?0.85:1),aM=G*(P.mu||0.8)*[1.04,0.95,0.88][AID],vv=Math.max(0.8,avx),kap=si*aM/(vv*vv),ff=Math.atan(wb*kap),rT=kap*pl.vx;
-    const bl=Math.max(0,Math.min(1,(avx-11)/11));let d=ff;if(AID>0&&avx>4&&pl.vx>0){const er=rT-(pl.r||0),bq=bl;pl.yI=Math.max(-0.06,Math.min(0.06,(pl.yI||0)+er*dt*0.5*bq));d+=(er*0.09*wb)*bq+pl.yI;}else pl.yI=0;
-    // in città la levetta torna a comandare l'angolo delle ruote, quasi in proporzione: le curve a 90° si dosano come col volante
-    {const dl=(pl.padLin??si)*lock*0.9;d=dl+(d-dl)*bl;}   /* fino a 40 km/h la levetta è un volante (curva sempre uguale anche rallentando), fra 40 e 80 si passa alla curva chiesta */
-    if(AID===0&&si!==0&&Math.sign(si)===-Math.sign(pl.r||0)&&Math.abs(pl.vy||0)>0.6)d=si*Math.max(Math.abs(ff),Math.min(lock,Math.abs(Math.atan2(pl.vy||0,avx))+0.12));
+  else if(pl.steerAnalog&&pl.inDev==='pad'){// gamepad: la levetta chiede una curva, con la stessa legge a ogni velocità. A fondo corsa = la curva più stretta che le gomme
+    // reggono a quella velocità (poco oltre, per poter ancora far scivolare l'auto); andando piano la stessa corsa arriva fino a tutto sterzo, per manovre e incroci.
+    // Nessuna correzione automatica: l'auto gira come girerebbe con quel volante. Unico aiuto di "traduzione": spingendo la levetta contro una sbandata le ruote
+    // vanno almeno quanto serve a controsterzare (col volante vero lo farebbero le mani in un attimo)
+    const lock=0.6*(P.truck?0.85:1),aM=G*(P.mu||0.8)*1.05,kL=Math.tan(lock)/wb,kap=si*aM/(avx*avx+aM/kL);let d=Math.atan(wb*kap);pl.yI=0;
+    if(si!==0&&Math.sign(si)===-Math.sign(pl.r||0)&&Math.abs(pl.vy||0)>0.6)d=si*Math.max(Math.abs(d),Math.min(lock,Math.abs(Math.atan2(pl.vy||0,avx))+0.12));
     tgtD=Math.max(-lock,Math.min(lock,d));}
   else if(pl.steerAnalog)tgtD=Math.sign(si)*Math.pow(Math.abs(si),devExp())*maxD;
   else{// tastiera: il tasto chiede una curva "normale" per la velocità (accelerazione laterale di circa mezza g, con Maiusc più stretta);
@@ -273,14 +240,7 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
     const lock=0.6*(P.truck?0.85:1),aL=G*0.9*(P.mu||0.8),vv=Math.max(0.8,avx);
     const dN=Math.min(lock,Math.max(maxD*0.55,Math.atan(wb*aL/(vv*vv)))),hk=Math.max(0,Math.min(1,((pl.kbHold||0)-0.4)/0.9));
     tgtD=si*(dN+(Math.max(dN,maxD)-dN)*hk);}
-  // "Con aiuti alla guida" (con qualunque comando): l'auto segue da sola la sua corsia e le curve; la levetta sceglie dove andare (spinta decisa vicino a un incrocio = svolta da quella parte,
-  // la fa l'auto); a metà corsa la guida torna tua, sfumando
-  pl.apOn=false;if(AID===2&&pl.vx>2&&NW&&pl.x>6000&&!pl.air){const A=apSteer(avx,si,wb);if(A){pl.apOn=true;const a=Math.abs(si),turn=A.turn||(A.int&&A.jd<70),wU=turn?0:Math.max(0,Math.min(1,(a-0.2)/0.35));if(turn&&!pl.apMsg){pl.apMsg=1;pl.navMsg=A.int>0?'Svolta a destra al prossimo incrocio':'Svolta a sinistra al prossimo incrocio';pl.navMsgT=1.6;}if(!turn)pl.apMsg=0;tgtD=A.d*(1-wU)+tgtD*wU;}}
-  // profilo Facile: un leggero richiamo verso il centro della corsia quando non si sterza
-  pl.lka=0;if(!pl.apOn&&AID===2&&pl.vx>6&&Math.abs(si)<0.35&&NW&&pl.x>6000&&!pl.air){const q=NW.roadAt(pl.x,pl.z,3);if(q&&!q.R.priv&&q.R.w>=5){const R=q.R,i=Math.min(q.i,R.N-2);let tx=R.X[i+1]-R.X[i],tz=R.Z[i+1]-R.Z[i];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
-    const fx=Math.cos(pl.h),fz=-Math.sin(pl.h),fw=fx*tx+fz*tz;if(Math.abs(fw)>0.9){const sg=Math.sign(fw),rx=-tz*sg,rz=tx*sg,lat=(pl.x-R.X[i])*rx+(pl.z-R.Z[i])*rz,want=R.o?(R.w>=9?(lat>0?1.75:-1.75):0):Math.min(R.w/4,2.1),e=lat-want,psi=fx*rx+fz*rz;
-      if(Math.abs(e)<2.4){const fade=Math.max(0,1-Math.abs(si)/0.35),ff=Math.atan(wb*roadK(R,i,sg))*0.85,corr=(Math.max(-0.05,Math.min(0.05,(-0.035*e-0.4*psi)/(1+v/25)))+(Math.sign(si)===Math.sign(ff)||Math.abs(si)<0.05?ff*0.6:0))*fade;tgtD+=corr;pl.lka=corr;}}}}   // segue anche la curva della strada (accompagna lo sterzo, non lo sostituisce)
-  if(AID>0&&avx>7&&pl.vx>0){const bF=Math.atan2(pl.vy+pl.r*a,avx),lim=AID===2?0.19:0.24;tgtD=Math.max(bF-lim,Math.min(bF+lim,tgtD));}
+  if(AID>0&&avx>7&&pl.vx>0){const bF=Math.atan2(pl.vy+pl.r*a,avx),lim=0.24;tgtD=Math.max(bF-lim,Math.min(bF+lim,tgtD));}
   const dd=tgtD-pl.delta,rateD=0.9*devRap()*devRet(tgtD,pl.delta)*(P.steerRate||1)/(1+v/13)*(pl.inDev==='pad'&&pl.steerAnalog?1.8:1);
   if(pl.inDev==='pad'&&pl.steerAnalog){// gamepad: il volante ha massa e si muove come una mano vera, con avvio e arresto morbidi (molla smorzata), senza scatti né spigoli;
     // le piccole correzioni restano piccole e dolci, quelle grandi arrivano in fretta ma senza colpi
@@ -310,19 +270,18 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   const dTot=Math.min(1,(D.front+D.rear+D.left+D.right)/2);
   const wob=dTot>0.15?Math.sin(simT*9.3)*Math.sin(simT*3.1)*dTot*0.35*Math.min(1,Math.abs(pl.vx)/20):0;
   let rd=Mz/Iz-pl.r*0.6/(1+v/5)+wob;
-  // controllo di stabilità: se l'auto gira più di quanto chiede lo sterzo (sovrasterzo) frena la rotazione e taglia il gas
-  pl.espCut=0;
-  if(AID>0&&pl.vx>6){const rT0=pl.vx*td/wb,rMax=(muF+muR)/2*G/pl.vx,rT=Math.max(-rMax,Math.min(rMax,rT0)),over=Math.abs(pl.r)-Math.abs(rT)-0.06,ov0=over+0.06;
-    if(ov0>0&&(Math.sign(pl.r)!==Math.sign(rT)||Math.abs(pl.r)>Math.abs(rT)))rd-=Math.sign(pl.r)*ov0*(AID===2?3.5:1.5)*Math.min(1,pl.vx/20);   /* stabilizzazione dolce: smorza i piccoli sbandamenti prima che diventino un testacoda (anche in rettilineo) */
-    if(over>0&&(Math.sign(pl.r)!==Math.sign(rT)||Math.abs(pl.r)>Math.abs(rT))){const kk=AID===2?3.2:1.6;rd-=Math.sign(pl.r)*Math.min(over*kk*8,AID===2?3:1.6);pl.espCut=AID===2?0.35:0.65;ax-=Math.min(2,over*6);}
-    const beta=Math.atan2(pl.vy,Math.abs(pl.vx));if(Math.abs(beta)>0.2)pl.vy*=1-dt*(AID===2?1.6:0.6)*(Math.abs(beta)-0.2)*4;}
+  // controllo di stabilità (profilo Normale), come su un'auto vera: finché l'auto gira come chiede lo sterzo non fa nulla; se gira di più (sovrasterzo, coda che parte)
+  // frena una ruota e toglie un po' di gas. La correzione ha la forza che può dare una ruota frenata, non di più: rallenta la rotazione e l'auto, non la raddrizza da sola
+  pl.espCut=0;pl.espOn=false;
+  if(AID>0&&pl.vx>6){const rT0=pl.vx*td/wb,rMax=(muF+muR)/2*G/pl.vx,rT=Math.max(-rMax,Math.min(rMax,rT0)),over=Math.abs(pl.r)-Math.abs(rT)-0.04;
+    if(over>0&&(Math.sign(pl.r)!==Math.sign(rT)||Math.abs(pl.r)>Math.abs(rT))){const Fw=Math.min(1,over*5)*(muF+muR)/2*m*G*0.32;rd-=Math.sign(pl.r)*Fw*tw*1.6/Iz;ax-=Fw/m;pl.espCut=0.6;pl.espOn=true;}}
   if(Math.abs(pl.vx)<0.4&&brake>0.2&&Math.abs(Fdrive)+Math.abs(m*G*Math.sin(pl.slopeP))<Fb){pl.vx*=Math.max(0,1-dt*8);ax=0;}
   pl.vx+=ax*dt;pl.vy+=ay*dt;pl.r+=rd*dt;
   const k=Math.min(1,Math.max(0,(Math.abs(pl.vx)-1.5)/3)),rk=pl.vx*td/wb;
   pl.r=k*pl.r+(1-k)*rk;pl.vy=k*pl.vy+(1-k)*rk*b;
   pl.axR=(Fbx-drag)/meff;pl.ayR=pl.latA;
   pl.ax+=(pl.axR-pl.ax)*Math.min(1,dt*6);
-  pl.load=pl.thrIn;pl.slip=Math.max(aFmax,aRmax)*k;pl.fyF=pl.fy[0]+pl.fy[1];pl.fyR=pl.fy[2]+pl.fy[3];pl.Fz=Fz;
+  pl.load=pl.thrIn;pl.slip=Math.max(aFmax,aRmax)*k;pl.slipF=aFmax*k;pl.slipR=aRmax*k;pl.sfAmp=(SURF[sfW[0]].amp+SURF[sfW[1]].amp+SURF[sfW[2]].amp+SURF[sfW[3]].amp)/4;pl.fyF=pl.fy[0]+pl.fy[1];pl.fyR=pl.fy[2]+pl.fy[3];pl.Fz=Fz;
   const ch=Math.cos(pl.h),sh=Math.sin(pl.h);
   const wx=ch*pl.vx+sh*pl.vy,wz=-sh*pl.vx+ch*pl.vy;
   pl.x+=wx*dt;pl.z+=wz*dt;pl.h-=pl.r*dt;pl.km+=Math.hypot(wx,wz)*dt/1000;
@@ -534,7 +493,7 @@ function collide(dt){if(window.__nocol)return;parkedStep(dt);
   function resolve(nx,nz,pen,c,other){pl.x+=nx*pen;pl.z+=nz*pen;let[wx,wz]=getWorldVel();let vn=wx*nx+wz*nz;
     if(other)vn-=(other.dx*nx+other.dz*nz)*other.v;
     // urti meno punitivi: di striscio (guard rail, muro preso di lato) l'auto scivola lungo l'ostacolo e perde poca velocità; di fronte rimbalza piano e perde in proporzione all'urto
-    if(vn<0){impact(-vn,c.x-nx*rad,c.z-nz*rad,nx,nz);const sp=Math.hypot(wx,wz)||1,gl=Math.min(1,-vn/sp),soft=AID2()?1:0;
+    if(vn<0){impact(-vn,c.x-nx*rad,c.z-nz*rad,nx,nz);const sp=Math.hypot(wx,wz)||1,gl=Math.min(1,-vn/sp),soft=0;
       const e=gl<0.35?1.08:1.18,kt=gl<0.35?(0.975-0.05*gl):(0.9-0.1*gl),kr=gl<0.35?0.85:0.65;wx-=e*vn*nx;wz-=e*vn*nz;
       const tx=wx-(wx*nx+wz*nz)*nx,tz=wz-(wx*nx+wz*nz)*nz,nnx=wx-tx,nnz=wz-tz;wx=tx*kt+nnx*0.9;wz=tz*kt+nnz*0.9;setWorldVel(wx,wz);pl.r*=kr-0.05*(1-soft);}}
   for(const c of circ){
