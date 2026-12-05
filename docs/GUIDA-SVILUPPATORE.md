@@ -1,0 +1,191 @@
+# Guido · Guida per lo sviluppatore
+
+Hopthop Studio · aggiornata al 5 dicembre 2026 (v168)
+
+Questa guida serve a rimettere le mani sul codice di Guido senza doverlo rileggere tutto. Per il quadro d'insieme (componenti, flussi, scelte di fondo) c'è il documento [Guido-architettura.pdf](Guido-architettura.pdf).
+
+---
+
+## 1. In due righe
+
+Guido è un gioco di guida **nel browser**, scritto in JavaScript puro con **Three.js r128**. Non c'è build, non c'è npm, non c'è server: sono file statici pubblicati su **GitHub Pages**. Il mondo (la Repubblica di Valdovia) è **generato in anticipo** da uno script Python e salvato in `models/ornavia.json`.
+
+---
+
+## 2. Avviarlo sul proprio PC
+
+Serve solo un server web statico (aprendo `index.html` con doppio clic non funziona: il gioco scarica le sue parti con `fetch`).
+
+```bash
+git clone https://github.com/HelloGitty01/Guido.git
+cd Guido
+python3 -m http.server 8000
+```
+
+Poi aprire **http://localhost:8000** in Chrome o Edge.
+
+- Il primo caricamento scarica circa 35 MB (modelli 3D e mondo); dopo resta in cache.
+- Il service worker si registra solo su `https`: in locale non interferisce. Su GitHub Pages invece sì (vedi § 8).
+- Per il gamepad basta collegarlo e premere un tasto: il browser lo vede solo dopo un'interazione.
+
+---
+
+## 3. Com'è fatto il repository
+
+| Percorso | Contenuto |
+|---|---|
+| `index.html` | Pagina, stili, menu, schermata di caricamento, caricatore dei modelli e del codice, sigla |
+| `js/01_base.js … 14_mondo_ornavia.js` | Il codice del gioco, diviso per argomento (tabella al § 4) |
+| `js/motore_worklet.js` | Motore audio a guide d'onda (AudioWorklet, licenza MIT) — oggi **spento**, vedi § 9 |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Webapp installabile e funzionamento offline |
+| `models/*.json` | Modelli 3D (GLB in base64 dentro un JSON) e dati del mondo (`ornavia.json`) |
+| `models/hd_*.json`, `tex/` | Pacchetto facoltativo **Modelli dettagliati** |
+| `cockpit/` | Foto degli abitacoli (`<auto>.webp`) e relativi vetri (`<auto>_w.webp`) |
+| `img/`, `shots/`, `img/loc/` | Logo, badge, immagini del caricamento, schede delle località |
+| `music/` | Sigla e brani di Radio Guido (Pixabay) |
+| `tools/ornavia/` | Generatore del mondo (Python) |
+| `docs/` | Questa guida e l'architettura |
+
+Rami: `main` è quello pubblicato. `v30-stabile` conserva una versione storica (prima dei modelli dettagliati) e non va toccato.
+
+---
+
+## 4. Come gira il codice (la cosa più importante)
+
+Il caricatore in `index.html` (funzione `MAIN`) scarica **tutti** i file di `js/` in parallelo, li **concatena nell'ordine dei numeri** e li esegue come **un unico script** dentro una sola funzione. Conseguenze pratiche:
+
+- **Tutto è globale fra i file.** Una `const` definita in `02_citta.js` si usa direttamente in `11_navigatore_menu.js`. Non ci sono `import`/`export`.
+- **L'ordine conta.** Un file può usare all'avvio solo ciò che è definito nei file precedenti; dentro le funzioni chiamate più tardi può usare tutto.
+- **Niente nomi doppi.** Due `const` con lo stesso nome in file diversi bloccano l'intero gioco con un `SyntaxError`. Prima di creare un nome nuovo: `grep -n "NOME" js/*.js`.
+- **Un errore in un file ferma tutto.** Se il gioco resta sul caricamento, guardare la console: gli errori citano `guido.js` con il numero di riga del file concatenato.
+- **`Math.random` è seminato.** In `01_base.js` viene sostituito da un generatore con seme (`SEED`): lo stesso seme ricrea lo stesso mondo. Per un numero davvero casuale usare `_rnd()`.
+
+### Mappa dei file
+
+| File | Di cosa si occupa | Oggetti principali |
+|---|---|---|
+| `01_base` | Impostazioni salvate, seme, renderer, scena, cielo, sole, qualità grafica, misuratore di prestazioni | `CFG`, `PREF`, `QG`, `GPUI`, `renderer`, `scene`, `camera`, `PERF` |
+| `02_citta` | Mondo procedurale di riserva (città a griglia, anello, montagne) e materiali/texture comuni | `surfaceAt`, `roadMat`, `building`, `canvasTex` |
+| `03_mondo_dati` | Lettura dei dati di Valdovia: quote, strade, città, limiti di velocità | `NW` (`NW.inside`, `NW.limit`, `NW.roads`, `NW.places`) |
+| `04_modelli_auto` | Auto: tipi, colori, preparazione dei GLB, livelli di dettaglio | `TYPES`, `makeCar`, `CARLOD`, `FLEET_TRAF` |
+| `05_traffico_pedoni` | Semafori, traffico e pedoni del mondo di riserva, animali, sanzioni | `idm`, `penalty`, `makeHuman`, `cars`, `peds` |
+| `06_veicolo` | Caratteristiche dei mezzi guidabili, assetto, specchietti, abitacolo 3D | `PHYS`, `TUNES`, `applyTune`, `pl` (stato del giocatore) |
+| `07_audio` | Motore, clacson, sirene, campane, ambiente | `AC`, `initAudio`, `updateAudio`, `AMB` |
+| `08_comandi` | Tastiera, mouse, touch, gamepad, rimappatura, calibrazione | `CTRL`, `readInput`, `keys`, `CAL`, `AB` |
+| `09_fisica_autoradio` | Fisica a quattro ruote, aiuti alla guida, urti, danni, acqua, autoradio | `stepPhysics`, `collide`, `DAMAGE`, `RADIO`, `switchCar` |
+| `10_camera_meteo` | Limiti e infrazioni, viste, abitacoli fotografici, intro, ora e meteo, qualità automatica | `limitAt`, `updateCamera`, `CINE`, `AUTOQ`, `applyEnv` |
+| `11_navigatore_menu` | Grafo stradale, navigatore e voce, gara, fantasma, menu, modalità, avvio corsa | `buildRoute`, `VOCE`, `MODE`, `startRun`, `showMenu` |
+| `12_extra_carriera` | Mappa, foto e clip, carburante, sfide, carriera, Radio Guido, polizia, eventi, cartoline, album | `MAP`, `PHOTO`, `REC`, `FUEL`, `CAR`, `JOB`, `POL`, `ALBUM` |
+| `13_casa_ciclo` | Casa di Guido e garage, **ciclo principale** `loop()`, installazione webapp | `HOME`, `loop` |
+| `13b_modelli_hd` | Pacchetto Modelli dettagliati (autobus, mucche, persone, cantieri, fast food) | `HDX` |
+| `14_mondo_ornavia` | Costruzione 3D di Valdovia a mattonelle, traffico e pedoni di Valdovia, chiusura dell'avvio | `NWT` (`NWT.update`, `NWT.TRF`, `NWT.dests`) |
+
+L'ultimo blocco di `14_mondo_ornavia.js` chiude l'avvio: nasconde il mondo di riserva, prepara le destinazioni, avvia `HOME` e chiama `requestAnimationFrame(loop)`.
+
+---
+
+## 5. Dove mettere le mani
+
+| Voglio… | Dove guardare |
+|---|---|
+| Cambiare come sterza, frena o tiene la strada un'auto | `PHYS` in `06_veicolo.js`; la fisica in `stepPhysics` (`09`) |
+| Aggiungere o togliere un'auto guidabile | `TYPES`/`GLB_FLEET` in `04`, `PHYS` in `06`, foto in `cockpit/`, quadranti in `10` (`CKIMG`), crediti in `index.html` |
+| Cambiare i tasti predefiniti | `CTRL_DEF` in `08_comandi.js` |
+| Ritoccare il comportamento del gamepad | `readInput`, `padCurve`, `padPedals` in `08` |
+| Toccare il traffico di Valdovia | `TRF` in `14_mondo_ornavia.js` (la legge di inseguimento IDM è scritta lì dentro; `idm` in `05` serve solo al mondo di riserva) |
+| Cambiare i limiti di velocità | `NW.limit` in `03`, `limitAt` in `10` |
+| Aggiungere una modalità o una missione | riquadro `data-m` in `index.html`, `MODE`/`startRun` in `11`, lavori in `JOB` (`12`) |
+| Cambiare l'intro | `CINE` in `10_camera_meteo.js` (riprese a tempo con la sigla, 115 bpm) |
+| Ritoccare la luce, il meteo, le stagioni | `envAt`, `applyEnv` (`10`); stagioni in testa a `14` |
+| Cambiare menu, testi, crediti | `index.html` (struttura) e `11` (comportamento) |
+| Cambiare città, strade, paesaggio | `tools/ornavia/` e rigenerare il mondo (§ 6) |
+| Cambiare come appaiono gli edifici o le strade | `14_mondo_ornavia.js` (materiali, nastri stradali, piazze, varietà) |
+
+---
+
+## 6. Rigenerare il mondo di Valdovia
+
+Il mondo non si disegna a mano: lo produce `tools/ornavia/gen2.py`.
+
+```bash
+cd tools/ornavia
+pip install numpy scipy scikit-image pillow
+python3 gen2.py            # scrive ornavia.json nella cartella corrente
+cp ornavia.json ../../models/ornavia.json
+```
+
+- `terra.py` definisce terreno, lago, costa e le **dieci città** (nome, posizione, raggio, stile) nella lista `CITIES`. `gen1.py` scava fiume e porto. `gen2.py` traccia autostrada, statali, vie cittadine, paesi, edifici, alberi, distributori, casa di Guido, e scrive il file.
+- Il seme è fisso: a parità di codice esce sempre lo stesso mondo.
+- Coordinate: il generatore lavora in metri locali (u verso est, v verso sud) e somma `OX = OZ = 8000` per passare alle coordinate del gioco.
+- Formato di `ornavia.json`: tre blocchi gzip in base64 — `gz` (strade, edifici, aree, luoghi, nodi del grafo), `hm` (mappa delle quote a 20 m, come differenze in decimetri) e `lm` (mappa del suolo). Il caricatore in `index.html` li decomprime con `DecompressionStream`.
+- `tools/ornavia/alpv/` contiene gli script usati una volta per i due paesi di montagna (Pradalto, Vallombra): il risultato è scritto direttamente in `ALPV` dentro `03_mondo_dati.js`. Gli script leggono da percorsi in `/tmp/alp` e vanno adattati prima di riusarli.
+- Dopo la rigenerazione, provare almeno: partenza da casa, una città, l'autostrada, il navigatore verso una meta lontana.
+
+---
+
+## 7. Modelli 3D e immagini
+
+- **Solo Sketchfab** per i modelli gratuiti, con licenza che consenta l'uso (CC-BY o simili). Ogni modello va citato nei **Crediti** (`index.html`, scheda Info).
+- Le auto sono i modelli low-poly di Daniel Zhabotinsky (CC-BY). Niente marchi reali.
+- Formato: ogni file `models/<nome>.json` contiene `{"glb": "<base64>"}`; il GLB può essere compresso con meshopt (il decoder è già caricato). Il caricatore li passa a `GLTFLoader.parse` e li mette in `MODELS[nome]`.
+- Il pacchetto **Modelli dettagliati** (`hd_*.json`, `tex/`, `fleet_hd.json`) si scarica solo se l'opzione è attiva; il codice deve sempre funzionare anche senza (controllare `HDX` e `window.HDON` prima di usarli).
+- Immagini: preferire WebP (abitacoli, logo, schede) e JPEG per le texture.
+
+---
+
+## 8. Pubblicare una modifica
+
+1. Provare in locale (§ 2), con la console aperta, sia con tastiera sia con gamepad se si è toccato l'input.
+2. **Alzare il numero di versione in due posti**, sempre insieme:
+   - `index.html`, nel piè di pagina: `Guido v168`
+   - `sw.js`, prima riga utile: `const V = 'guido-v168';`
+   Se `sw.js` non cambia, chi ha installato la webapp continua a vedere la versione vecchia.
+3. Commit con messaggio nel formato `v169: descrizione breve in italiano` e push su `main`.
+4. GitHub Pages pubblica da solo in un paio di minuti su https://hellogitty01.github.io/Guido/. Ricaricare con Ctrl+F5 per controllare.
+
+Per tornare indietro: `git revert <commit>` e una nuova versione (come fatto per v145 e v146).
+
+---
+
+## 9. Insidie e codice dormiente
+
+Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono più in uso. Prima di modificarle, sapere che:
+
+- **Mondo di riserva.** `02_citta`, gran parte di `03` e il traffico di `05` costruiscono ancora il vecchio mondo procedurale vicino all'origine; quando Valdovia si carica (`NWT` presente) viene **nascosto**. Serve come ripiego se `ornavia.json` non si carica o il browser non ha `DecompressionStream`. Molte funzioni hanno un ramo `if(NWT) … else …` per questo motivo.
+- **Commenti storici.** Alcuni titoli parlano ancora di "Nord-Ovest", "OpenStreetMap", "Milano", "Ornavia" o delle città 3D di Google: sono residui di fasi abbandonate. Il nome attuale è Valdovia; nel codice e nei dati resta "ornavia" come nome tecnico.
+- **Voce registrata.** `VOCE` sa unire frasi registrate dalla cartella `voce/`, ma `CFG.voce` è forzato a `'sys'` in `01_base.js`: si usa sempre la sintesi vocale del sistema, e la cartella non c'è.
+- **Motore a guide d'onda.** `CFG.wg` è forzato a `false`: il suono del motore è quello sintetizzato con oscillatori e filtri in `07_audio.js`; `motore_worklet.js` non viene caricato.
+- **Guido a piedi e Gatto.** Tolti dal gioco; `makeGuido()` restituisce un gruppo vuoto e il gatto non si crea, ma il codice in `13`, `13b` e il modello `hd_cat.json` (che si scarica ancora) sono rimasti.
+- **Nomi interni delle auto.** Le chiavi usate nel codice (`PHYS`, `TYPES`, `CKIMG`, assetti salvati) sono quelle dei modelli di una volta e non coincidono con i nomi mostrati:
+
+  | Chiave | Auto | Chiave | Auto |
+  |---|---|---|---|
+  | `utilitaria` | Lasley '67 | `daily` | LCT 3000 '95 (furgone) |
+  | `volvo` | Carter '98 | `zil` | LCT 3000 '07 consegne |
+  | `wagoneer` | Fairheaven SW '80 | `taxi` | Canyon '75 taxi |
+  | `hellcat` | Phoenix 455 '71 | | |
+
+  Non rinominarle: le impostazioni salvate dei giocatori usano queste chiavi.
+- **Impostazioni con "migrazioni".** In `01_base.js` e `08_comandi.js` ci sono blocchi del tipo `if(CFG.dv!==48){…}` o `if(!CFG.padV4){…}`: riportano una volta sola le impostazioni salvate ai nuovi valori predefiniti. Per imporre un nuovo default a tutti, aggiungere un blocco simile con un nuovo contrassegno, non cambiare quelli vecchi.
+- **Prestazioni.** Il PC di riferimento ha grafica Intel integrata: ogni aggiunta va provata lì. `AUTOQ` abbassa da solo la risoluzione sotto i ~45 fps, ma non è una scusa per appesantire.
+- **Sorgenti molto compatti.** Il codice è scritto fitto, spesso più istruzioni per riga. Per le modifiche puntuali conviene cercare con `grep -n` e usare sostituzioni precise piuttosto che riformattare: un riformattatore automatico cambierebbe migliaia di righe e renderebbe illeggibile la storia.
+
+---
+
+## 10. Strumenti di controllo
+
+- **Misuratore di prestazioni**: menu → Grafica → casella delle prestazioni. Mostra scheda video, fps, livello di qualità automatica, chiamate di disegno, triangoli e gli scatti più lunghi.
+- **Console**: `window.__sim` espone gli oggetti principali (`pl`, `scene`, `camera`, `NW`, `NWT`, `PHYS`, `cars`…), e `__sim.env('night')` cambia l'ora (`day`, `sunset`, `night`, `cycle`). Altri accessi: `__setCar('hellcat')`, `__home`, `__cine`.
+- **Seme del mondo di riserva**: aggiungere `#w12345` all'indirizzo.
+- **Azzerare tutto**: in DevTools → Application → Storage → *Clear site data*. Le chiavi salvate iniziano con `sim_` (impostazioni `sim_cfg`, comandi `sim_ctrl`, assetti `sim_tune`, carriera `sim_career`, record `sim_rec_*`, classifiche `sim_lb_*`…); foto e clip stanno in IndexedDB (`guido_album`).
+
+---
+
+## 11. Regole di casa
+
+- Tutto in **italiano**: testi del gioco, commenti, messaggi di commit.
+- Stile **sobrio**, "meno giochino e più serio".
+- **Fluido senza impostazioni**: l'utente non deve mai dover regolare nulla per giocare bene.
+- **Niente marchi reali**, niente servizi a pagamento, niente API con costi possibili.
+- **Gratis e senza pubblicità**; per le donazioni un solo link discreto "Supporta Guido !".
+- In fondo, sempre la firma **© 2026, Hopthop Studio**.
