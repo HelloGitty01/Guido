@@ -364,6 +364,14 @@
   .brand img.logo{width:min(230px,40vw)!important}
   .chk{display:flex;flex-direction:column;gap:2px;margin:8px 0}.chk label{display:flex;align-items:center;gap:10px;font-weight:600}.chk input[type=checkbox]{width:20px;height:20px;margin:0}.chk .note{margin-left:30px}
   .destGrid{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.destGrid button{background:#23272e;border:1px solid #3a414c;color:#e8e8e8;border-radius:10px;padding:8px 12px;font-size:14px;cursor:pointer}.destGrid button.sel{background:#5a1d22;border-color:#d0464c}
+  /* smartphone: le icone stanno in basso al centro, in una sola fila con il tachimetro digitale; in alto resta libera la strada */
+  body.mob.run #mobTop{left:50%;top:auto;bottom:6px;transform:translateX(-50%);align-items:center;gap:5px;pointer-events:none}
+  body.mob #mobTop button{pointer-events:auto;width:36px;height:36px}
+  body.mob #mobTop #ext{position:static;transform:none;left:auto;right:auto;bottom:auto;margin:0 6px;padding:3px 12px;font-size:13px;white-space:nowrap;order:0}
+  body.mob #mobTop #ext b{font-size:24px!important}
+  body.mob #steerInd{bottom:50px}body.mob #gripInd{bottom:52px}
+  body.mob #navBox{top:10px!important}
+  body.mob #cashHud{bottom:50px}
 </style>
 </head>
 <body>
@@ -490,7 +498,7 @@
 <ul style="padding-left:18px;margin:0"><li>Sigla: "Driving" – nastelbom</li><li>Radio Guido: "Broken Radio" – mangmaru · "Radio Active" – BearStockMusic · "Radio Jingle" – Alex Morgan · "Got a Space Shuttle Parked in My Yard" (cover) – Tim Kraaijvanger</li></ul>
 <p style="opacity:.7;margin:10px 0 0">Licenza CC BY 4.0: creativecommons.org/licenses/by/4.0 · Tutto il resto (mondo, fisica, audio, plancia) è generato dal programma.</p>
 </div></div></section><section class="card span sup supSm"><h2>♥ Supporta Guido !</h2><p>Guido è gratis e senza pubblicità. Se ti diverte, offrici da bere !</p><a class="supBtn" href="https://buy.stripe.com/eVqaEZanK0EKcA38ZcejK01" target="_blank" rel="noopener">🍹 Offrici da bere</a></section></div>
-  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v172 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
+  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v173 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
 </div></div>
 <div id="hud"></div>
 <canvas id="mini" width="200" height="200" style="position:fixed;right:12px;top:56px;width:170px;height:170px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:none;pointer-events:none;z-index:2"></canvas>

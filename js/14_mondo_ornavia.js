@@ -2136,7 +2136,7 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
   camera.layers.enable(3);rearCam.layers.enable(4);const OURS=1|8|16;
   function tileLeaves(L,list){const add=o=>o.traverse(c=>{if(c.isMesh||c.isSprite||c.isPoints||c.isLine)L.push(c);});list.forEach(add);return L;}
   function cullTiles(){camera.updateMatrixWorld();CPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);CF.setFromProjectionMatrix(CPM);
-    const rear=view==='cockpit'&&CFG.mir!==false&&started;if(rear){rearCam.updateMatrixWorld();CPM.multiplyMatrices(rearCam.projectionMatrix,rearCam.matrixWorldInverse);CF2.setFromProjectionMatrix(CPM);}
+    const rear=view==='cockpit'&&!roadV&&CFG.mir!==false&&started;if(rear){rearCam.updateMatrixWorld();CPM.multiplyMatrices(rearCam.projectionMatrix,rearCam.matrixWorldInverse);CF2.setFromProjectionMatrix(CPM);}
     const M=40;tiles.forEach(T=>{const x0=T.i*TS,z0=T.j*TS;CBX.min.set(x0-M,T.y0??-200,z0-M);CBX.max.set(x0+TS+M,T.y1??3200,z0+TS+M);const vm=CF.intersectsBox(CBX),vr=rear&&CF2.intersectsBox(CBX),st=(vm?1:0)|(vr?2:0);
       const n=T.objs.length*1000+(T.dobj?T.dobj.length:0);if(st===T.cv&&n===T.cn)return;T.cn=n;T.cv=st;
       if(T.leavesN!==n){T.lb=tileLeaves([],T.objs);T.ld=T.dobj?tileLeaves([],T.dobj):[];T.leavesN=n;}

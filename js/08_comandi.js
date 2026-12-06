@@ -140,6 +140,8 @@ renderer.domElement.addEventListener('touchmove',e=>{for(const t of e.changedTou
   knobEl.style.transform=`translate(${sx*48}px,${sy*48}px)`;}e.preventDefault();},{passive:false});
 // smartphone: pollice sinistro = gas (su) e freno (giù), pollice destro = sterzo; ogni cursore parte da dove appoggi il dito e torna al centro quando lo alzi
 const MOB=isTouch&&matchMedia('(pointer:coarse)').matches;if(MOB)document.body.classList.add('mob');
+// smartphone: il tachimetro digitale entra nella fila di icone in basso, a metà
+if(MOB){const bar=document.getElementById('mobTop'),ex=document.getElementById('ext'),bs=bar.querySelectorAll('button');if(bar&&ex&&bs.length>4)bar.insertBefore(ex,bs[4]);}
 const MZ={L:{id:null,v:0},R:{id:null,v:0}};
 function mzSync(){touch.on=MZ.L.id!=null||MZ.R.id!=null;touch.thr=Math.max(0,MZ.L.v);touch.brk=Math.max(0,-MZ.L.v);touch.steer=MZ.R.v;}
 [['L','mobL',0],['R','mobR',1]].forEach(([k,id,hor])=>{const el=document.getElementById(id),trk=el.querySelector('.trk'),kn=el.querySelector('.kn'),Z=MZ[k];

@@ -121,6 +121,8 @@ let lcTimer=1;
 
 // ================= CAMERA / VISTE =================
 let view='cockpit';
+// vista strada: dal posto di guida ma senza abitacolo né cofano, si vede tutta la strada (pensata per lo smartphone). È la vista 'cockpit' con roadV acceso
+let roadV=false;
 // il faro esiste da subito (spento): aggiungerlo al primo uso faceva ricompilare tutti i materiali, con uno scatto
 let headSpot=new THREE.SpotLight(0xfff2d6,0,60,0.45,0.5,1.2);scene.add(headSpot);scene.add(headSpot.target);
 function toggleLights(){pl.lights=!pl.lights;
@@ -130,8 +132,8 @@ function tick(hi){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g
   o.type='square';o.frequency.value=hi?1300:950;gg.gain.setValueAtTime(0.18,t);gg.gain.exponentialRampToValueAtTime(0.001,t+0.035);o.connect(f).connect(gg).connect(ACOUT());o.start(t);o.stop(t+0.05);}
 function manualBlink(dir){if(pl.blink===dir){pl.blink=0;}else{pl.blink=dir;pl.blinkMan=true;pl.blinkArmed=false;}}
 function updateBlinker(dt){const wa=pl.delta*pl.P.ratio*57.3,v=Math.abs(pl.vx);
-  {const gi=document.getElementById('gripInd');if(gi){const u=Math.max((pl.slip||0)/(pl.alPk||0.2)*(Math.abs(pl.vx)>4?1:0),pl.spinW>0?1.05:0,(pl.lockF||pl.lockR)&&Math.abs(pl.vx)>3?1.1:0,pl.absOn?0.97:0);pl.gripU=(pl.gripU||0)+(u-(pl.gripU||0))*0.25;const g=pl.gripU,on=started&&!pl.ended&&!CINE.intro&&g>0.6;gi.style.display=on?'block':'none';gi.classList.toggle('ck',view==='cockpit');if(on){const c=gi.querySelector('circle');c.setAttribute('stroke',g>0.93?'#ff3b30':'#ffb020');gi.style.opacity=Math.min(1,(g-0.6)/0.25).toFixed(2);}}}
-  {const e=document.getElementById('steerInd');if(e){const on=started&&!pl.ended&&view!=='cockpit'&&CFG.steerInd!==false;e.style.display=on?'block':'none';if(on){e.firstElementChild.style.transform='rotate('+wa.toFixed(1)+'deg)';e.lastElementChild.textContent=Math.abs(wa)<4?'0°':Math.round(Math.abs(wa))+'°'+(wa<0?' ◀':' ▶');}}}
+  {const gi=document.getElementById('gripInd');if(gi){const u=Math.max((pl.slip||0)/(pl.alPk||0.2)*(Math.abs(pl.vx)>4?1:0),pl.spinW>0?1.05:0,(pl.lockF||pl.lockR)&&Math.abs(pl.vx)>3?1.1:0,pl.absOn?0.97:0);pl.gripU=(pl.gripU||0)+(u-(pl.gripU||0))*0.25;const g=pl.gripU,on=started&&!pl.ended&&!CINE.intro&&g>0.6;gi.style.display=on?'block':'none';gi.classList.toggle('ck',view==='cockpit'&&!roadV);if(on){const c=gi.querySelector('circle');c.setAttribute('stroke',g>0.93?'#ff3b30':'#ffb020');gi.style.opacity=Math.min(1,(g-0.6)/0.25).toFixed(2);}}}
+  {const e=document.getElementById('steerInd');if(e){const on=started&&!pl.ended&&(view!=='cockpit'||roadV)&&CFG.steerInd!==false;e.style.display=on?'block':'none';if(on){e.firstElementChild.style.transform='rotate('+wa.toFixed(1)+'deg)';e.lastElementChild.textContent=Math.abs(wa)<4?'0°':Math.round(Math.abs(wa))+'°'+(wa<0?' ◀':' ▶');}}}
   // automatica: solo svolte vere (volante oltre 100° sotto i 35 km/h); si spegne quando il volante torna dritto
   if(!pl.blink&&Math.abs(wa)>100&&v<9.7&&v>0.5){pl.blink=Math.sign(wa);pl.blinkMan=false;pl.blinkArmed=true;}
   if(pl.blink&&Math.abs(wa)>100&&Math.sign(wa)===pl.blink)pl.blinkArmed=true;
@@ -143,10 +145,12 @@ function updateBlinker(dt){const wa=pl.delta*pl.P.ratio*57.3,v=Math.abs(pl.vx);
 // campo visivo: un po' più ampio sul telefono (schermo piccolo) e si allarga leggermente con la velocità, per avere più spazio per reagire
 const PHONE=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600;
 function camFov(base,extra,dt){if(PHOTO&&PHOTO.on)return;const v=Math.abs(pl.vx),k=Math.max(0,Math.min(1,(v-11)/27)),f=base+(PHONE?7:0)+extra*k*(2-k);   /* il campo visivo si allarga con la velocità (da 40 a 140 km/h): i bordi scorrono più in fretta */const nf=camera.fov+(f-camera.fov)*Math.min(1,dt*1.5);if(Math.abs(nf-camera.fov)>0.02){camera.fov=nf;camera.updateProjectionMatrix();}}
-function toggleView(){pl.autoOut=false;view=view==='cockpit'?'chase':'cockpit';applyView();}
+// a giro: abitacolo → strada → esterna → abitacolo
+function toggleView(){pl.autoOut=false;if(view==='cockpit'&&!roadV)roadV=true;else if(view==='cockpit'){roadV=false;view='chase';}else view='cockpit';applyView();
+  pl.navMsg=view==='chase'?'Vista esterna':roadV?'Vista strada':'Vista abitacolo';pl.navMsgT=1.2;}
 function ckRestore(){if(pl.mesh)pl.mesh.children.forEach(c=>{if(c.userData._ckH){c.visible=true;delete c.userData._ckH;}});}
-function applyView(){if(!pl.ck)return;ckRestore();pl.camInit=false;pl.ck.g.visible=view==='cockpit';pl.mesh.userData.body.visible=view!=='cockpit';pl.bodyClip.visible=view==='cockpit';if(pl.mesh.userData.cabx){pl.mesh.userData.cabx.visible=view!=='cockpit';pl.mesh.userData.ckx.visible=view==='cockpit';pl.bodyClip.visible=false;}if(pl.mesh.userData.glb){const ck=view==='cockpit';(pl.mesh.userData.cage||[]).forEach(o=>o.visible=!ck);pl.mesh.userData.allMats.forEach(m=>{const G=m.userData.glass;if(G){m.transparent=true;m.opacity=ck?Math.min(G.op,0.14):G.op;}});pl.mesh.userData.body.visible=true;pl.mesh.userData.allMats.forEach(m=>{m.clippingPlanes=view==='cockpit'?pl.clipPlanes:null;m.clipIntersection=true;m.needsUpdate=true;});}(pl.mesh.userData.mir||[]).forEach(m=>m.visible=view!=='cockpit');document.getElementById('ext').style.display=view==='chase'?'block':'none';
-  camera.fov=view==='cockpit'?(pl.ck&&pl.ck.model?60:72):58;camera.updateProjectionMatrix();ckOverlay();}
+function applyView(){if(!pl.ck)return;ckRestore();pl.camInit=false;pl.ck.g.visible=view==='cockpit';pl.mesh.userData.body.visible=view!=='cockpit';pl.bodyClip.visible=view==='cockpit';if(pl.mesh.userData.cabx){pl.mesh.userData.cabx.visible=view!=='cockpit';pl.mesh.userData.ckx.visible=view==='cockpit';pl.bodyClip.visible=false;}if(pl.mesh.userData.glb){const ck=view==='cockpit';(pl.mesh.userData.cage||[]).forEach(o=>o.visible=!ck);pl.mesh.userData.allMats.forEach(m=>{const G=m.userData.glass;if(G){m.transparent=true;m.opacity=ck?Math.min(G.op,0.14):G.op;}});pl.mesh.userData.body.visible=true;pl.mesh.userData.allMats.forEach(m=>{m.clippingPlanes=view==='cockpit'?pl.clipPlanes:null;m.clipIntersection=true;m.needsUpdate=true;});}(pl.mesh.userData.mir||[]).forEach(m=>m.visible=view!=='cockpit');if(view==='cockpit'&&roadV)pl.ck.g.visible=false;document.body.classList.toggle('roadv',view==='cockpit'&&roadV);document.getElementById('ext').style.display=(view==='chase'||(view==='cockpit'&&roadV))?'block':'none';
+  camera.fov=view==='cockpit'?(roadV?66:pl.ck&&pl.ck.model?60:72):58;camera.updateProjectionMatrix();ckOverlay();}
 const tmpV=new THREE.Vector3(),camLook=new THREE.Vector3(),CAMS={y:0,vy:0,ax:0,ay:0};
 // abitacoli disegnati (immagini scelte da Giorgio): i vetri sono trasparenti e mostrano il mondo vero, gli specchi mostrano la vista dietro
 // schermo del navigatore negli abitacoli disegnati: centro e larghezza nell'immagine (sulla Challenger è lo schermo di bordo)
@@ -345,7 +349,7 @@ function ckBody(show){const m=pl.mesh;if(!m)return;if(CKO.hid&&CKO.hid!==m){CKO.
   else if(CKO.hid===m){m.traverse(o=>{if(o.userData._ckh){o.layers.set(0);delete o.userData._ckh;}});CKO.hid=null;}}
 const _upY=new THREE.Vector3(0,1,0);
 function lookStep(dt){const ty=LOOK.back?Math.PI*0.96:-LOOK.px*1.75,tp=-LOOK.py*0.45,k=Math.min(1,dt*(LOOK.px||LOOK.py||LOOK.back?7:5));LOOK.yaw+=(ty-LOOK.yaw)*k;LOOK.pitch+=(tp-LOOK.pitch)*k;}
-function ckOverlay(){CKO.th=null;const C=(view==='cockpit'&&pl.P&&!PHOTO.on&&!HOME.mode&&!LOOK.free)?CKIMG[selKey]:null;CKO.on=!!C;CKO.cfg=C||null;ckBody(!C);const ov=document.getElementById('ckOv');ov.style.display=C?'block':'none';
+function ckOverlay(){CKO.th=null;const C=(view==='cockpit'&&!roadV&&pl.P&&!PHOTO.on&&!HOME.mode&&!LOOK.free)?CKIMG[selKey]:null;CKO.on=!!C;CKO.cfg=C||null;ckBody(!C&&!(view==='cockpit'&&roadV&&!PHOTO.on));const ov=document.getElementById('ckOv');ov.style.display=C?'block':'none';
   if(C){const img=document.getElementById('ckImg');if(img.dataset.src!==C.src){img.src=C.src;img.dataset.src=C.src;}
     ov.querySelectorAll('canvas.ckNav').forEach(c=>{if(!pl.ck||c!==pl.ck.scv)c.remove();});if(pl.ck&&CKNAV[selKey]&&pl.ck.scv.parentNode!==ov){pl.ck.scv.className='ckNav';ov.insertBefore(pl.ck.scv,document.getElementById('ckWheel'));}
     const wi=document.getElementById('ckWheel');wi.style.display=C.wheel?'block':'none';if(C.wheel&&wi.dataset.src!==C.wheel.src){wi.src=C.wheel.src;wi.dataset.src=C.wheel.src;}}
@@ -406,7 +410,8 @@ function updateCamera(dt){
   const m=pl.mesh,S=pl.susp;if(pl.wat){const W=pl.wat;m.position.set(pl.x,W.y,pl.z);m.rotation.set(W.roll,pl.h,W.pitch);m.updateMatrixWorld();}else if(pl.flip){const F=pl.flip;m.position.set(pl.x,pl.terrH+Math.abs(Math.sin(F.phi))*pl.T.W*0.45+Math.max(0,-Math.cos(F.phi))*pl.T.H*0.85,pl.z);m.rotation.set(F.phi,pl.h,0);}else{m.position.set(pl.x,(pl.yb??pl.terrH)+S.h,pl.z);m.rotation.set(S.r+pl.slopeR,pl.h,S.p+pl.slopeP+(pl.air?Math.max(-0.12,Math.min(0.12,-(pl.vb||0)*0.012)):0));}m.updateMatrixWorld();
   pl.ck.spin.rotation.x=pl.delta*pl.P.ratio;if(m.userData.steerW)m.userData.steerW.rotation.x=pl.delta*pl.P.ratio;
   // con l'abitacolo fotografico si vede solo la foto: niente cofano 3D dal parabrezza (le luci restano accese)
-  if(pl.mesh&&pl.mesh.userData.ckHid!==CKO.on){pl.mesh.userData.ckHid=CKO.on;pl.mesh.traverse(o=>{if(o.isMesh||o.isSprite||o.isPoints||o.isLine)o.layers.set(CKO.on?1:0);});}
+  {const hid=CKO.on||(view==='cockpit'&&roadV&&!PHOTO.on);   /* anche nella vista strada l'auto non si disegna: solo la strada davanti */
+  if(pl.mesh&&pl.mesh.userData.ckHid!==hid){pl.mesh.userData.ckHid=hid;pl.mesh.traverse(o=>{if(o.isMesh||o.isSprite||o.isPoints||o.isLine)o.layers.set(hid?1:0);});}}
   // di notte l'abitacolo si oscura seguendo la luce esterna; quadro strumenti e schermo restano accesi
   if(CKO.on){const lum=Math.max(0.1,Math.min(1,sun.intensity/1.6*0.75+hemiL.intensity/0.62*0.35)),dk=1-Math.min(1,(lum-0.1)/0.75);if(Math.abs(dk-(CKO.dark||0))>0.01){CKO.dark=dk;const f='brightness('+(1-0.86*dk).toFixed(3)+') saturate('+(1-0.4*dk).toFixed(3)+')';document.getElementById('ckImg').style.filter=f;const w=document.getElementById('ckWheel');if(w)w.style.filter=f;
     // bagliore del quadro strumenti (anche sulle auto senza lancette disegnate)
@@ -440,14 +445,14 @@ function updateCamera(dt){
     {let tg=-0.012;if(NW&&NW.H&&!pl.air){const ch=Math.cos(pl.h),sh=Math.sin(pl.h),d=Math.max(14,Math.min(34,Math.abs(pl.vx)*1.6+12)),hA=NW.H(pl.x+ch*d,pl.z-sh*d);
         if(isFinite(hA))tg+=Math.max(-0.1,Math.min(0.1,(Math.atan2(hA-(pl.terrH||0),d)-(pl.slopeP||0))*0.75));}
       pl.ckPitch=(pl.ckPitch??tg)+(tg-(pl.ckPitch??tg))*Math.min(1,dt*2.5);camera.rotateX(pl.ckPitch);}
-    camFov(pl.ck&&pl.ck.model?60:72,7,dt);
+    camFov(roadV?66:pl.ck&&pl.ck.model?60:72,7,dt);
     // la testa anticipa la curva: si gira un poco verso dove si sterza e, col navigatore, verso la svolta che arriva (come fa chi guida)
     {const v=Math.abs(pl.vx),st=pl.steerIn||0;let yw=-st*(0.16+0.1*Math.max(0,1-v/25))*Math.min(1,Math.max(0,(v-0.5)/4));   /* da fermi la testa non segue il volante: girando lo sterzo la vista non si muove */
       try{if(route&&route.next&&route.started!==false){const d=route.next.s-(route.ps||0),a=(route.next.ang||0)*57.3;if(d>0&&d<110&&Math.abs(a)>=25&&Math.abs(a)<=150)yw+=-Math.sign(a)*0.2*Math.min(1,(110-d)/60)*Math.max(0.4,1-v/30);}}catch(e){}
       yw=Math.max(-0.32,Math.min(0.32,yw));pl.ckYaw=(pl.ckYaw??0)+(yw-(pl.ckYaw??0))*Math.min(1,dt*2.2);if(Math.abs(pl.ckYaw)>1e-4)camera.rotateOnWorldAxis(new THREE.Vector3(0,1,0),pl.ckYaw);}
     // guardarsi attorno (levetta destra o tasti): oltre pochi gradi la foto dell'abitacolo lascia il posto all'abitacolo 3D, che si può guardare da ogni lato
     {lookStep(dt);if(Math.abs(LOOK.yaw)>1e-3)camera.rotateOnWorldAxis(_upY,LOOK.yaw);if(Math.abs(LOOK.pitch)>1e-3)camera.rotateX(LOOK.pitch);
-      const fr=Math.abs(LOOK.yaw)>0.09||Math.abs(LOOK.pitch)>0.07,bk=Math.abs(LOOK.yaw)<0.04&&Math.abs(LOOK.pitch)<0.03;if(CKIMG[selKey]&&((fr&&!LOOK.free)||(bk&&LOOK.free))){LOOK.free=fr;ckRestore();ckOverlay();}}
+      const fr=Math.abs(LOOK.yaw)>0.09||Math.abs(LOOK.pitch)>0.07,bk=Math.abs(LOOK.yaw)<0.04&&Math.abs(LOOK.pitch)<0.03;if(CKIMG[selKey]&&!roadV&&((fr&&!LOOK.free)||(bk&&LOOK.free))){LOOK.free=fr;ckRestore();ckOverlay();}}
     if(pl.camInit)camera.quaternion.copy(q0.slerp(camera.quaternion,1-Math.exp(-dt*18)));pl.camInit=true;
     {const v=Math.abs(pl.vx);if(v>5&&!pl.air){const amp=Math.min(0.0032,v*v*0.0000032)*(pl.surfR==='asphalt'||!pl.surfR?1:2.6),t=simT;camera.rotateZ(amp*(Math.sin(t*37)+Math.sin(t*61+1.3))*0.5);camera.rotateX(amp*0.6*(Math.sin(t*43+0.7)+Math.sin(t*71))*0.5);}}
   } else {

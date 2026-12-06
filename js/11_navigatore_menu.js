@@ -128,7 +128,7 @@ let raceT=0;
 // ---- riepilogo a fine corsa ----
 let MODE='free',runStart=0;
 const miniC=document.getElementById('mini'),miniG=miniC.getContext('2d');let miniT=0;
-function drawMini(dt){const show=started&&!paused&&view==='chase';miniC.style.display=show?'block':'none';if(!show)return;miniT-=dt;if(miniT>0)return;miniT=0.15;
+function drawMini(dt){const show=started&&!paused&&(view==='chase'||roadV&&view==='cockpit');miniC.style.display=show?'block':'none';if(!show)return;miniT-=dt;if(miniT>0)return;miniT=0.15;
   const g=miniG,W=200,c=100,sc=0.32,ch=Math.cos(pl.h),sh=Math.sin(pl.h);const tp=(x,z)=>{const dx=x-pl.x,dz=z-pl.z;return[c+(dx*sh+dz*ch)*sc,c-(dx*ch-dz*sh)*sc];};
   g.save();g.clearRect(0,0,W,W);g.beginPath();g.arc(c,c,c,0,7);g.clip();g.fillStyle='rgba(18,28,22,.85)';g.fillRect(0,0,W,W);
   g.lineCap='round';g.strokeStyle='#5d6b62';g.lineWidth=5;G2.edges.forEach(e=>{if(NWT)return;g.beginPath();e.pts.forEach((p,i)=>{const[a,b]=tp(p[0],p[1]);i?g.lineTo(a,b):g.moveTo(a,b);});g.stroke();});if(NWT)NWT.drawRoads(g,tp,380,0.85);
