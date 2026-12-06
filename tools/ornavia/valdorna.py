@@ -386,6 +386,9 @@ def build(C, G):
             if linked == 0 and not Rd['keep']: continue
             res.append(dict(Rd, P=P))
         roads = res
+    # ---------------------------------------------------------------- pulizia degli incroci: niente incroci a pochi metri l'uno dall'altro,
+    # niente vie che si innestano ad angolo troppo stretto, niente pezzetti corti fra due incroci (in gioco diventano grovigli di strisce)
+    roads = clean_junctions(roads, rng)
     # ---------------------------------------------------------------- rotatorie: alle porte dove il corso non entra e dove i radiali incrociano la circonvallazione esterna
     def vertex_roads(p):
         return [(i, j) for i, Rd in enumerate(roads) for j, q in enumerate(Rd['P']) if q == p]
@@ -522,3 +525,75 @@ def build(C, G):
     print('Valdorna: strade', len(roads), 'sensi unici', n1, 'rotatorie', nrb, 'aree', len(areas), 'isolati', len(faces))
     return {'roads': roads, 'nodes': nodes, 'areas': areas, 'islands': islands, 'zone_at': zone_at, 'zones': zcirc, 'smog': (float(smog[0]), float(smog[1]), R * 0.4),
             'duomo': duomo, 'piazza': pzPoly, 'ring': ringPoly, 'CC': CC, 'lots': lots, 'blob': blob}
+
+
+def clean_junctions(roads, rng):
+    def cntmap(rs):
+        cnt = {}
+        for Rd in rs:
+            P = Rd['P']
+            for i, p in enumerate(P): cnt[p] = cnt.get(p, 0) + (1 if i in (0, len(P) - 1) else 2)
+        return cnt
+    cnt = cntmap(roads); E = []
+    for Rd in roads:
+        P = Rd['P']; last = 0
+        for i in range(1, len(P)):
+            if i == len(P) - 1 or cnt.get(P[i], 0) > 2:
+                E.append(dict(Rd, P=P[last:i + 1])); last = i
+    major = lambda e: e['keep'] or e['c'] <= 6
+    def L(e): return LineString(e['P']).length
+    def dirv(e, nd):
+        P = e['P'] if e['P'][0] == nd else e['P'][::-1]; Ls = LineString(P); q = Ls.interpolate(min(10.0, Ls.length * 0.5)).coords[0]
+        v = np.array(q) - np.array(nd); return v / (np.hypot(*v) or 1)
+    for it in range(8):
+        inc = {}
+        for k, e in enumerate(E):
+            for nd in (e['P'][0], e['P'][-1]): inc.setdefault(nd, []).append(k)
+        deg = {nd: len(v) for nd, v in inc.items()}
+        kill = set()
+        for k, e in enumerate(E):
+            a, b = e['P'][0], e['P'][-1]; l = L(e)
+            if l < 18 and not major(e) and deg[a] >= 3 and deg[b] >= 3: kill.add(k)
+            if l < 16 and major(e) and deg[a] >= 3 and deg[b] >= 3:
+                for nd in (a, b):  # due incroci troppo vicini sul corso: via le vie minori che li creano
+                    for k2 in inc[nd]:
+                        if k2 != k and not major(E[k2]): kill.add(k2)
+            if not major(e) and l < 40 and (deg[a] == 1 or deg[b] == 1): kill.add(k)
+        for nd, ks in inc.items():
+            if len(ks) < 3: continue
+            D = [(k, dirv(E[k], nd)) for k in ks]
+            for i in range(len(D)):
+                for j in range(i + 1, len(D)):
+                    if D[i][1] @ D[j][1] > math.cos(35 * DEG):
+                        ki, kj = D[i][0], D[j][0]
+                        mi, mj = major(E[ki]), major(E[kj])
+                        if mi and mj: continue
+                        kill.add(kj if (mi or (not mj and L(E[kj]) < L(E[ki]))) else ki)
+        if not kill: break
+        E = [e for k, e in enumerate(E) if k not in kill]
+    # tiene solo la rete connessa più grande
+    import networkx as nx
+    G = nx.Graph()
+    for k, e in enumerate(E): G.add_edge(e['P'][0], e['P'][-1], k=k)
+    comps = sorted(nx.connected_components(G), key=len, reverse=True)
+    keepN = comps[0] if comps else set()
+    E = [e for e in E if e['P'][0] in keepN]
+    # riunisce i tratti consecutivi della stessa via
+    def sig(e): return (e['n'], e['c'], e['w'], e['o'], e['ref'], e['tag'])
+    changed = True
+    while changed:
+        changed = False; inc = {}
+        for k, e in enumerate(E):
+            for nd in (e['P'][0], e['P'][-1]): inc.setdefault(nd, []).append(k)
+        for nd, ks0 in inc.items():
+            grp = {}
+            for k in ks0: grp.setdefault(sig(E[k]), []).append(k)
+            ks = next((v for v in grp.values() if len(v) == 2 and v[0] != v[1]), None)
+            if not ks: continue
+            a, b = E[ks[0]], E[ks[1]]
+            Pa = a['P'] if a['P'][-1] == nd else a['P'][::-1]; Pb = b['P'] if b['P'][0] == nd else b['P'][::-1]
+            if Pa[0] == Pb[-1]: continue  # anello chiuso
+            m = dict(a, P=Pa + Pb[1:], J=set(a.get('J', ())) | set(b.get('J', ())) | {nd})
+            E = [e for k, e in enumerate(E) if k not in ks] + [m]; changed = True; break
+    for e in E: e['J'] = set(p for p in e['P'][1:-1] if p in e.get('J', ()))
+    return E

@@ -809,6 +809,15 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
   setInterval(()=>{try{TUND.tick();}catch(e){}},400);window.__tund=TUND;
   const TR=NW.J.trees||[],treeT=new Map(),FZ=(NW.J.lms||[]).filter(l=>l[0]==='fuel').map(l=>[l[1]+Math.cos(l[3])*30,l[2]+Math.sin(l[3])*30,l[5]==='hw'?62:28]);   // niente alberi dentro bar, pompe e parcheggi
   for(let i=0;i<TR.length/2;i++){if(FZ.some(f=>Math.hypot(TR[i*2]-f[0],TR[i*2+1]-f[1])<f[2]))continue;const k=tk(Math.floor(TR[i*2]/TS),Math.floor(TR[i*2+1]/TS));let l=treeT.get(k);if(!l)treeT.set(k,l=[]);l.push(i);}
+  // stalli di un parcheggio a raso: file parallele al lato più lungo, due file per corsia; fx,fz = verso del muso (verso la corsia)
+  function lotStalls(ring,lamps){const n=ring.length/2;let bl=0,tx=1,tz=0;for(let q=0;q<n;q++){const ax=ring[q*2],az=ring[q*2+1],bx=ring[(q+1)%n*2],bz=ring[(q+1)%n*2+1],L=Math.hypot(bx-ax,bz-az);if(L>bl){bl=L;tx=(bx-ax)/L;tz=(bz-az)/L;}}
+    const nx=-tz,nz=tx;let mu=1e9,Mu=-1e9,mv=1e9,Mv=-1e9;for(let q=0;q<n;q++){const u=ring[q*2]*tx+ring[q*2+1]*tz,v=ring[q*2]*nx+ring[q*2+1]*nz;mu=Math.min(mu,u);Mu=Math.max(Mu,u);mv=Math.min(mv,v);Mv=Math.max(Mv,v);}
+    const inP=(x,z)=>{let ins=false;for(let i=0,j=n-1;i<n;j=i++){const xi=ring[i*2],zi=ring[i*2+1],xj=ring[j*2],zj=ring[j*2+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins;}return ins;};
+    const ry=Math.atan2(-tz,tx),out=[];
+    for(let v=mv+2;v<Mv-2;v+=16.4){if(lamps){const vv=v+8.2;for(const u of[mu-0.9,Mu+0.9]){const x=u*tx+vv*nx,z=u*tz+vv*nz,xi=(u<mu?u+2:u-2)*tx+vv*nx,zi=(u<mu?u+2:u-2)*tz+vv*nz;if(inP(xi,zi))out.push({x,z,ry});}continue;}
+      for(const[dv,fl]of[[2.5,1],[13.9,-1]]){const vv=v+dv;for(let u=mu+1.5;u<Mu-1.5;u+=2.6){const x=u*tx+vv*nx,z=u*tz+vv*nz;
+        if(!inP(x+nx*2.4,z+nz*2.4)||!inP(x-nx*2.4,z-nz*2.4)||!inP(x+tx*1.3,z+tz*1.3)||!inP(x-tx*1.3,z-tz*1.3))continue;out.push({x,z,tx,tz,ry,fx:nx*fl,fz:nz*fl});}}}
+    return out;}
   const areaT=new Map();NW.J.areas.forEach((a,ai)=>{const k=tk(Math.floor(a[1][0]/TS),Math.floor(a[1][1]/TS));let l=areaT.get(k);if(!l)areaT.set(k,l=[]);l.push(ai);});
   // ---------- colore del terreno ----------
   let TCR=0;
@@ -1826,19 +1835,16 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
     function dehors(T,pb){const D=T.deh;if(!D)return;for(let k=0;k<D.length/4;k++){const x=D[k*4],y=D[k*4+1],z=D[k*4+2],r=D[k*4+3],a=r*6;
       loose(T,pb,x,z,y,0.9,18,()=>{pb.add(GDT,0xf0ece4,x,y+0.74,z,0,0.8,0.05,0.8);pb.add(GDT,0x3a3d40,x,y+0.37,z,0,0.1,0.74,0.1);pb.add(GDT,0x3a3d40,x,y+1.15,z,0,0.06,2.3,0.06);pb.add(GDU,UCOL[(r*UCOL.length)|0],x,y+2.25,z,a,1.25,0.5,1.25);});
       for(let j=0;j<2;j++){const cx=x+Math.cos(a+j*Math.PI)*0.75,cz=z+Math.sin(a+j*Math.PI)*0.75;loose(T,pb,cx,cz,y,0.3,4,()=>{pb.add(GB,0x6b4a30,cx,y+0.22,cz,a,0.42,0.45,0.42);pb.add(GB,0x6b4a30,cx-Math.cos(a+j*Math.PI)*0.2,y+0.62,cz-Math.sin(a+j*Math.PI)*0.2,a,0.42,0.4,0.05);});}}}
-    // parcheggi a raso (aree di tipo 3 dal generatore): file di stalli a pettine con le corsie in mezzo, auto in sosta, qualche lampione
-    function lots(T,pb){const al=areaT.get(T.key);if(!al)return;al.forEach(ai=>{const[kind,ring]=NW.J.areas[ai];if(kind!==3)return;const n=ring.length/2;
-      let bl=0,tx=1,tz=0;for(let q=0;q<n;q++){const ax=ring[q*2],az=ring[q*2+1],bx=ring[(q+1)%n*2],bz=ring[(q+1)%n*2+1],L=Math.hypot(bx-ax,bz-az);if(L>bl){bl=L;tx=(bx-ax)/L;tz=(bz-az)/L;}}
-      const nx=-tz,nz=tx;let mu=1e9,Mu=-1e9,mv=1e9,Mv=-1e9;for(let q=0;q<n;q++){const u=ring[q*2]*tx+ring[q*2+1]*tz,v=ring[q*2]*nx+ring[q*2+1]*nz;mu=Math.min(mu,u);Mu=Math.max(Mu,u);mv=Math.min(mv,v);Mv=Math.max(Mv,v);}
-      const inP=(x,z)=>{let ins=false;for(let i=0,j=n-1;i<n;j=i++){const xi=ring[i*2],zi=ring[i*2+1],xj=ring[j*2],zj=ring[j*2+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins;}return ins;};
-      const ryL=Math.atan2(-tz,tx),rnd=k=>hsh(ai*131+k,ai*7+3);let nc=0,k=0;
-      for(let v=mv+2;v<Mv-2;v+=16.4){for(const[dv,fl]of[[2.5,1],[13.9,-1]]){const vv=v+dv;
-        for(let u=mu+1.5;u<Mu-1.5;u+=2.6){k++;const x=u*tx+vv*nx,z=u*tz+vv*nz;if(!inP(x+nx*2.4,z+nz*2.4)||!inP(x-nx*2.4,z-nz*2.4)||!inP(x+tx*1.3,z+tz*1.3)||!inP(x-tx*1.3,z-tz*1.3))continue;
-          const h=gH(x,z)+0.07;pb.add(GB,0xe8e8e2,x-tx*1.3,h,z-tz*1.3,ryL,0.1,0.012,4.8);
-          if(rnd(k)<0.62&&nc<44){const ty=randType();if(/bus|zil|camion/.test(ty))continue;const c=makeCar(ty,randColor(),false),cx=nx*fl,cz=nz*fl;c.position.set(x,h-0.05,z);c.rotation.y=Math.atan2(-cz,cx)+(rnd(k+5)<0.25?Math.PI:0);scene.add(c);T.dobj.push(c);nc++;
-            const TT=TYPES[ty];addSeg(T,x-nx*TT.L/2,z-nz*TT.L/2,x+nx*TT.L/2,z+nz*TT.L/2);}}}
-        // lampione a metà fila
-        {const u=(mu+Mu)/2,vv=v+8.2,x=u*tx+vv*nx,z=u*tz+vv*nz;if(inP(x,z)){const h=gH(x,z);pb.add(GC6,0x6e7276,x,h+4,z,0,0.12,8,0.12);pb.add(GB,0x3a3d40,x,h+8,z,ryL,1.1,0.18,0.4);}}}});}
+    // parcheggi a raso (aree di tipo 3 dal generatore): file di stalli a pettine con le corsie in mezzo, auto in sosta, qualche lampione.
+    // Lo stallo dove parte il giocatore resta libero.
+    function lots(T,pb){const al=areaT.get(T.key);if(!al)return;al.forEach(ai=>{const[kind,ring]=NW.J.areas[ai];if(kind!==3)return;const S=lotStalls(ring),rnd=k=>hsh(ai*131+k,ai*7+3);let nc=0;
+      const mine=S.reduce((b,q,k)=>{const d=Math.min(...NW.J.starts.map(t=>Math.hypot(t[1]-q.x,t[2]-q.z)));return d<b[0]?[d,k]:b;},[1e9,-1])[1];
+      S.forEach((q,k)=>{const h=gH(q.x,q.z)+0.07;pb.add(GB,0xe8e8e2,q.x-q.tx*1.3,h,q.z-q.tz*1.3,q.ry,0.1,0.012,4.8);
+        if(k===mine&&Math.min(...NW.J.starts.map(t=>Math.hypot(t[1]-q.x,t[2]-q.z)))<40)return;
+        if(rnd(k)<0.62&&nc<44){const ty=randType();if(/bus|zil|camion/.test(ty))return;const c=makeCar(ty,randColor(),false);c.position.set(q.x,h-0.05,q.z);c.rotation.y=Math.atan2(-q.fz,q.fx)+(rnd(k+5)<0.25?Math.PI:0);scene.add(c);T.dobj.push(c);nc++;
+          const TT=TYPES[ty];addSeg(T,q.x-q.fx*TT.L/2,q.z-q.fz*TT.L/2,q.x+q.fx*TT.L/2,q.z+q.fz*TT.L/2);}});
+      // lampioni a metà delle file
+      const L=lotStalls(ring,true);L.forEach(q=>{const h=gH(q.x,q.z);pb.add(GC6,0x6e7276,q.x,h+4,q.z,0,0.12,8,0.12);pb.add(GB,0x3a3d40,q.x,h+8,q.z,q.ry,1.1,0.18,0.4);});});}
     // la zona di una mattonella si costruisce a pezzi, un passo per fotogramma (prima tutta insieme: scatti di 200-800 ms in città)
     const VXS=[['signs',buildSigns],['city',city],['lots',lots],['piazza',piazza],['infill',infill],['dehors',dehors],['dead',deadEnds],['fields',fields],['campagna',campagna],['grim',grim],['fringe',fringe],['civic',civicBuild],['industry',industry],['alpine',alpine],['country',country]];
     let JOB=null,tuftT=0;const TUFTS=[];
@@ -2216,7 +2222,10 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
   function fixStart(){if(flatAt(pl.x,pl.z,pl.h))return;const L=[];for(const R of NW.roads){if(R.b||R.t||R.c<5)continue;for(let i=0;i<R.N-1;i++){const mx=(R.X[i]+R.X[i+1])/2,mz=(R.Z[i]+R.Z[i+1])/2,d=Math.hypot(mx-pl.x,mz-pl.z);if(d<600&&R.cum[i+1]-R.cum[i]>8)L.push([d,R,i]);}}
     L.sort((a,b)=>a[0]-b[0]);for(const[d,R,i] of L){const ex=R.X[i+1]-R.X[i],ez=R.Z[i+1]-R.Z[i],l=Math.hypot(ex,ez),h=Math.atan2(-ez,ex),x=(R.X[i]+R.X[i+1])/2-ez/l*1.8,z=(R.Z[i]+R.Z[i+1])/2+ex/l*1.8;
       if(flatAt(x,z,h)){pl.x=x;pl.z=z;pl.h=h;return;}}}
-  function spawn(name,via){const s=NW.J.starts.find(t=>t[0]===name)||NW.J.starts[0];pl.x=s[1];pl.z=s[2];pl.h=s[3];if(via&&!spawnVia(name,via)){pl.navMsg='Via non trovata: parto dal centro';pl.navMsgT=4;}if(!via)fixStart();NW.yh=NaN;pl.terrH=NW.H(pl.x,pl.z);NW.yh=pl.terrH;update(0,true);}
+  // partenza da un parcheggio: se vicino al punto di partenza c'è un parcheggio a raso, l'auto è nello stallo lasciato libero, col muso verso la corsia
+  function parkStart(){let best=null;NW.J.areas.forEach(([k,ring])=>{if(k!==3)return;if(Math.hypot(ring[0]-pl.x,ring[1]-pl.z)>90)return;lotStalls(ring).forEach(q=>{const d=Math.hypot(q.x-pl.x,q.z-pl.z);if(d<40&&(!best||d<best.d))best={d,q};});});
+    if(!best)return false;const q=best.q;pl.x=q.x;pl.z=q.z;pl.h=Math.atan2(-q.fz,q.fx);return true;}
+  function spawn(name,via){const s=NW.J.starts.find(t=>t[0]===name)||NW.J.starts[0];pl.x=s[1];pl.z=s[2];pl.h=s[3];if(via&&!spawnVia(name,via)){pl.navMsg='Via non trovata: parto dal centro';pl.navMsgT=4;}if(!via&&!parkStart())fixStart();NW.yh=NaN;pl.terrH=NW.H(pl.x,pl.z);NW.yh=pl.terrH;update(0,true);}
   function dests(){const L=[];const d=NW.places.map((p,i)=>[p,i]).filter(([p])=>p.t<=1).sort((a,b)=>a[0].n.localeCompare(b[0].n));d.forEach(([p,i])=>L.push(['nwp_'+i,p.n+(p.t===0?'':'')]));return L;}
   // ---------- traffico e pedoni di Valdovia: fitti in città, medi fuori, radi in montagna ----------
   const TRF=(()=>{const NE=E.length,ECELL=200,eh=new Map();
@@ -2266,21 +2275,33 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
     const lock=new Map();
     // ---- semafori: due fasi (assi della griglia), 37 s di ciclo ----
     const TLS=(NW.J.lms||[]).filter(e=>e[0]==='tl').map(e=>({x:e[1],z:e[2],ax:Math.cos(e[3]),az:Math.sin(e[3]),off:hsh(e[1]|0,e[2]|0)*37,heads:[[],[]],st:['',''],in:false}));
+    // precedenze agli incroci senza semaforo: chi arriva dalla strada minore ha STOP o dare precedenza (chiave = arco orientato)
+    const MINOR=new Map(),INCK=new Map();E.forEach((e,k)=>{const add=(nd,key)=>{let l=INCK.get(nd);if(!l)INCK.set(nd,l=[]);l.push(key);};add(e.b,k*2);if(!e.o)add(e.a,k*2+1);});
     const nodeTL=new Map();TLS.forEach(T=>{const n=nearestNode(T.x,T.z);if(n>=0&&Math.hypot(NX[n]-T.x,NZ[n]-T.z)<1.5)nodeTL.set(n,T);});
     function tlState(T,g){const t=(simT+T.off)%37;if(g===0)return t<14?'G':t<17?'Y':'R';return t<18.5?'R':t<32.5?'G':t<35.5?'Y':'R';}
     const tlGroup=(T,dx,dz)=>Math.abs(dx*T.ax+dz*T.az)>0.707?0:1;
     const LON={R:new THREE.MeshBasicMaterial({color:0xff2a1a}),Y:new THREE.MeshBasicMaterial({color:0xffb000}),G:new THREE.MeshBasicMaterial({color:0x22ff66})},LOFF=new THREE.MeshStandardMaterial({color:0x222222,roughness:0.5});
-    const poleM=new THREE.MeshStandardMaterial({color:0x3a3d40,metalness:0.5,roughness:0.5}),boxG=new THREE.BoxGeometry(0.3,1.0,0.34),lampG=new THREE.CircleGeometry(0.11,12),poleG2=new THREE.CylinderGeometry(0.07,0.08,3.3,8).translate(0,1.65,0);
+    const poleM=new THREE.MeshStandardMaterial({color:0x3a3d40,metalness:0.5,roughness:0.5}),boxG=new THREE.BoxGeometry(0.38,1.25,0.34),lampG=new THREE.CircleGeometry(0.15,16),poleG2=new THREE.CylinderGeometry(0.07,0.08,3.3,8).translate(0,1.65,0);
     // semafori: pali, scatole e lampade disegnati tutti insieme (tre chiamate grafiche in tutto); lo stato cambia il colore della singola lampada
-    const TLsegT={segs:[]},TLn=TLS.length*4,TLpole=new THREE.InstancedMesh(poleG2,poleM,TLn),TLbox=new THREE.InstancedMesh(boxG,poleM,TLn),TLlampM=new THREE.MeshBasicMaterial({color:0xffffff}),TLlamp=new THREE.InstancedMesh(lampG,TLlampM,TLn*3);
+    const TLsegT={segs:[]},TLn=TLS.length*8,TLpole=new THREE.InstancedMesh(poleG2,poleM,TLn),TLbox=new THREE.InstancedMesh(boxG,poleM,TLn),TLlampM=new THREE.MeshBasicMaterial({color:0xffffff}),TLlamp=new THREE.InstancedMesh(lampG,TLlampM,TLn*3);
+    // alone luminoso attorno alla luce accesa: si vede bene anche di giorno e da lontano
+    const glowT=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),gr=g.createRadialGradient(32,32,2,32,32,31);gr.addColorStop(0,'rgba(255,255,255,0.75)');gr.addColorStop(0.25,'rgba(255,255,255,0.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(cv);})();
+    const TLglow=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.5,1.5),new THREE.MeshBasicMaterial({map:glowT,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}),TLn);TLglow.count=TLn;TLglow.frustumCulled=false;TLglow.renderOrder=3;
+    const GLM=[];
     {let hi=0;const G=new THREE.Object3D(),C=new THREE.Object3D();G.add(C);const OFFc=new THREE.Color(0x1a1a1a);
-      TLS.forEach(T=>{[[T.ax,T.az,0],[-T.ax,-T.az,0],[-T.az,T.ax,1],[T.az,-T.ax,1]].forEach(([dx,dz,g])=>{const x=T.x-dx*9.5-dz*6.8,z=T.z-dz*9.5+dx*6.8,h=gH(x,z);G.position.set(x,h,z);G.rotation.y=Math.atan2(dz,-dx);
+      TLS.forEach(T=>{let wmax=7;for(const q of NW.near(T.x,T.z,4))if(q.R.c<10)wmax=Math.max(wmax,q.R.w);
+        // per ogni arrivo: il semaforo sull'angolo a destra prima dell'incrocio e il ripetitore oltre l'incrocio, a destra (come in Italia)
+        [[T.ax,T.az,0],[-T.ax,-T.az,0],[-T.az,T.ax,1],[T.az,-T.ax,1]].flatMap(a=>[[...a,1],[...a,-1]]).forEach(([dx,dz,g,far])=>{const al=Math.max(9.5,wmax/2+4.5);let wa=7;for(const q of NW.near(T.x-dx*(al+8),T.z-dz*(al+8),8))if(q.R.c<10)wa=Math.max(wa,q.R.w);const lat=Math.max(6.8,wa/2+1.4);
+          const x=T.x-dx*al*far-dz*lat,z=T.z-dz*al*far+dx*lat,h=gH(x,z);G.position.set(x,h,z);G.rotation.y=Math.atan2(dz,-dx);
         C.position.set(0,0,0);C.rotation.set(0,0,0);G.updateMatrixWorld(true);TLpole.setMatrixAt(hi,C.matrixWorld);C.position.set(0,3.1,0);C.updateMatrixWorld(true);TLbox.setMatrixAt(hi,C.matrixWorld);
-        const L=[0,1,2].map(i=>{C.position.set(0.18,3.42-i*0.32,0);C.rotation.y=Math.PI/2;C.updateMatrixWorld(true);const li=hi*3+i;TLlamp.setMatrixAt(li,C.matrixWorld);TLlamp.setColorAt(li,OFFc);return li;});
+        const L=[0,1,2].map(i=>{C.position.set(0.2,3.52-i*0.38,0);C.rotation.y=Math.PI/2;C.updateMatrixWorld(true);const li=hi*3+i;TLlamp.setMatrixAt(li,C.matrixWorld);TLlamp.setColorAt(li,OFFc);
+          C.position.set(0.24,3.52-i*0.38,0);C.updateMatrixWorld(true);GLM[li]=C.matrixWorld.clone();return li;});L.gi=hi;TLglow.setMatrixAt(hi,GLM[L[0]]);TLglow.setColorAt(hi,OFFc);
         hi++;T.heads[g].push(L);addSeg(TLsegT,x-0.12,z,x+0.12,z);});});
-      [TLpole,TLbox].forEach(im=>{im.castShadow=true;im.receiveShadow=true;});[TLpole,TLbox,TLlamp].forEach(im=>{im.matrixAutoUpdate=false;scene.add(im);});}
-    const TLC={R:new THREE.Color(0xff2a1a),Y:new THREE.Color(0xffb000),G:new THREE.Color(0x22ff66),off:new THREE.Color(0x1a1a1a)};
-    function tlUpdate(){const cx=camera.position.x,cz=camera.position.z;TLS.forEach(T=>{if(Math.abs(T.x-cx)+Math.abs(T.z-cz)>700)return;[0,1].forEach(g=>{const s=tlState(T,g);if(s===T.st[g])return;T.st[g]=s;T.heads[g].forEach(L=>{TLlamp.setColorAt(L[0],s==='R'?TLC.R:TLC.off);TLlamp.setColorAt(L[1],s==='Y'?TLC.Y:TLC.off);TLlamp.setColorAt(L[2],s==='G'?TLC.G:TLC.off);});TLlamp.instanceColor.needsUpdate=true;});});
+      [TLpole,TLbox].forEach(im=>{im.castShadow=true;im.receiveShadow=true;});[TLpole,TLbox,TLlamp,TLglow].forEach(im=>{im.matrixAutoUpdate=false;scene.add(im);});}
+    const TLC={R:new THREE.Color(0xff1a0a).multiplyScalar(1.6),Y:new THREE.Color(0xffaa00).multiplyScalar(1.5),G:new THREE.Color(0x10ff70).multiplyScalar(1.5),off:new THREE.Color(0x181818)};
+    window.__tlu=()=>tlUpdate();
+    function tlUpdate(){const cx=camera.position.x,cz=camera.position.z;TLS.forEach(T=>{if(Math.abs(T.x-cx)+Math.abs(T.z-cz)>700)return;[0,1].forEach(g=>{const s=tlState(T,g);if(s===T.st[g])return;T.st[g]=s;T.heads[g].forEach(L=>{TLlamp.setColorAt(L[0],s==='R'?TLC.R:TLC.off);TLlamp.setColorAt(L[1],s==='Y'?TLC.Y:TLC.off);TLlamp.setColorAt(L[2],s==='G'?TLC.G:TLC.off);
+        const li=L[s==='R'?0:s==='Y'?1:2];TLglow.setMatrixAt(L.gi,GLM[li]);TLglow.setColorAt(L.gi,TLC[s]);});TLlamp.instanceColor.needsUpdate=true;TLglow.instanceMatrix.needsUpdate=true;TLglow.instanceColor.needsUpdate=true;});});
       // passaggio col rosso del giocatore
       TLS.forEach(T=>{if(Math.abs(T.x-pl.x)+Math.abs(T.z-pl.z)>40)return;const d=Math.hypot(T.x-pl.x,T.z-pl.z),inside=d<7;if(inside&&!T.in&&Math.abs(pl.vx)>2){const fx=Math.cos(pl.h),fz=-Math.sin(pl.h),s=tlState(T,tlGroup(T,fx,fz));if(s==='R'){pl.infr.rosso++;pl.infrMsg='Passato col rosso!';pl.infrT=3;ding(2);penalty('rosso');}}T.in=inside;});}
     // ---- strisce pedonali: agli incroci delle vie di città, qualche metro prima del centro dell'incrocio ----
@@ -2299,6 +2320,7 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
       return{upd,im};})();
     // ---- incroci leggibili da lontano: frecce di direzione sulla corsia, linea d'arresto con STOP o triangoli del "dare precedenza",
     //      mezzeria continua prima dell'incrocio; in città lampione e paletti sugli angoli (aggiornati attorno al giocatore come le strisce) ----
+    const SG=[];
     const JM=(()=>{const mk=(w,h,draw)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');g.fillStyle='#fff';g.strokeStyle='#fff';g.lineCap='butt';draw(g,w,h);const t=new THREE.CanvasTexture(cv);t.anisotropy=8;return t;};
       // frecce come quelle vere: lunghe (si leggono di scorcio da chi guida), asta larga, punta piena; la punta è in alto (verso l'incrocio)
       const head=(g,x,y,a)=>{g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(0,0);g.lineTo(-44,96);g.lineTo(44,96);g.closePath();g.fill();g.restore();};
@@ -2309,7 +2331,7 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
         stopT:mk(256,512,g=>{g.save();g.translate(128,256);g.scale(1,3.2);g.font='bold 74px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',0,0);g.restore();}),
         teeth:mk(256,64,g=>{for(let k=0;k<4;k++){g.beginPath();g.moveTo(k*64+6,4);g.lineTo(k*64+58,4);g.lineTo(k*64+32,60);g.closePath();g.fill();}}),
         line:mk(8,8,g=>g.fillRect(0,0,8,8))};
-      const IM={},MAX={aS:500,aR:500,aL:500,aSR:500,aSL:500,aLR:500,stopT:300,teeth:600,line:2400};const plane=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+      const IM={},MAX={aS:1600,aR:500,aL:500,aSR:500,aSL:500,aLR:500,stopT:300,teeth:600,line:2400};const plane=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
       for(const k in T){const m=new THREE.MeshStandardMaterial({map:T[k],color:0xe8e8e2,roughness:0.85,transparent:true,alphaTest:0.35,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
         const im=new THREE.InstancedMesh(plane,m,MAX[k]);im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.renderOrder=2;scene.add(im);IM[k]=im;}
       // angoli in città: lampione e paletti
@@ -2317,7 +2339,10 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
       const pm=new THREE.MeshStandardMaterial({color:0x3b3f44,metalness:0.5,roughness:0.5}),hm=new THREE.MeshStandardMaterial({color:0xfff3d6,emissive:0xffd9a0,emissiveIntensity:0.6});
       const PO={pole:new THREE.InstancedMesh(poleG,pm,300),arm:new THREE.InstancedMesh(armG,pm,300),head:new THREE.InstancedMesh(headG,hm,300),bol:new THREE.InstancedMesh(bolG,pm,900)};for(const k in PO){PO[k].count=0;PO[k].frustumCulled=false;PO[k].castShadow=k!=='bol';scene.add(PO[k]);}
       // ---- calcolo (una volta): per ogni arrivo a un incrocio, cosa disegnare ----
-      const D=[],C=[];const vdir=(e,fromNode)=>{const p=roadPos(e,fromNode===e.a?0:1,Math.min(6,e.len*0.4),0);return[p.dx,p.dz];};
+      const D=[],C=[];
+      // cartello verticale: a 'dist' metri dalla fine dell'arco nel verso 'dir', 'off' a destra di chi viaggia, rivolto verso chi arriva (side: piastra parallela alla strada)
+      function sign(kind,e,dir,dist,off,side){if(dist<1||dist>e.len-1)return;const p=roadPos(e,dir,e.len-dist,off);const ry=side?Math.atan2(-p.dz,p.dx):Math.atan2(-p.dx,-p.dz);SG.push({kind,x:p.x,z:p.z,h:p.h,ry,dx:p.dx,dz:p.dz});}
+      const vdir=(e,fromNode)=>{const p=roadPos(e,fromNode===e.a?0:1,Math.min(6,e.len*0.4),0);return[p.dx,p.dz];};
       const ATN=new Map();E.forEach((e,k)=>{for(const nd of [e.a,e.b]){let l=ATN.get(nd);if(!l)ATN.set(nd,l=[]);l.push(k);}});
       const onRoad=(x,z,R)=>{for(const q of NW.near(x,z,0.4))if(q.d<q.R.w/2+0.3)return true;return false;};
       ATN.forEach((ks,nd)=>{if(ks.length<3)return;const nx=NX[nd],nz=NZ[nd],cls=ks.map(k=>NW.roads[E[k].ri].c),cmin=Math.min(...cls),city=!!NW.cityAt(nx,nz);
@@ -2330,13 +2355,22 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
           const S=outs.some(a=>Math.abs(a)<0.6),Rt=outs.some(a=>a>=0.6&&a<2.5),Lt=outs.some(a=>a<=-0.6&&a>-2.5);const kind=S&&Rt&&!Lt?'aSR':S&&Lt&&!Rt?'aSL':!S&&Lt&&Rt?'aLR':!S&&Rt&&!Lt?'aR':!S&&Lt&&!Rt?'aL':null;
           if(kind&&L>45){put(kind,d0+17,lane,7.5,2.1);if(L>90&&!city)put(kind,d0+50,lane,7.5,2.1);}
           // chi arriva dalla strada minore: STOP sulle statali e fuori città, triangoli in città
-          if(R.c>cmin){const stop=!city&&cmin<=5;put('line',d0,two?lane:0,0.5,lw);if(stop)put('stopT',d0+3.2,lane,3.6,1.6);else put('teeth',d0+1.1,two?lane:0,0.55,lw);}
+          if(R.c>cmin){const stop=!city&&cmin<=5;put('line',d0,two?lane:0,0.5,lw);if(stop)put('stopT',d0+3.2,lane,3.6,1.6);else put('teeth',d0+1.1,two?lane:0,0.55,lw);
+            if(!nodeTL.has(nd)){MINOR.set(k*2+dir,stop?'stop':'yield');sign(stop?'stop':'yield',e,dir,d0-0.6,R.w/2+1.0);}}
+          else if(cls.some(c=>c>R.c)&&!nodeTL.has(nd)&&L>70)sign('prio',e,dir,d0+26,R.w/2+1.0);
           // mezzeria continua negli ultimi 30 m (strade a doppio senso con la riga centrale)
           if(two&&R.w>=6.5)for(let s=d0;s<d0+30&&s<L-6;s+=5)put('line',s+2.5,0,5,0.12);});
         // angoli in città: fra due strade vicine, sul marciapiede d'angolo
         if(city){const dirs=ks.map(k=>{const e=E[k],o=vdir(e,nd);return{a:Math.atan2(o[1],o[0]),w:NW.roads[e.ri].w};}).sort((p,q)=>p.a-q.a);
           dirs.forEach((p,i)=>{const q=dirs[(i+1)%dirs.length];let da=q.a-p.a;if(da<=0)da+=Math.PI*2;if(da>Math.PI*0.9)return;const bis=p.a+da/2,r=(Math.max(p.w,q.w)/2+2.6)/Math.sin(Math.max(0.5,da/2));
             const cx=nx+Math.cos(bis)*r,cz=nz+Math.sin(bis)*r;if(onRoad(cx,cz))return;C.push({x:cx,z:cz,a:bis,lamp:hsh(nd,i)<0.6});});}});
+      // sensi unici: freccia dipinta ogni 45 m, cartello blu di senso unico all'imbocco, divieto d'accesso all'uscita; divieti di sosta sulle vie strette
+      const DEGJ=new Uint8Array(NN);E.forEach(e=>{DEGJ[e.a]++;DEGJ[e.b]++;});
+      E.forEach((e,k)=>{const R=NW.roads[e.ri],L=e.len;if(R.c<2||R.c>8||R.b||R.t||R.priv||L<16)return;const rb=/^(Rotatoria|Largo)/.test(R.n||'');
+        if(e.o&&!rb){for(let s2=14;s2<L-14;s2+=45){const p=roadPos(e,0,s2,0);D.push({kind:'aS',x:p.x,z:p.z,h:p.h,a:Math.atan2(-p.dz,p.dx),len:6.5,wid:1.8});}
+          if(DEGJ[e.a]>=3){sign('one',e,0,L-5,R.w/2+1.0,true);}
+          if(DEGJ[e.b]>=3){sign('noentry',e,1,L-3.5,R.w/2+1.0);}}
+        else if(!e.o&&R.c>=5&&R.c<=7&&R.w<9&&L>60&&NW.cityAt(e.ax||NX[e.a],NZ[e.a])&&hsh(k,77)<0.35)sign('nopark',e,0,L/2,R.w/2+1.0);});
       let bx=1e9,bz=1e9;const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S3=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
       function upd(){if(Math.abs(pl.x-bx)+Math.abs(pl.z-bz)<150)return;bx=pl.x;bz=pl.z;const n={};for(const k in IM)n[k]=0;
         for(const d of D){if(Math.abs(d.x-bx)+Math.abs(d.z-bz)>620)continue;const im=IM[d.kind];if(n[d.kind]>=MAX[d.kind])continue;Q.setFromAxisAngle(Y,d.a);
@@ -2351,6 +2385,34 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
           for(let b=-1;b<=1&&nb<900;b+=2){const aa=c.a+b*0.85,x=c.x+Math.cos(aa)*1.6,z=c.z+Math.sin(aa)*1.6;M.compose(V.set(x,NW.H(x,z),z),Q.identity(),S3.set(1,1,1));PO.bol.setMatrixAt(nb++,M);}}
         PO.pole.count=PO.arm.count=PO.head.count=np;PO.bol.count=nb;for(const k in PO)PO[k].instanceMatrix.needsUpdate=true;}
       return{upd,D,C,IM,PO};})();window.__jm=JM;
+    // ---- cartelli stradali italiani: STOP, dare precedenza, diritto di precedenza, senso unico, divieto d'accesso, divieto di sosta ----
+    const SGM=(()=>{const cell=(w,h,draw)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const g=cv.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(cv);t.anisotropy=4;return t;};
+      const red='#c8102e',blue='#1d4fa0',W='#ffffff';
+      const TX={
+        stop:cell(128,128,g=>{g.beginPath();for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;g.lineTo(64+Math.cos(a)*62,64+Math.sin(a)*62);}g.closePath();g.fillStyle=W;g.fill();g.beginPath();for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;g.lineTo(64+Math.cos(a)*56,64+Math.sin(a)*56);}g.closePath();g.fillStyle=red;g.fill();g.fillStyle=W;g.font='bold 38px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('STOP',64,66);}),
+        yield:cell(128,128,g=>{const tri=(r,c)=>{g.beginPath();g.moveTo(64,64+r);g.lineTo(64-r*0.866,64-r*0.5);g.lineTo(64+r*0.866,64-r*0.5);g.closePath();g.fillStyle=c;g.fill();};g.translate(0,-10);tri(72,red);tri(52,W);}),
+        prio:cell(128,128,g=>{const dia=(r,c)=>{g.beginPath();g.moveTo(64,64-r);g.lineTo(64+r,64);g.lineTo(64,64+r);g.lineTo(64-r,64);g.closePath();g.fillStyle=c;g.fill();};dia(62,W);dia(50,'#202020');dia(46,W);dia(34,'#f2c200');}),
+        noentry:cell(128,128,g=>{g.beginPath();g.arc(64,64,62,0,7);g.fillStyle=W;g.fill();g.beginPath();g.arc(64,64,57,0,7);g.fillStyle=red;g.fill();g.fillStyle=W;g.fillRect(22,54,84,20);}),
+        nopark:cell(128,128,g=>{g.beginPath();g.arc(64,64,62,0,7);g.fillStyle=W;g.fill();g.beginPath();g.arc(64,64,57,0,7);g.fillStyle=red;g.fill();g.beginPath();g.arc(64,64,43,0,7);g.fillStyle=blue;g.fill();g.save();g.translate(64,64);g.rotate(-Math.PI/4);g.fillStyle=red;g.fillRect(-50,-7,100,14);g.restore();}),
+        one:cell(256,96,g=>{g.fillStyle=W;g.fillRect(0,0,256,96);g.fillStyle=blue;g.fillRect(6,6,244,84);g.fillStyle=W;g.fillRect(36,38,140,20);g.beginPath();g.moveTo(170,22);g.lineTo(224,48);g.lineTo(170,74);g.closePath();g.fill();})};
+      const SZ={stop:[0.9,0.9],yield:[1.05,1.05],prio:[0.85,0.85],noentry:[0.8,0.8],nopark:[0.72,0.72],one:[1.1,0.42]};
+      const IM={},BK={},MAXS=700;
+      for(const k in TX){const g=new THREE.PlaneGeometry(SZ[k][0],SZ[k][1]);
+        const fm=new THREE.MeshStandardMaterial({map:TX[k],transparent:true,alphaTest:0.4,roughness:0.55,emissive:0xffffff,emissiveMap:TX[k],emissiveIntensity:0.12});
+        const bm=new THREE.MeshStandardMaterial({map:TX[k],color:0x2a2c2e,transparent:true,alphaTest:0.4,side:THREE.BackSide,roughness:0.8});
+        // il senso unico ha due facce: la freccia va letta giusta da entrambi i lati
+        let gb=g;if(k==='one'){gb=g.clone().rotateY(Math.PI);const uv=gb.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i));}
+        IM[k]=new THREE.InstancedMesh(g,fm,MAXS);BK[k]=new THREE.InstancedMesh(k==='one'?gb:g,k==='one'?fm:bm,MAXS);
+        [IM[k],BK[k]].forEach(m=>{m.count=0;m.frustumCulled=false;scene.add(m);});}
+      const poleM=new THREE.MeshStandardMaterial({color:0x8a8e92,metalness:0.6,roughness:0.45}),poleG=new THREE.CylinderGeometry(0.035,0.035,2.6,6).translate(0,1.3,0),POL=new THREE.InstancedMesh(poleG,poleM,MAXS*2);POL.count=0;POL.frustumCulled=false;POL.castShadow=true;scene.add(POL);
+      let bx=1e9,bz=1e9;const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S3=new THREE.Vector3(1,1,1),Y=new THREE.Vector3(0,1,0),FLIP=new THREE.Matrix4().makeRotationY(Math.PI);
+      function upd(){if(Math.abs(pl.x-bx)+Math.abs(pl.z-bz)<120)return;bx=pl.x;bz=pl.z;const n={};for(const k in IM)n[k]=0;let np=0;
+        for(const q of SG){if(Math.abs(q.x-bx)+Math.abs(q.z-bz)>520||n[q.kind]>=MAXS)continue;const g=Math.max(q.h,NW.H(q.x,q.z))+0.12;
+          Q.setFromAxisAngle(Y,q.ry);V.set(q.x+Math.sin(q.ry)*0.06,g+2.3,q.z+Math.cos(q.ry)*0.06);M.compose(V,Q,S3);IM[q.kind].setMatrixAt(n[q.kind],M);
+          BK[q.kind].setMatrixAt(n[q.kind],M);   /* senso unico: la faccia posteriore ha la freccia girata, così indica il verso giusto anche da dietro */
+          n[q.kind]++;if(np<MAXS*2){M.compose(V.set(q.x,g-0.12,q.z),Q.identity(),S3);POL.setMatrixAt(np++,M);}}
+        for(const k in IM){IM[k].count=BK[k].count=n[k];IM[k].instanceMatrix.needsUpdate=true;BK[k].instanceMatrix.needsUpdate=true;}POL.count=np;POL.instanceMatrix.needsUpdate=true;}
+      return{upd,IM,SG};})();window.__sgm=SGM;
     const cwEnd=(c,dir)=>{const l=CWE.get(c.k>>1);return !!l&&l.some(w=>w.end===(dir?0:1));};
     // ---- persone (autisti degli incidenti): stesso aspetto dei pedoni ----
     const mkP=kind=>{const m=kind==='man'?makePed():makeHuman(kind);m.userData.kind=kind;attachHi(m,kind);scene.add(m);return m;};
@@ -2434,7 +2496,7 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
         if((W.t>(W.fire?320:220)&&!camSees(W.x,W.z,220))||far>950){scene.remove(M);W.objs.forEach(o=>scene.remove(o));W.ppl.forEach(Pp=>scene.remove(Pp.m));if(W.dyn)remDyn(W.dyn);WRECKS.splice(i,1);}}}
     const _burnt=new THREE.Color(0x141110);
     function step(dt){emTick(dt);
-      ZB.upd();try{JM.upd();}catch(e){}wreckStep(dt);
+      ZB.upd();try{JM.upd();SGM.upd();}catch(e){}wreckStep(dt);
       crashT-=dt;if(crashT<=0)crashT=tryCrash()?150+Math.random()*210:12;
       dblT-=dt;if(dblT<=0){dblT=40+Math.random()*60;tryDbl();}
       spT-=dt;if(spT<=0){spT=0.18;const def=target()-list.length;for(let n=0;n<(def>10?8:def>0?1:0);n++)spawnNear(def>10);}
@@ -2459,9 +2521,16 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
         if(rem<40){const e2=E[c.nk>>1],R2=NW.roads[e2.ri];if(R2!==R){const pa=roadPos(e,dir,Math.max(0,L-6),0),pb=roadPos(e2,c.nk&1,Math.min(6,e2.len),0),cs=pa.dx*pb.dx+pa.dz*pb.dz;if(cs<0.7)v0=Math.min(v0,4+(rem/40)*v0*0.6+(cs+1)*3);}}
         // incrocio occupato: precedenza a chi arriva prima
         const node=dir?e.a:e.b,TL=nodeTL.get(node);if(c.em){if(lead&&gap<28){c.emPass=1;gap=1e9;}else if(!lead||gap>40)c.emPass=0;}if(TL&&rem<32&&!c.em){const st=tlState(TL,tlGroup(TL,c.dx||0,c.dz||0));if(st==='R'||(st==='Y'&&rem>7)){gap=Math.min(gap,rem-(cwEnd(c,dir)?9.2:6));vl=0;red=true;}}
-        else if(rem<12&&R.c>1&&!c.em){const lk=lock.get(node);if(lk&&lk.c!==c&&simT-lk.t<4&&list.includes(lk.c)&&(lk.c.stuckT||0)<4&&c.stuckT<10){gap=Math.min(gap,rem-3);vl=0;c.wait+=dt;}else if(c.stuckT<4||!lk||lk.c===c)lock.set(node,{c,t:simT});}
+        else if(rem<12&&R.c>1&&!c.em&&!MINOR.has(c.k)){const lk=lock.get(node);if(lk&&lk.c!==c&&simT-lk.t<4&&list.includes(lk.c)&&(lk.c.stuckT||0)<4&&c.stuckT<10){gap=Math.min(gap,rem-3);vl=0;c.wait+=dt;}else if(c.stuckT<4||!lk||lk.c===c)lock.set(node,{c,t:simT});}
+        // dalla strada minore: STOP (fermarsi del tutto) o dare precedenza a chi arriva sulla principale, giocatore compreso
+        else if(rem<36&&R.c>1&&!c.em&&MINOR.has(c.k)&&(c.stuckT||0)<12){const sg=MINOR.get(c.k),hold=rem>9?rem-6.5:rem-3;let busy=false;
+          for(const k2 of INCK.get(node)||[]){if(k2===c.k||MINOR.has(k2))continue;const l2=onE.get(k2);if(!l2)continue;const L2=E[k2>>1].len;for(const o of l2){const r2=L2-o.s;if(r2>-3&&r2<Math.max(12,o.v*3.6+8)&&o.v>0.4){busy=true;break;}}if(busy)break;}
+          if(!busy&&pl.vx>1){const fx=Math.cos(pl.h),fz=-Math.sin(pl.h),ax=NX[node]-pl.x,az=NZ[node]-pl.z,d=Math.hypot(ax,az);if(d<Math.max(12,pl.vx*3.6+8)&&ax*fx+az*fz>0)busy=true;}
+          const needStop=sg==='stop'&&!(c.stopN===node&&simT-c.stopT<10);if(needStop&&c.v<0.35&&rem<11){c.stopN=node;c.stopT=simT;}
+          if((busy&&rem<16)||(needStop&&!(c.stopN===node&&simT-c.stopT<10))){gap=Math.min(gap,Math.max(0.5,hold));vl=0;c.wait+=dt;}
+          else if(rem<12){const lk=lock.get(node);if(lk&&lk.c!==c&&simT-lk.t<4&&list.includes(lk.c)&&(lk.c.stuckT||0)<4&&c.stuckT<10){gap=Math.min(gap,rem-3);vl=0;c.wait+=dt;}else if(c.stuckT<4||!lk||lk.c===c)lock.set(node,{c,t:simT});}}
         // l'auto del giocatore davanti
-        {const fx=c.dx||1,fz=c.dz||0,dx=pl.x-p0(c).x,dz=pl.z-p0(c).z,al=dx*fx+dz*fz,lt=Math.abs(-dx*fz+dz*fx);if(al>0&&al<45&&lt<2.6){gapP=al-(pl.T.L+c.T.L)/2;gap=Math.min(gap,gapP);vl=Math.max(0,pl.vx);}}
+        {const fx=c.dx||1,fz=c.dz||0,dx=pl.x-p0(c).x,dz=pl.z-p0(c).z,al=dx*fx+dz*fz,lt=Math.abs(-dx*fz+dz*fx);if(al>0&&al<45&&lt<2.6){gapP=al-((pl.T?pl.T.L:4.3)+c.T.L)/2;gap=Math.min(gap,gapP);vl=Math.max(0,pl.vx);}}
         // strisce pedonali: ci si ferma per chi attraversa (e per chi aspetta, se c'è spazio per frenare)
         {const chk=(k,base)=>{const cl=CWE.get(k>>1);if(!cl)return;for(const w of cl){const cs=(k&1)?E[k>>1].len-w.s:w.s,d=base+cs-c.s-c.T.L/2;if(d<0.5||d>38)continue;const cl2=((k&1)?-1:1)*(c.lofs||0),occ=simT-w.occT<0.3&&cl2>w.occA-3&&cl2<w.occB+3,wt=simT-w.waitT<0.3;if(occ||(wt&&d>c.v*c.v/7+3)){gap=Math.min(gap,d-1.6);vl=0;}}};
           chk(c.k,0);if(rem<38&&c.nk!=null)chk(c.nk,rem);}

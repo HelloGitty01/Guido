@@ -169,7 +169,12 @@ for C in cities:
         islands.append((p, rr - 4.4)); C['rb'].add(p); done.append(p)
     tl = [p for p in cand if p not in C['rb'] and not any(math.dist(p, d) < rr + 30 for d, rr in islands)]
     R0.shuffle(tl)
-    for p in tl[:NTL[C['st']]]: tls.append((p, C['rot']))
+    for p in tl[:NTL[C['st']]]:
+        # orientamento del semaforo: quello della strada più importante che passa dall'incrocio (le vie non sono più tutte su una griglia)
+        cand_ = [(R_, R_['P'].index(p)) for R_ in C['roads'] if p in R_['P']]
+        if not cand_: tls.append((p, C['rot'])); continue
+        R_, q_ = min(cand_, key=lambda t: t[0]['c']); P_ = R_['P']; a_ = np.array(P_[min(q_ + 1, len(P_) - 1)]) - np.array(P_[max(q_ - 1, 0)])
+        tls.append((p, float(math.atan2(a_[1], a_[0]))))
 log('rotatorie', len(islands), 'semafori', len(tls))
 # ------------------------------------------------------------------ autostrada: due carreggiate e svincoli
 def offset_line(C, off):
@@ -735,6 +740,40 @@ def grid_cell(C, i, j):
     return None
 def church(x, z, rot, w, l, h):
     lms.append(['church', round(x, 1), round(z, 1), round(rot, 3), round(w, 1), round(l, 1), round(h, 1), round(float(hat(H, [x], [z])[0]) - 0.3, 2)])
+def start_lot(C, occ, rs, sw):
+    """Parcheggio a raso vicino al centro con l'accesso dalla strada: da qui parte l'auto quando si sceglie la città."""
+    cx, cz, r = C['u'], C['v'], C['r']; best = None
+    for Rd in rs:
+        if Rd['c'] not in (4, 5, 6, 7) or Rd['b'] or Rd['t'] or Rd.get('o') or Rd.get('r') == 'CV' or Rd['tag'] in ('rb',): continue
+        P = np.array(Rd['P']); cum = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
+        for k in range(1, len(P) - 2):
+            ka = max(0, int(np.searchsorted(cum, cum[k] - 18, 'right')) - 1); kb = min(len(P) - 1, int(np.searchsorted(cum, cum[k] + 18)))
+            if cum[k] - cum[ka] < 15 or cum[kb] - cum[k] < 15: continue
+            a, b = P[ka], P[kb]; t = b - a; Lt = np.hypot(*t)
+            if Lt < 30 or Lt < (cum[kb] - cum[ka]) * 0.98: continue
+            t = t / Lt
+            u_ = (P[k + 1] - P[k]) / (np.hypot(*(P[k + 1] - P[k])) or 1)
+            if abs(u_[0] * t[1] - u_[1] * t[0]) > 0.08: continue
+            d = math.hypot(P[k][0] - cx, P[k][1] - cz)
+            if d < 70 or d > r * 0.5: continue
+            for side in (1, -1):
+                n = np.array([-t[1], t[0]]) * side; o0 = Rd['w'] / 2 + sw + 1.0
+                q = P[k] + n * o0
+                rect = [tuple(q - t * 18), tuple(q + t * 18), tuple(q + t * 18 + n * 27), tuple(q - t * 18 + n * 27)]
+                pad = [tuple(q - t * 20 + n * 0.8), tuple(q + t * 20 + n * 0.8), tuple(q + t * 20 + n * 30), tuple(q - t * 20 + n * 30)]
+                if not occ.free(pad): continue
+                Rp = np.array(rect); hh = hat(H, Rp[:, 0], Rp[:, 1])
+                if hh.max() - hh.min() > 1.2 or abs(float(Rd['h'][k]) - float(hat(H, [q[0]], [q[1]])[0])) > 0.8: continue
+                if min(waterdist[gidx(*p)] for p in rect) < 15: continue
+                sc = d + (0 if Rd['c'] >= 6 else 60)
+                if best is None or sc < best[0]: best = (sc, Rd, k, n, rect, q, o0)
+    if not best: return None
+    _, Rd, k, n, rect, q, o0 = best
+    occ.poly(rect); areas.append([3, rect])
+    p0 = Rd['P'][k]; p1 = tuple(np.array(p0) + n * (o0 + 5)); h0 = float(Rd['h'][k])
+    pieces.append({'P': [p0, tuple(np.array(p0) + n * (o0 * 0.5)), p1], 'h': np.array([h0, h0, float(hat(H, [p1[0]], [p1[1]])[0])]), 'c': 8, 'w': 6.0, 'n': 'Parcheggio ' + C['n'], 'o': 0, 'ms': 20, 'r': '', 'b': 0, 't': 0, 'tag': 'lot'})
+    c = np.mean(np.array(rect), 0); C['slot'] = (float(c[0]), float(c[1]), float(math.atan2(n[1], n[0])))
+    return C['slot']
 def city_build(C):
     st = C['st']; cx, cz, r = C['u'], C['v'], C['r']; RR = r * 1.25 + 60
     occ = Raster(cx, cz, RR); carr = Raster(cx, cz, RR)
@@ -750,6 +789,7 @@ def city_build(C):
     for (p, r_) in islands:
         if math.dist(p, (cx, cz)) < RR: occ.dr.ellipse([p[0] - occ.x0 - r_ - 5, p[1] - occ.z0 - r_ - 5, p[0] - occ.x0 + r_ + 5, p[1] - occ.z0 + r_ + 5], fill=255)
     rot = C.get('rot', 0)
+    start_lot(C, occ, rs, sw)
     if 'val' in C:
         VL = C['val']
         for kind, ring in VL['areas']:
@@ -997,6 +1037,8 @@ def wring(ring): return [round(v, 1) for p in ring for v in W(p)]
 allc = cities + villages
 starts = []
 for C in cities:
+    if C.get('slot'):
+        x, z, a = C['slot']; starts.append([C['n'], round(x + OX, 1), round(z + OZ, 1), round(math.atan2(-math.sin(a), math.cos(a)), 4)]); continue
     best = None
     for R in C['roads']:
         P = R['P']
