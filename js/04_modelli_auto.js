@@ -290,12 +290,16 @@ const CARBEAM=(()=>{const c=document.createElement('canvas');c.width=128;c.heigh
       const T=TYPES[e.k]||{L:4.2};g.updateMatrix();L.makeScale(9,1,4.2).setPosition(T.L/2-0.2,0.07,0);M.multiplyMatrices(g.matrix,L);im.setMatrixAt(n++,M);}
     if(typeof pl!=='undefined'&&pl&&pl.lights&&pl.mesh&&pl.T&&n<CAP&&!pl.flip){const m=pl.mesh;m.updateMatrixWorld();const f=pl.flash?1.6:1;L.makeScale(22*f,1,11).setPosition(pl.T.L/2-0.3,0.07,0);M.multiplyMatrices(m.matrixWorld,L);im.setMatrixAt(n++,M);}
     im.count=n;im.instanceMatrix.needsUpdate=true;}};})();CARLOD.tier=(k,w,n)=>carTier(k,w,n);
-function updateCarLOD(){const cx=camera.position.x,cz=camera.position.z,R2=(MOBILE?40:QG.hi?130:90)**2,RS2=(MOBILE?10:14)**2,RT2=(MOBILE?25:45)**2,night=NIGHT||WX!=='clear',L=CARLOD.list;
+const _cfw=new THREE.Vector3();
+function updateCarLOD(){const cx=camera.position.x,cz=camera.position.z,RC2=(MOBILE?230:QG.hi?420:340)**2,fw=camera.getWorldDirection(_cfw),fl=Math.hypot(fw.x,fw.z)||1,fx=fw.x/fl,fz=fw.z/fl,R2=(MOBILE?40:QG.hi?130:90)**2,RS2=(MOBILE?10:14)**2,RT2=(MOBILE?25:45)**2,night=NIGHT||WX!=='clear',L=CARLOD.list;
   // via le auto non più in scena (zone smontate)
   if((CARLOD.prT=(CARLOD.prT||0)+1)>120){CARLOD.prT=0;CARLOD.list=L.filter(e=>e.g.parent);}
   const want={},pick=[];
   for(let i=0;i<L.length;i++){const e=L[i],g=e.g;if(!g.parent||!g.visible){continue;}const ud=g.userData;if(ud.nolod){e.core.visible=true;continue;}
-    const d2=(g.position.x-cx)**2+(g.position.z-cz)**2,st=e.stat&&!ud.mov,tier=d2<(st?RS2:RT2)?null:d2<R2?'mid':'lod';
+    const d2=(g.position.x-cx)**2+(g.position.z-cz)**2,st=e.stat&&!ud.mov;
+    // auto in sosta lontane o alle spalle della telecamera: non si disegnano (in città sono migliaia, e tanto sono dietro i palazzi)
+    if(st&&(d2>RC2||(d2>1600&&(g.position.x-cx)*fx+(g.position.z-cz)*fz<-25))){e.core.visible=false;continue;}
+    const tier=d2<(st?RS2:RT2)?null:d2<R2?'mid':'lod';
     if(!tier){e.core.visible=true;continue;}const key=e.k+'|'+tier;(want[key]||(want[key]=[])).push(e);}
   const used=new Set();
   for(const key in want){const[k,which]=key.split('|'),E=want[key],t=carTier(k,which,E.length);if(!t){E.forEach(e=>e.core.visible=true);continue;}used.add(t);

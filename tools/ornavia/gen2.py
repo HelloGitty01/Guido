@@ -63,9 +63,20 @@ def crosses_hw(a, b):
         if segx(a, b, HC[k], HC[(k + 1) % NHW]): return True
     return False
 ni = 0
+import valdorna
+from shapely.geometry import Point
+VTREES = []
 for ci, (nm, cu, cv, r, st) in enumerate(CITIES):
     sp, jit, wv, ws, drop = STY[st]
     C = {'n': nm, 'u': cu, 'v': cv, 'r': r, 'st': st, 'sp': sp}
+    if st == 'capitale':
+        # la capitale ha una pianta sua (centro storico, viali, quartieri): vedi valdorna.py
+        C['rot'] = 0.0
+        VAL = valdorna.build(C, {'RIV': RIV, 'city_ok': city_ok, 'trees': VTREES})
+        C['val'] = VAL; C['nodes'] = VAL['nodes']; C['roads'] = []
+        for Rd in VAL['roads']:
+            R = add_road(Rd['P'], Rd['c'], Rd['w'], Rd['n'], o=Rd['o'], ref=Rd['ref'], tag='city%d' % ci); R['city'] = ci; R['main'] = Rd['c'] <= 4; C['roads'].append(R)
+        cities.append(C); continue
     rot = R0.uniform(-0.5, 0.5) if st not in ('lido', 'porto') else R0.uniform(-0.08, 0.08)
     if st == 'borgo': rot = 0.3
     C['rot'] = rot; ca, sa = math.cos(rot), math.sin(rot)
@@ -127,6 +138,8 @@ for C in cities:
         for q, p in enumerate(R['P']):
             if p in C['nodes'].values(): inc.setdefault(p, []).append((R, q))
     cand = [p for p, l in inc.items() if len(l) == 2 and all(0 < q < len(R['P']) - 1 for R, q in l) and any(R['c'] <= 6 for R, q in l)]
+    if 'val' in C:
+        islands.extend(C['val']['islands']); NRB['capitale'] = 0
     R0.shuffle(cand); ctr = C['nodes'].get((0, 0))
     done = []
     for p in cand:
@@ -164,11 +177,11 @@ def offset_line(C, off):
     for i in range(len(C)):
         d = hw_dir(i); out.append(C[i] + off * np.array([-d[1], d[0]]))
     return np.array(out)
-HWO = 6.6
+HWO = 8.9  # tre corsie per senso (carreggiata 13,8 m) e spartitraffico
 CA = offset_line(HC, HWO); CB = offset_line(HC, -HWO)
 # la carreggiata A va in avanti (lato destro), la B all'indietro
-hwA = add_road([tuple(p) for p in np.vstack([CA, CA[:1]])], 0, 10.2, 'Autostrada A1 Anello di Ornavia', o=1, ms=130, ref='A1', tag='hw')
-hwB = add_road([tuple(p) for p in np.vstack([CB, CB[:1]])[::-1]], 0, 10.2, 'Autostrada A1 Anello di Ornavia', o=1, ms=130, ref='A1', tag='hw')
+hwA = add_road([tuple(p) for p in np.vstack([CA, CA[:1]])], 0, 13.8, 'Autostrada A1 Anello di Ornavia', o=1, ms=130, ref='A1', tag='hw')
+hwB = add_road([tuple(p) for p in np.vstack([CB, CB[:1]])[::-1]], 0, 13.8, 'Autostrada A1 Anello di Ornavia', o=1, ms=130, ref='A1', tag='hw')
 FIX = {}  # quote imposte per chiave di vertice
 def K(p): return (int(round(p[0] * 10)), int(round(p[1] * 10)))
 for i in range(NHW):
@@ -348,6 +361,7 @@ for R in statali:
 log('cascine', len(farms))
 # ------------------------------------------------------------------ casa di Guido: villetta con garage in collina, vista lago
 HOME = None
+HOME_PIN = (4280.0, 7000.0)  # posizione storica della casa di Guido (coordinate locali)
 def place_home():
     global HOME
     lakeD = ndimage.distance_transform_edt(~LAKE) * STEP
@@ -378,6 +392,7 @@ def place_home():
                 if H[ii, jj] > h - 3 - t * 0.02: ok = False; break
             if not ok: continue
             sc = -abs(h - LV - 55) * 2 - math.hypot(x - vx, z - vz) / 60 - d / 5 - (blk.max() - blk.min()) * 3
+            if HOME_PIN: sc = -math.hypot(x - HOME_PIN[0], z - HOME_PIN[1])  # la casa resta dov'era
             if best is None or sc > best[0]: best = (sc, x, z, a, k)
     if not best: print('casa di Guido: nessun posto'); return
     _, x, z, al, k = best
@@ -416,7 +431,7 @@ sa_done = []
 RPT = cKDTree([p for R in roads if R['tag'] != 'hw' for p in R['P']])
 def sa_clear(i):
     dn = hw_dir(i); r = np.array([-dn[1], dn[0]])
-    return all(RPT.query(HC[k % NHW] + r * sg * 36)[0] > 45 for k in range(i - 34, i + 35, 4) for sg in (1, -1))
+    return all(RPT.query(HC[k % NHW] + r * sg * 39)[0] > 45 for k in range(i - 34, i + 35, 4) for sg in (1, -1))
 for frac, nm in zip((0.12, 0.45, 0.78), SA_NAMES):
     i0 = int(frac * NHW); best = None
     for i in range(i0 - 500, i0 + 501, 5):
@@ -434,13 +449,13 @@ for frac, nm in zip((0.12, 0.45, 0.78), SA_NAMES):
         if sgn < 0: ks = ks[::-1]
         k1, k2 = ks[0] % NHW, ks[-1] % NHW
         A0, A1 = car[k1], car[k2]
-        lane = [car[k % NHW] + out * 30 for k in ks[16:-16]]
+        lane = [car[k % NHW] + out * 33 for k in ks[16:-16]]
         P = bez(A0, A0 + dv * 70, lane[0] - dv * 50, lane[0])[:-1] + [tuple(p) for p in lane] + bez(lane[-1], lane[-1] + dv * 50, A1 - dv * 70, A1)[1:]
         R = add_road(P, 5, 7.0, nm, o=1, ms=50, tag='ramp')
         hh = HP[i]
         for q, p in enumerate(R['P']):
             if K(p) not in FIX: FIX[K(p)] = hh + (HP[k1] - hh) * max(0, 1 - q / 8) + (HP[k2] - hh) * max(0, 1 - (len(R['P']) - 1 - q) / 8)
-        c = car[i % NHW] + out * 30
+        c = car[i % NHW] + out * 33
         FUEL.append((float(c[0]), float(c[1]), float(math.atan2(dv[1], dv[0])), nm, 'hw'))
 nst = 0
 for R in sorted(statali, key=lambda R: -len(R['P'])):
@@ -593,6 +608,26 @@ def pick(a): return a[int(R0.random() * len(a))]
 def spec(st, f, x, z, C):
     """ -> (larghezza, profondità, distacco, altezza, tipo, negozi, tetto, colore) """
     rr = R0.random()
+    if st == 'capitale' and 'val' in C:
+        zn = C['val']['zone_at'](x, z)
+        if zn == 'centro': return (R0.uniform(8, 14), R0.uniform(13, 18), 0, R0.uniform(11, 21), pick([0, 4, 8, 8]), 1 if rr < 0.8 else 0, 1 if rr < 0.75 else 0, pick(PAL['hist']))
+        if zn == 'affari':
+            if rr < 0.5: return (R0.uniform(26, 40), R0.uniform(24, 36), 13, R0.uniform(70, 215), 2, 0, 0, pick(PAL['glass']))
+            if rr < 0.75: return (R0.uniform(30, 50), R0.uniform(18, 26), 8, R0.uniform(28, 50), 2, 1, 0, pick(PAL['glass']))
+            return (R0.uniform(22, 36), R0.uniform(16, 22), 6, R0.uniform(22, 40), 9, 1, 0, pick(PAL['mod']))
+        if zn == 'ricco':
+            if rr < 0.62: return (R0.uniform(12, 18), R0.uniform(11, 15), 15, R0.uniform(7, 11), pick([9, 8, 9]), 0, 0 if rr < 0.3 else 1, pick(PAL['pastel'] + PAL['mod']))
+            return (R0.uniform(16, 24), R0.uniform(13, 16), 3, R0.uniform(15, 22), pick([8, 0, 9]), 1, 0 if rr < 0.8 else 1, pick(PAL['hist'] + PAL['pastel']))
+        if zn == 'popolare':
+            if rr < 0.6: return (R0.uniform(34, 62), R0.uniform(12, 15), 11, R0.uniform(24, 42), 1, 1 if rr < 0.2 else 0, 0, pick(PAL['mod']))
+            if rr < 0.75: return (R0.uniform(20, 24), R0.uniform(20, 24), 14, R0.uniform(40, 58), 1, 0, 0, pick(PAL['mod']))
+            return (R0.uniform(16, 26), R0.uniform(12, 15), 4, R0.uniform(15, 24), pick([1, 9]), 1, 0, pick(PAL['mod']))
+        if zn == 'industria': return 'ind'
+        if zn == 'malfamata':
+            if rr < 0.35: return 'ind'
+            if rr < 0.6: return (R0.uniform(30, 55), R0.uniform(12, 14), 9, R0.uniform(20, 36), 1, 1 if rr < 0.45 else 0, 0, pick(PAL['ind'] + PAL['mod']))
+            return (R0.uniform(10, 18), R0.uniform(10, 13), 1, R0.uniform(9, 16), pick([4, 0, 5]), 1 if rr < 0.8 else 0, 1 if rr < 0.7 else 0, pick(PAL['hist']))
+        return (R0.uniform(16, 28), R0.uniform(12, 16), 5, R0.uniform(14, 26), pick([1, 9, 8]), 1 if rr < 0.35 else 0, 0 if rr < 0.7 else 1, pick(PAL['mod'] + PAL['pastel']))
     if st == 'capitale':
         ang = math.atan2(z - C['v'], x - C['u'])
         if f > 0.55 and abs(math.atan2(math.sin(ang - 0.1), math.cos(ang - 0.1))) < 0.62: return 'ind'
@@ -715,6 +750,43 @@ def city_build(C):
     for (p, r_) in islands:
         if math.dist(p, (cx, cz)) < RR: occ.dr.ellipse([p[0] - occ.x0 - r_ - 5, p[1] - occ.z0 - r_ - 5, p[0] - occ.x0 + r_ + 5, p[1] - occ.z0 + r_ + 5], fill=255)
     rot = C.get('rot', 0)
+    if 'val' in C:
+        VL = C['val']
+        for kind, ring in VL['areas']:
+            occ.poly(ring); areas.append([kind, ring])
+        occ.poly([tuple(p) for p in VL['piazza'].exterior.coords[:-1]])
+        lms.append(['duomo', [round(v, 1) for p in VL['duomo'] for v in p], round(gnd_of(VL['duomo']), 2)])
+        for p in VTREES:
+            if not occ.free([(p[0] - 1, p[1] - 1), (p[0] + 1, p[1] - 1), (p[0] + 1, p[1] + 1), (p[0] - 1, p[1] + 1)]) and not any(a[0] == 0 and Path(a[1]).contains_point(p) for a in VL['areas']): continue
+            trees.append(p)
+        occ.arr(); ca = carr.arr()
+        for Rd in rs:  # alberi dei viali (non quelli coi controviali, che li hanno già)
+            if Rd['c'] != 4 or Rd['b'] or Rd['w'] > 12.6: continue
+            P = np.array(Rd['P']); L = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
+            for s in np.arange(5, L[-1], 11):
+                k = min(int(np.searchsorted(L, s, side='right')) - 1, len(P) - 2); t = P[k + 1] - P[k]; t /= (np.hypot(*t) or 1); nr = np.array([-t[1], t[0]])
+                for sd in (1, -1):
+                    p = P[k] + t * (s - L[k]) + nr * sd * (Rd['w'] / 2 + 1.6); jj, ii = int(p[0] - carr.x0), int(p[1] - carr.z0)
+                    if 0 <= ii < carr.n and 0 <= jj < carr.n and ca[ii, jj] == 0 and math.hypot(p[0] - cx, p[1] - cz) < r: trees.append((p[0], p[1]))
+        # torri di design nella zona direzionale, nelle piazze interne degli isolati grandi
+        nt = 0
+        for f in VL['lots'] if False else []: pass
+        for x in np.arange(cx - r, cx + r, 55):
+            for z in np.arange(cz - r, cz + r, 55):
+                if VL['zone_at'](x, z) != 'affari' or R0.random() < 0.45: continue
+                if not VL['blob'].buffer(-40).contains(Point(x, z)) or not (24 < roadtree.query((x, z))[0] < 48): continue
+                rad = R0.uniform(13, 22); sides = int(R0.choice([5, 6, 8, 12, 3])); a0 = R0.uniform(0, 6.28)
+                ring = [(x + math.cos(a0 + k * 2 * math.pi / sides) * rad, z + math.sin(a0 + k * 2 * math.pi / sides) * rad * R0.uniform(0.75, 1.0)) for k in range(sides)]
+                chk = [(x + math.cos(a0 + k * 2 * math.pi / sides) * (rad + 9), z + math.sin(a0 + k * 2 * math.pi / sides) * (rad + 9)) for k in range(sides)]
+                if not occ.free(chk) or slope_at(x, z) > 0.2: continue
+                occ.poly(chk); hh = R0.uniform(70, 230); add_bld(ring, hh, 2, 0, 0, pick(PAL['glass'])); nt += 1
+                if R0.random() < 0.5:  # corpo più alto e stretto sopra
+                    ring2 = [(x + (px - x) * 0.62, z + (pz - z) * 0.62) for px, pz in ring]; blds.append([round(hh * R0.uniform(0.25, 0.45), 1), int(pick(PAL['glass'])), round(gnd_of(ring) + hh, 2), [round(v, 2) for p in ring2 for v in p], 0, [], round(hh, 1), 2, 0])
+        n = place_lots(occ, rs, st, sw, (cx, cz), r, C)
+        log('Valdorna: torri di design', nt)
+        sx, sz, sr = VL['smog']; lms.append(['smog', round(sx, 1), round(sz, 1), round(sr, 1)])
+        for zc in VL['zones']: lms.append(['zone'] + zc)
+        return n
     # piazza centrale (e Duomo per la città d'arte)
     pz = grid_cell(C, 0, 0)
     if pz and st not in ('alpino',):
@@ -848,15 +920,15 @@ for i in sa_done:
     nmx = [f[3] for f in FUEL if f[4] == 'hw'][sa_done.index(i) * 2].replace('Area di servizio ', '')
     for car, sg in ((CA, 1), (CB, -1)):
         for back, kind in ((110, 'hw1'), (45, 'hw2')):
-            k = (i - sg * back) % NHW; d = hw_dir(k) * sg; rr = np.array([-d[1], d[0]]); p = car[k] + rr * 8.4
+            k = (i - sg * back) % NHW; d = hw_dir(k) * sg; rr = np.array([-d[1], d[0]]); p = car[k] + rr * 10.6
             lms.append(['sign', round(p[0], 1), round(p[1], 1), round(math.atan2(d[1], d[0]), 4), kind, ['AREA DI SERVIZIO', nmx, kmtxt(back * 10 - 300) if kind == 'hw1' else '']])
 for i, nm in EX:
     for car, sg in ((CA, 1), (CB, -1)):
         for back, kind in ((95, 'hw1'), (32, 'hw2')):
-            k = (i - sg * back) % NHW; d = hw_dir(k) * sg; rr = np.array([-d[1], d[0]]); p = car[k] + rr * 8.4
+            k = (i - sg * back) % NHW; d = hw_dir(k) * sg; rr = np.array([-d[1], d[0]]); p = car[k] + rr * 10.6
             lms.append(['sign', round(p[0], 1), round(p[1], 1), round(math.atan2(d[1], d[0]), 4), kind, ['USCITA', nm, kmtxt(back * 10 - 250) if kind == 'hw1' else '']])
         # dopo lo svincolo: prossime uscite e distanze
-        k = (i + sg * 45) % NHW; d = hw_dir(k) * sg; rr = np.array([-d[1], d[0]]); p = car[k] + rr * 8.4
+        k = (i + sg * 45) % NHW; d = hw_dir(k) * sg; rr = np.array([-d[1], d[0]]); p = car[k] + rr * 10.6
         nxt = []
         for step in range(1, len(EX)):
             j, n2 = EX[(EX.index((i, nm)) + sg * step) % len(EX)]
@@ -953,6 +1025,7 @@ if HOME: trees = [p for p in trees if math.hypot(p[0] - HOME['x'], p[1] - HOME['
 tr = np.array([W(p) for p in trees]); tr = tr[np.lexsort((tr[:, 0], tr[:, 1] // 200))]; out['trees'] = enc(tr.ravel(), 2)
 def wl(L):
     k = L[0]
+    if k == 'zone': return [k, L[1], round(L[2] + OX, 1), round(L[3] + OZ, 1), L[4]]
     if k in ('monu', 'tower', 'chim', 'ship', 'crane', 'cows', 'church', 'smog', 'boat', 'island', 'tl', 'sign', 'bill'):
         L = list(L); L[1] = round(L[1] + OX, 1); L[2] = round(L[2] + OZ, 1); return L
     if k == 'duomo': return [k, [round(v + (OX if q % 2 == 0 else OZ), 1) for q, v in enumerate(L[1])], L[2]]

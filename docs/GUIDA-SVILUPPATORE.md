@@ -113,13 +113,16 @@ Il mondo non si disegna a mano: lo produce `tools/ornavia/gen2.py`.
 
 ```bash
 cd tools/ornavia
-pip install numpy scipy scikit-image pillow
+pip install numpy scipy scikit-image pillow shapely networkx
 python3 gen2.py            # scrive ornavia.json nella cartella corrente
 cp ornavia.json ../../models/ornavia.json
 ```
 
 - `terra.py` definisce terreno, lago, costa e le **dieci città** (nome, posizione, raggio, stile) nella lista `CITIES`. `gen1.py` scava fiume e porto. `gen2.py` traccia autostrada, statali, vie cittadine, paesi, edifici, alberi, distributori, casa di Guido, e scrive il file.
-- Il seme è fisso: a parità di codice esce sempre lo stesso mondo.
+- **Valdorna** (stile `capitale`) non è una griglia: la pianta la disegna `valdorna.py` — centro storico a vicoli con sensi unici (orientati in modo che tutto resti raggiungibile), piazza del Duomo, viali di circonvallazione sulle mura con controviale, corsi radiali verso le statali (tre con controviali alberati e parcheggi a pettine), circonvallazione esterna, lungofiume, parco dell'Orna e quartieri con griglie orientate sul loro corso: direzionale (grattacieli e torri di design), residenziale ricco a vie curve, popolare, industriale, malfamato. Le zone arrivano al gioco come `lms` di tipo `zone` (`malf`, `lusso`, `affari`, `pop`); i controviali hanno `ref` = `CV`; le aree di tipo 3 sono parcheggi a raso.
+- L'autostrada ha tre corsie per senso (carreggiata 13,8 m, `HWO` = 8,9) e il gioco non la allarga.
+- La casa di Guido resta dov'era (`HOME_PIN`), anche se le strade cambiano.
+- Il seme è fisso: a parità di codice esce sempre lo stesso mondo (a meno di piccole differenze fra versioni delle librerie).
 - Coordinate: il generatore lavora in metri locali (u verso est, v verso sud) e somma `OX = OZ = 8000` per passare alle coordinate del gioco.
 - Formato di `ornavia.json`: tre blocchi gzip in base64 — `gz` (strade, edifici, aree, luoghi, nodi del grafo), `hm` (mappa delle quote a 20 m, come differenze in decimetri) e `lm` (mappa del suolo). Il caricatore in `index.html` li decomprime con `DecompressionStream`.
 - `tools/ornavia/alpv/` contiene gli script usati una volta per i due paesi di montagna (Pradalto, Vallombra): il risultato è scritto direttamente in `ALPV` dentro `03_mondo_dati.js`. Gli script leggono da percorsi in `/tmp/alp` e vanno adattati prima di riusarli.

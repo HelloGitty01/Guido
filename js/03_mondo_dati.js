@@ -68,7 +68,7 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
   const roads=J.roads.map(([c,o,w,ms,n,ref,b,t,p])=>{const N=p.length/3,X=new Float64Array(N),Z=new Float64Array(N),Hh=new Float32Array(N),cum=new Float32Array(N);
     for(let i=0;i<N;i++){X[i]=p[i*3];Z[i]=p[i*3+1];Hh[i]=p[i*3+2];if(i)cum[i]=cum[i-1]+Math.hypot(X[i]-X[i-1],Z[i]-Z[i-1]);}
     // carreggiate più larghe: in campagna e in montagna +18% (almeno +1 m), in città +0.6 m (gli edifici restano dove sono)
-    if(c<8){let u=0,k=0;for(let i=0;i<N;i+=Math.max(1,(N/12)|0)){k++;if(cityAt(X[i],Z[i]))u++;}w=u/k>0.5?w+0.6:Math.max(w*1.18,w+1.0);}
+    if(c<8&&c!==0){let u=0,k=0;for(let i=0;i<N;i+=Math.max(1,(N/12)|0)){k++;if(cityAt(X[i],Z[i]))u++;}w=u/k>0.5?w+0.6:Math.max(w*1.18,w+1.0);}
     return {c,o,w,ms,n,ref,b,t,X,Z,Hh,cum,N};});
   // curve raccordate: nella realtà una strada non cambia mai direzione con uno spigolo, se non agli incroci.
   // Ogni vertice interno che non è condiviso con un'altra strada diventa un arco di cerchio, con il raggio minimo della sua categoria
