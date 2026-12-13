@@ -2411,11 +2411,19 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       TLS.forEach(T=>{if(Math.abs(T.x-pl.x)+Math.abs(T.z-pl.z)>40)return;const d=Math.hypot(T.x-pl.x,T.z-pl.z),inside=d<7;if(inside&&!T.in&&Math.abs(pl.vx)>2){const fx=Math.cos(pl.h),fz=-Math.sin(pl.h),s=tlState(T,tlGroup(T,fx,fz));if(s==='R'){pl.infr.rosso++;pl.infrMsg='Passato col rosso!';pl.infrT=3;ding(2);penalty('rosso');}}T.in=inside;});}
     // ---- strisce pedonali: agli incroci delle vie di città, qualche metro prima del centro dell'incrocio ----
     const DEG=new Uint8Array(NN);E.forEach(e=>{DEG[e.a]++;DEG[e.b]++;});
+    // un segno dipinto o un cartello appartiene alla sua strada: se cade dentro la carreggiata di un'altra (innesti ad angolo stretto, strade affiancate) si toglie (v181)
+    const inOther=(x,z,R,m=0.1)=>{for(const q of NW.near(x,z,0))if(q.R!==R&&!q.R.t&&q.d<q.R.w/2-m)return true;return false;};
+    const inAny=(x,z,m=0.1)=>{for(const q of NW.near(x,z,0))if(!q.R.t&&q.d<q.R.w/2-m)return true;return false;};
     const CWE=new Map(),CWR=new Map(),CWL=[];
     E.forEach((e,ek)=>{const R=NW.roads[e.ri];if(R.c<2||R.c>7||R.b||R.t||R.priv||e.len<24)return;
       for(const end of [0,1]){const node=end?e.b:e.a;if(DEG[node]<3)continue;const d=Math.min(e.len*0.3,5.4+R.w*0.12),s=end?e.len-d:d,q=roadPos(e,0,s,0);if(!NW.cityAt(q.x,q.z))continue;if(NW.J.lms.some(l=>l[0]==='island'&&Math.hypot(q.x-l[1],q.z-l[2])<l[3]+11))continue;
         const w={ek,s,end,R,cum:R.cum[e.i0]+s,x:q.x,z:q.z,h:q.h,dx:q.dx,dz:q.dz,w:R.w,occT:-9,waitT:-9};CWL.push(w);
         if(!CWE.has(ek))CWE.set(ek,[]);CWE.get(ek).push(w);if(!CWR.has(R))CWR.set(R,[]);CWR.get(R).push(w);}});
+    {const keep=[];for(const w of CWL){const nx=-w.dz,nz=w.dx,k=Math.max(1,Math.floor((w.w-0.4)/1.0));let bad=0;
+        for(let j=0;j<k;j++){const l=j-(k-1)/2;if(inOther(w.x+nx*l,w.z+nz*l,w.R,0.4))bad++;}
+        if(bad>Math.max(1,k*0.25))continue;if(keep.some(o=>Math.hypot(o.x-w.x,o.z-w.z)<Math.max(o.w,w.w)/2+3))continue;keep.push(w);}
+      const drop=new Set(CWL.filter(w=>!keep.includes(w)));(window.__mkA||(window.__mkA={}))['strisce tolte']=drop.size;window.__mkA['strisce']=keep.length;CWL.length=0;CWL.push(...keep);
+      CWE.forEach((L,k)=>{const L2=L.filter(w=>!drop.has(w));if(L2.length)CWE.set(k,L2);else CWE.delete(k);});CWR.forEach((L,k)=>{const L2=L.filter(w=>!drop.has(w));if(L2.length)CWR.set(k,L2);else CWR.delete(k);});}
     const ZB=(()=>{const MAXI=MOBILE?2400:4800,g=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),m=new THREE.MeshStandardMaterial({color:0xe6e6e0,roughness:0.85,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
       const im=new THREE.InstancedMesh(g,m,MAXI);im.count=0;im.receiveShadow=true;im.frustumCulled=false;scene.add(im);const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S=new THREE.Vector3(2.6,1,0.5),Y=new THREE.Vector3(0,1,0);let bx=1e9,bz=1e9;
       function upd(){if(Math.abs(pl.x-bx)+Math.abs(pl.z-bz)<150)return;bx=pl.x;bz=pl.z;let n=0;
@@ -2449,7 +2457,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       // ---- calcolo (una volta): per ogni arrivo a un incrocio, cosa disegnare ----
       const D=[],C=[];
       // cartello verticale: a 'dist' metri dalla fine dell'arco nel verso 'dir', 'off' a destra di chi viaggia, rivolto verso chi arriva (side: piastra parallela alla strada)
-      function sign(kind,e,dir,dist,off,side){if(dist<1||dist>e.len-1)return;const p=roadPos(e,dir,e.len-dist,off);const ry=side?Math.atan2(-p.dz,p.dx):Math.atan2(-p.dx,-p.dz);SG.push({kind,x:p.x,z:p.z,h:p.h,ry,dx:p.dx,dz:p.dz});}
+      function sign(kind,e,dir,dist,off,side){if(dist<1||dist>e.len-1)return;let p=roadPos(e,dir,e.len-dist,off);if(inAny(p.x,p.z,-0.3)){const A=window.__mkA||(window.__mkA={});p=roadPos(e,dir,e.len-dist,off+1.6);if(inAny(p.x,p.z,-0.3)){A['cartelli tolti']=(A['cartelli tolti']||0)+1;return;}A['cartelli spostati']=(A['cartelli spostati']||0)+1;}const ry=side?Math.atan2(-p.dz,p.dx):Math.atan2(-p.dx,-p.dz);SG.push({kind,x:p.x,z:p.z,h:p.h,ry,dx:p.dx,dz:p.dz});}
       const vdir=(e,fromNode)=>{const p=roadPos(e,fromNode===e.a?0:1,Math.min(6,e.len*0.4),0);return[p.dx,p.dz];};
       const ATN=new Map();E.forEach((e,k)=>{for(const nd of [e.a,e.b]){let l=ATN.get(nd);if(!l)ATN.set(nd,l=[]);l.push(k);}});
       const onRoad=(x,z,R)=>{for(const q of NW.near(x,z,0.4))if(q.d<q.R.w/2+0.3)return true;return false;};
@@ -2458,7 +2466,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           const dir=end?0:1,ti=vdir(e,nd),tx=-ti[0],tz=-ti[1];   // direzione di marcia verso l'incrocio
           let wmax=0;const outs=[];ks.forEach(k2=>{if(k2===k)return;const e2=E[k2],R2=NW.roads[e2.ri];wmax=Math.max(wmax,R2.w);if(e2.o&&nd!==e2.a)return;const o=vdir(e2,nd),a=Math.atan2(o[0]*(-tz)+o[1]*tx,o[0]*tx+o[1]*tz);outs.push(a);});
           const two=!e.o,lane=two?Math.min(R.w*0.21,2.1):0,lw=two?Math.min(R.w/2-0.4,3.3):Math.min(R.w-0.8,3.4),d0=wmax/2+(city?7.2:1.6),L=e.len;
-          const put=(kind,dist,off,len,wid,yaw=0)=>{if(dist>L-4)return;const p=roadPos(e,dir,L-dist,off);D.push({kind,x:p.x,z:p.z,h:p.h,a:Math.atan2(-p.dz,p.dx),len,wid});};
+          const put=(kind,dist,off,len,wid,yaw=0)=>{if(dist>L-4)return;const p=roadPos(e,dir,L-dist,off);if(inOther(p.x,p.z,R,0.2)||inOther(p.x+p.dx*len/2,p.z+p.dz*len/2,R,0.2)||inOther(p.x-p.dx*len/2,p.z-p.dz*len/2,R,0.2)){(window.__mkA||(window.__mkA={}))['segni tolti']=(window.__mkA['segni tolti']||0)+1;return;}D.push({kind,x:p.x,z:p.z,h:p.h,a:Math.atan2(-p.dz,p.dx),len,wid});};
           // frecce: solo se c'è una scelta
           const S=outs.some(a=>Math.abs(a)<0.6),Rt=outs.some(a=>a>=0.6&&a<2.5),Lt=outs.some(a=>a<=-0.6&&a>-2.5);const kind=S&&Rt&&!Lt?'aSR':S&&Lt&&!Rt?'aSL':!S&&Lt&&Rt?'aLR':!S&&Rt&&!Lt?'aR':!S&&Lt&&!Rt?'aL':null;
           if(kind&&L>45){put(kind,d0+17,lane,7.5,2.1);if(L>90&&!city)put(kind,d0+50,lane,7.5,2.1);}
@@ -2475,7 +2483,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       // sensi unici: freccia dipinta ogni 45 m, cartello blu di senso unico all'imbocco, divieto d'accesso all'uscita; divieti di sosta sulle vie strette
       const DEGJ=new Uint8Array(NN);E.forEach(e=>{DEGJ[e.a]++;DEGJ[e.b]++;});
       E.forEach((e,k)=>{const R=NW.roads[e.ri],L=e.len;if(R.c<2||R.c>8||R.b||R.t||R.priv||L<16)return;const rb=/^(Rotatoria|Largo)/.test(R.n||'');
-        if(e.o&&!rb){for(let s2=14;s2<L-14;s2+=45){const p=roadPos(e,0,s2,0);D.push({kind:'aS',x:p.x,z:p.z,h:p.h,a:Math.atan2(-p.dz,p.dx),len:6.5,wid:1.8});}
+        if(e.o&&!rb){for(let s2=14;s2<L-14;s2+=45){const p=roadPos(e,0,s2,0);if(inOther(p.x,p.z,R,0.2))continue;D.push({kind:'aS',x:p.x,z:p.z,h:p.h,a:Math.atan2(-p.dz,p.dx),len:6.5,wid:1.8});}
           if(DEGJ[e.a]>=3){sign('one',e,0,L-5,R.w/2+1.0,true);}
           if(DEGJ[e.b]>=3){sign('noentry',e,1,L-3.5,R.w/2+1.0);}}
         else if(!e.o&&R.c>=5&&R.c<=7&&R.w<9&&L>60&&NW.cityAt(e.ax||NX[e.a],NZ[e.a])&&hsh(k,77)<0.35)sign('nopark',e,0,L/2,R.w/2+1.0);});

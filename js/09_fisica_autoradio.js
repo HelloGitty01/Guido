@@ -430,7 +430,8 @@ function impact(vn,cx,cz,nx,nz){pl.hitT=simT;
 // ---- oggetti leggeri (cassonetti, sacchi, pile di gomme): restano nel lotto statico finché non vengono urtati, poi diventano oggetti mobili ----
 const LOOSE={cells:new Map(),dyn:[],mat:null},_LAX=new THREE.Vector3();
 function lkey(x,z){return Math.floor(x/8)+','+Math.floor(z/8);}
-function loose(T,pb,x,z,y,r,m,fn,wheels){const v0=pb.n;fn();const it={x,z,y,y0:y,r,m,pb,v0,v1:pb.n,T,wheels:!!wheels};(T.loose=T.loose||[]).push(it);const k=lkey(x,z);let l=LOOSE.cells.get(k);if(!l)LOOSE.cells.set(k,l=[]);l.push(it);}
+function loose(T,pb,x,z,y,r,m,fn,wheels){if(typeof NWT!=="undefined"&&NWT&&NW&&NW.near){for(const q of NW.near(x,z,0))if(!q.R.t&&q.d<q.R.w/2-0.2)return;}   // arredo mobile (cestini, panchine, tavolini...) mai sulla carreggiata (v181)
+  const v0=pb.n;fn();const it={x,z,y,y0:y,r,m,pb,v0,v1:pb.n,T,wheels:!!wheels};(T.loose=T.loose||[]).push(it);const k=lkey(x,z);let l=LOOSE.cells.get(k);if(!l)LOOSE.cells.set(k,l=[]);l.push(it);}
 function looseDrop(T){(T.loose||[]).forEach(it=>{const l=LOOSE.cells.get(it.k||lkey(it.x,it.z));if(l){const i=l.indexOf(it);if(i>=0)l.splice(i,1);}if(it.mesh){scene.remove(it.mesh);it.mesh.geometry.dispose();const j=LOOSE.dyn.indexOf(it);if(j>=0)LOOSE.dyn.splice(j,1);}});T.loose=[];}
 function looseDetach(it){const M=it.pb.m;if(!M)return false;const P=M.geometry.attributes.position,C=M.geometry.attributes.color,n=it.v1-it.v0,ox=it.x-it.pb.x0,oz=it.z-it.pb.z0;
   const pos=new Float32Array(n*3),col=new Float32Array(n*3);
