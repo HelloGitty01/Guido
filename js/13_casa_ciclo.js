@@ -278,7 +278,7 @@ function loop(now){
     ATM.frame(rearCam);scene.autoUpdate=false;renderer.setRenderTarget(MIRROR_RT);renderer.render(scene,rearCam);scene.autoUpdate=true;renderer.setRenderTarget(null);pl.ck.g.visible=!CKO.on;renderer.shadowMap.needsUpdate=shU;sky.position.copy(camera.position);}
   frameN++;updateMaples();updateCarLOD();if(NWT){NWT.update(dt);if(NWT.NEON)NWT.NEON.tick(dt,NWT.nightLv());if(NWT.BUSPAX)NWT.BUSPAX.tick(dt);}
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=(frameN&1)===1||!started;
-  PGI.frame(camera);if(WGRASS)WGRASS.frame(camera,dt);SHSWEEP(dt);ATM.frame(camera);renderer.render(scene,camera);PERF.frame(now);AUTOQ.frame(now);if(PCARD.want)PCARD.snap();if(SHOT.want)SHOT.snap();
+  PGI.frame(camera);if(WGRASS)WGRASS.frame(camera,dt);SHSWEEP(dt);if(MANIF)MANIF.frame(dt);ATM.frame(camera);renderer.render(scene,camera);PERF.frame(now);AUTOQ.frame(now);if(PCARD.want)PCARD.snap();if(SHOT.want)SHOT.snap();
   if(CKO.on){renderer.autoClear=false;renderer.clearDepth();renderer.render(CKO.hud,CKO.cam);renderer.autoClear=true;}
   requestAnimationFrame(loop);
 }

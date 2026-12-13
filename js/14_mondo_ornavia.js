@@ -2678,6 +2678,27 @@ vec2 gH(vec2 i){vec4 t=texture2D(uHt,(i+.5)/uHN);return vec2((floor(t.r*255.+.5)
 const SHSWEEP=(()=>{let t=0;const keep=o=>{const u=o.userData||{};return u.veh||u.role!==undefined||u.glb||u.body||u.tailM||u.mixer||u.human||o===pl.g||o===pl.mesh;};
   return dt=>{if((t-=dt)>0)return;t=1;for(const o of scene.children){if(!keep(o)){if(o.castShadow)o.castShadow=false;if(o.isGroup&&!o.userData.shs){o.userData.shs=1;o.traverse(c=>{c.castShadow=false;});}}}};})();
 
+// paesaggio "a manifesto" (v176): case, strade, arredo e terreno lasciano il materiale fisico (PBR, il più caro da disegnare) per uno semplice e opaco.
+// I veicoli e le persone non si toccano. Il nuovo materiale legge le proprietà da quello vecchio (colore, trasparenza, luci notturne restano in sincronia);
+// la luce diffusa del cielo che il PBR prendeva dall'ambiente qui è sostituita da un'amplificazione della luce emisferica.
+const MANIF=(()=>{if(window.__noPoster)return null;const cache=new Map(),done=new WeakSet(),U={uEnvK:{value:1.35}};let t=0;
+  const PX=['color','emissive','map','emissiveMap','emissiveIntensity','opacity','transparent','alphaTest','side','visible','vertexColors','alphaMap','aoMap','aoMapIntensity','lightMap','lightMapIntensity','depthWrite','depthTest','colorWrite','polygonOffset','polygonOffsetFactor','polygonOffsetUnits','blending','fog','flatShading','toneMapped'];
+  const def=THREE.Material.prototype.onBeforeCompile;
+  const conv=m=>{if(!m||!m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.onBeforeCompile!==def||m.userData.noPoster)return m;let p=cache.get(m);if(p)return p;
+    const r=m.roughness,metal=m.metalness>0.3,ei=m.envMapIntensity;p=new THREE.MeshPhongMaterial();p.name=m.name;
+    PX.forEach(k=>Object.defineProperty(p,k,{get:()=>m[k],set:()=>{},configurable:true}));
+    let own=0;Object.defineProperty(p,'version',{get:()=>m.version+own,set:v=>{own=v-m.version;},configurable:true});
+    Object.defineProperty(p,'envMap',{get:()=>metal?scene.environment:null,set:()=>{},configurable:true});
+    p.combine=THREE.MixOperation;p.reflectivity=metal?Math.min(0.6,m.metalness*0.55*(1.1-r)):0;
+    p.specular.setScalar(r>0.6?0:(1-r)*0.22);p.shininess=8+(1-r)*70;
+    const eiU={value:metal?ei*0.6:ei};p.onBeforeCompile=sh=>{sh.uniforms.uEnvK=U.uEnvK;sh.uniforms.uEI=eiU;
+      sh.fragmentShader='uniform float uEnvK;uniform float uEI;\n'+sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=1.+uEnvK*uEI;');};
+    p.customProgramCacheKey=()=>'poster1';cache.set(m,p);return p;};
+  const isLive=o=>{let v=false;o.traverse(c=>{const u=c.userData;if(u&&(u.veh||u.role!==undefined||u.mname||u.glb||u.body||u.human||u.mixer||u.ptree))v=true;});return v;};
+  const apply=o=>{if(done.has(o))return;done.add(o);if(o===pl.g||o===pl.mesh||o.isSkinnedMesh||isLive(o))return;
+    o.traverse(c=>{if(!c.isMesh||!c.material)return;if(Array.isArray(c.material))c.material=c.material.map(conv);else c.material=conv(c.material);});};
+  return window.__manif={U,conv,stat:()=>({cache:cache.size}),frame(dt){if((t-=dt)>0)return;t=0.5;const t0=performance.now();for(const o of scene.children){if(!done.has(o))apply(o);if(performance.now()-t0>3){t=0;break;}}}};})();
+
 if(NWT&&window.fillVia)window.fillVia();
 if(NWT){{const keep=new Set([sky,sun,sun.target,rain,destMark,skMesh,...dust,...clouds]);BASE0.forEach(o=>{if(!keep.has(o)&&!o.isLight)o.visible=false;});clouds.forEach(c=>{c.position.x+=8000;c.position.z+=8000;c.position.y+=950;});}camera.far=12000;camera.updateProjectionMatrix();const sd=document.getElementById('selDest');sd.innerHTML='';NWT.dests().forEach(([id,n])=>{const o=document.createElement('option');o.value=id;o.textContent=n;sd.appendChild(o);});
   if(PREF.dest&&[...sd.options].some(o=>o.value===PREF.dest))sd.value=PREF.dest;else{const c=[...sd.options].find(o=>o.textContent==='Como');if(c)sd.value=c.value;}}
