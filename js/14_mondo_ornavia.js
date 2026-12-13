@@ -797,7 +797,8 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
             else U.tuft.push([px,py,pz,0.25+w*0.35,0.55+w*0.75,a2,w<0.45?0xb5a46a:w<0.75?0x8f8f55:0x5f7a3a]);}   // erba alta secca e qualche ortica
           for(let k=0;k<4;k++){const a2=hsh(id+k*7,5)*6.283,rr=0.4+hsh(id+k,6)*r*0.7,px=x+Math.cos(a2)*rr,pz=z+Math.sin(a2)*rr;U.flat.push([px,g+(HG(px,pz)-g0)+0.03,pz,0.5+hsh(k,id+1)*0.9,1,a2,mont?0x6b5a3e:[0x7a5c34,0x8d7444,0x5e4b2e][k%3]]);}});   // foglie, rametti, aghi
         SH.frustumCulled=false;SH.renderOrder=1;scene.add(SH);T.dobj.push(SH);
-        for(const key of ['tuft','bush','flat','stone']){const A=U[key];if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.InstancedMesh(geo,ugM,A.length);
+        for(const key of ['bush','stone']){const A=U[key];   // v174: erba e foglie ora le fa WGRASS, un solo disegno attorno alla telecamera
+if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.InstancedMesh(geo,ugM,A.length);
           A.forEach(([px,py,pz,w,h,a2,col],q)=>{_Q.setFromAxisAngle(_U,a2);im.setMatrixAt(q,_M.compose(_V.set(px,py,pz),_Q,_S.set(w,key==='flat'?1:h,key==='flat'?w*0.6:w)));_C.setHex(col).convertSRGBToLinear();im.setColorAt(q,_C);});
           im.receiveShadow=true;im.userData.cx=(T.i+0.5)*TS;im.userData.cz=(T.j+0.5)*TS;scene.add(im);T.dobj.push(im);list.push(im);}}catch(e){console.warn('sottobosco',e);}}
       return{sm,plane,tuft,bush,flat,stone,ugM,list,build,
@@ -1813,7 +1814,7 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
         else if(R>=8&&r<0.92){// giardinetto: prato, siepe, panchine, fontanella e qualche tiglio
           const S=Math.min(2*R-3,42);const gp=new THREE.Mesh(new THREE.PlaneGeometry(S,S),parkM);gp.rotation.set(-Math.PI/2,0,ry);gp.position.set(x,g+0.03,z);gp.receiveShadow=true;scene.add(gp);T.dobj.push(gp);
           // bordo del giardinetto: erba alta lasciata crescere in fila (al posto delle siepi a scatola); dentro la stessa erba, rasata
-          {const GL=[],c=[[-S/2,S/2],[S/2,S/2],[S/2,-S/2],[-S/2,-S/2]];for(let k=0;k<3;k++){const[a0,a1]=[P(...c[k]),P(...c[k+1])];grassBorder(GL,a0[0],a0[1],a1[0],a1[1],x+k);}
+          if(!WGRASS){const GL=[],c=[[-S/2,S/2],[S/2,S/2],[S/2,-S/2],[-S/2,-S/2]];for(let k=0;k<3;k++){const[a0,a1]=[P(...c[k]),P(...c[k+1])];grassBorder(GL,a0[0],a0[1],a1[0],a1[1],x+k);}
             const im=new THREE.InstancedMesh(TUFTG,TUFTM,GL.length),Mx=new THREE.Matrix4(),Qq=new THREE.Quaternion(),Yv=new THREE.Vector3(0,1,0),Vv=new THREE.Vector3(),Sv=new THREE.Vector3(),Cc=new THREE.Color();
             GL.forEach(([px,pz,h,w,a2,col],q)=>{Qq.setFromAxisAngle(Yv,a2);Mx.compose(Vv.set(px,g-0.02,pz),Qq,Sv.set(w,h,w));im.setMatrixAt(q,Mx);im.setColorAt(q,Cc.setHex(col).convertSRGBToLinear());});im.receiveShadow=true;im.userData.tuft=[x,z];TUFTS.push(im);scene.add(im);T.dobj.push(im);}
           box(0,0,0.3,1.6,1.6,0.6,0xb8b0a0);box(0,0,0.62,1.3,1.3,0.04,0x4a7fa8);
@@ -2648,6 +2649,51 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
 // ================= CITTÀ 3D FOTOREALISTICHE (Google Photorealistic 3D Tiles) =================
 // Solo fuori da claude.ai (su GitHub Pages). Le città sono in scala 1:1 come nel mondo Nord-Ovest,
 // quindi le piante OSM (collisioni, navigatore, minimappa) combaciano con le immagini 3D.
+
+// ---- erba e grano che si muovono al vento (v174) ----
+// un solo disegno: 16.000 ciuffi attorno alla telecamera, sempre gli stessi nello stesso punto del mondo, piegati da raffiche che corrono sui prati.
+// Prende il posto dei ciuffi sparsi per mattonella (oltre 2 milioni di triangoli e quasi 200 disegni). Le quote arrivano da una texture della mappa;
+// dove non c'è prato (strade, città, acqua) lo dice una piccola maschera locale, ricalcolata a pezzi mentre ci si sposta
+var WGRASS=NWT&&window.NWDATA?(()=>{const D=window.NWDATA,[GX0,GZ0,GS,NX,NZ]=NW.J.meta.grid,a=new Uint8Array(NX*NZ*4);
+  for(let i=0;i<NX*NZ;i++){const v=Math.max(0,Math.min(65535,Math.round(D.hm[i]*10)+32768));a[i*4]=v>>8;a[i*4+1]=v&255;a[i*4+2]=D.lm[i]?255:0;a[i*4+3]=255;}
+  const HT=new THREE.DataTexture(a,NX,NZ,THREE.RGBAFormat);HT.needsUpdate=true;
+  const MN=128,MS=2,mk=new Uint8Array(MN*MN),buf=new Uint8Array(MN*MN),MT=new THREE.DataTexture(mk,MN,MN,THREE.LuminanceFormat);MT.magFilter=MT.minFilter=THREE.LinearFilter;
+  const MB={value:new THREE.Vector4(0,0,MN*MS,MN*MS)};let job=null,mcx=1e9,mcz=1e9;
+  const row=(J,j)=>{for(let i=0;i<MN;i++){const x=J.x0+(i+.5)*MS,z=J.z0+(j+.5)*MS;buf[j*MN+i]=NW.surf(x,z)==='grass'&&!NW.cityAt(x,z)?0:255;}};
+  const finish=J=>{mk.set(buf);MT.needsUpdate=true;MB.value.set(J.x0,J.z0,MN*MS,MN*MS);};
+  const N=QG.lo?96:128,CS=1.5,CC={value:new THREE.Vector2()},TU={value:0};
+  const P=[];for(let k=0;k<5;k++){const an=k/5*6.283+.4,bx=Math.cos(an)*.16,bz=Math.sin(an)*.16,px=-Math.sin(an)*.05,pz=Math.cos(an)*.05;P.push(bx-px,0,bz-pz,bx+px,0,bz+pz,Math.cos(an)*.32,1,Math.sin(an)*.32);}
+  const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((v,i)=>i%3===1?1:0),3));
+  const ix=new Float32Array(N*N*2);for(let j=0;j<N;j++)for(let i=0;i<N;i++)ix.set([i,j],(j*N+i)*2);g.setAttribute('aIdx',new THREE.InstancedBufferAttribute(ix,2));g.instanceCount=N*N;
+  const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide});
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uCC:CC,uT:TU,uHt:{value:HT},uHB:{value:new THREE.Vector4(GX0,GZ0,GS,0)},uHN:{value:new THREE.Vector2(NX,NZ)},uMk:{value:MT},uMB:MB});
+    sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
+attribute vec2 aIdx;uniform vec2 uCC,uHN;uniform vec4 uHB,uMB;uniform sampler2D uHt,uMk;uniform float uT;varying vec3 vGC;
+float gh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}
+vec2 gH(vec2 i){vec4 t=texture2D(uHt,(i+.5)/uHN);return vec2((floor(t.r*255.+.5)*256.+floor(t.g*255.+.5)-32768.)/10.,t.b);}`)
+    .replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);')
+    .replace('#include <begin_vertex>',`vec2 cell=uCC+aIdx-${N/2}.;float r1=gh(cell),r2=gh(cell+17.3),r3=gh(cell+3.7);vec2 xz=(cell+vec2(r1,r2))*${CS};
+  vec2 f=(xz-uHB.xy)/uHB.z,i0=floor(f),fr=f-i0;vec2 A=gH(i0),B=gH(i0+vec2(1,0)),C=gH(i0+vec2(0,1)),D2=gH(i0+vec2(1,1));float y=mix(mix(A.x,B.x,fr.x),mix(C.x,D2.x,fr.x),fr.y),sl=length(vec2(B.x-A.x,C.x-A.x))/uHB.z;
+  vec2 mu=(xz-uMB.xy)/uMB.zw;float ins=step(0.,mu.x)*step(0.,mu.y)*step(mu.x,1.)*step(mu.y,1.);float wet=max(max(A.y,B.y),max(C.y,D2.y));
+  float s=(1.-smoothstep(64.,92.,length(xz-cameraPosition.xz)))*ins*(1.-smoothstep(.12,.3,texture2D(uMk,mu).r))*(1.-wet)*(1.-smoothstep(.4,.7,sl))*(1.-smoothstep(1000.,1080.,y));
+  float ht=(.4+.45*gn(xz/37.))*(.7+.6*r3)*s;float tip=position.y;vec3 lp=position;float an=r1*6.283,ca=cos(an),sa=sin(an);lp.xz=vec2(ca*lp.x-sa*lp.z,sa*lp.x+ca*lp.z);
+  float gu=gn(xz*.025-vec2(uT*.9,uT*.35));vec3 transformed=vec3(xz.x+lp.x*s,y+lp.y*ht-.02,xz.y+lp.z*s);
+  transformed.xz+=vec2(.92,.38)*(.12+.88*gu)*.5*tip*tip*ht+vec2(sin(uT*3.1+r2*6.28),cos(uT*2.7+r1*6.28))*.06*tip*ht;
+  vec3 c0=mix(vec3(.33,.45,.2),vec3(.6,.58,.33),smoothstep(.35,.75,gn(xz/45.)));c0=mix(c0,vec3(.42,.5,.26),smoothstep(380.,700.,y));
+  vGC=pow(c0*(.85+.3*r3)*(.58+.42*tip)+vec3(.05,.05,.02)*gu*tip,vec3(2.2));`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGC;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=vGC;');};
+  m.customProgramCacheKey=()=>'wgrass1';
+  const mesh=new THREE.Mesh(g,m);mesh.frustumCulled=false;mesh.userData.veh=0;scene.add(mesh);
+  function frame(cam,dt){const cx=cam.position.x,cz=cam.position.z;CC.value.set(Math.floor(cx/CS),Math.floor(cz/CS));TU.value=performance.now()/1000;
+    if(!job&&Math.hypot(cx-mcx,cz-mcz)>28){mcx=Math.round(cx/8)*8;mcz=Math.round(cz/8)*8;job={x0:mcx-MN*MS/2,z0:mcz-MN*MS/2,j:0};
+      if(MB.value.x===0&&MB.value.y===0){for(let j=0;j<MN;j++)row(job,j);finish(job);job=null;}}
+    if(job){const t0=performance.now();while(job.j<MN&&performance.now()-t0<2)row(job,job.j++);if(job.j>=MN){finish(job);job=null;}}}
+  return{frame,mesh};})():null;
+// ombre: le proiettano solo veicoli e persone (v174). Il resto del paesaggio le riceve: l'ombra dell'auto sulla strada resta, ma il passaggio delle ombre
+// non deve più ridisegnare case, alberi e lampioni di tutte le mattonelle
+const SHSWEEP=(()=>{let t=0;const keep=o=>{const u=o.userData||{};return u.veh||u.role!==undefined||u.glb||u.body||u.tailM||u.mixer||u.human||o===pl.g||o===pl.mesh;};
+  return dt=>{if((t-=dt)>0)return;t=1;for(const o of scene.children){if(!keep(o)){if(o.castShadow)o.castShadow=false;if(o.isGroup&&!o.userData.shs){o.userData.shs=1;o.traverse(c=>{c.castShadow=false;});}}}};})();
 
 if(NWT&&window.fillVia)window.fillVia();
 if(NWT){{const keep=new Set([sky,sun,sun.target,rain,destMark,skMesh,...dust,...clouds]);BASE0.forEach(o=>{if(!keep.has(o)&&!o.isLight)o.visible=false;});clouds.forEach(c=>{c.position.x+=8000;c.position.z+=8000;c.position.y+=950;});}camera.far=12000;camera.updateProjectionMatrix();const sd=document.getElementById('selDest');sd.innerHTML='';NWT.dests().forEach(([id,n])=>{const o=document.createElement('option');o.value=id;o.textContent=n;sd.appendChild(o);});

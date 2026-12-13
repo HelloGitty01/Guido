@@ -175,6 +175,22 @@ for(let i=0;i<80;i++){const n=pNodes.slice().sort(()=>Math.random()-0.5).sort((a
 // ---- pedoni di ogni tipo: donne, anziani, bambini (figure con articolazioni e camminata) e cani ----
 const PMAT=new Map();const pm=(c,o)=>{const k=c+'|'+(o?JSON.stringify(o):'');let m=PMAT.get(k);if(!m){m=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.85},o||{}));PMAT.set(k,m);}return m;};
 const PG={cyl:new THREE.CylinderGeometry(1,1,1,8).translate(0,-0.5,0),sph:new THREE.SphereGeometry(1,12,9),box:new THREE.BoxGeometry(1,1,1),cone:new THREE.CylinderGeometry(0.5,1,1,12,1,true).translate(0,-0.5,0)};
+
+// ---- passanti e cani disegnati tutti insieme (v174): sono fatti di quattro forme (cilindro, sfera, scatola, cono); invece di un disegno per pezzo
+// (oltre 500 in città) ogni fotogramma copiamo la posizione di ogni pezzo in quattro gruppi istanziati: 4 disegni in tutto, stesso aspetto e stesse animazioni
+const PGI=(()=>{const G=[PG.cyl,PG.sph,PG.box,PG.cone],CAP=8000,list=[];let ims=null;const _c=new THREE.Color();
+  function init(){ims=G.map(g=>{const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial(),CAP);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.setColorAt(0,_c);
+    m.instanceColor.setUsage(THREE.DynamicDrawUsage);m.count=0;m.frustumCulled=false;m.castShadow=true;m.userData.veh=1;scene.add(m);return m;});}
+  function reg(g){if(!g.userData.pgi){const parts=[];g.traverse(o=>{if(o.isMesh){const k=G.indexOf(o.geometry);if(k>=0){parts.push([o,k]);o.visible=false;}}});g.userData.pgi=parts;}
+    if(!g.userData.pgiIn){g.userData.pgiIn=1;list.push(g);}return g;}
+  const shown=o=>{for(;o;o=o.parent){if(!o.visible)return false;if(o.isScene)return true;}return false;};
+  function frame(cam){if(!ims)init();const n=[0,0,0,0],cx=cam.position.x,cz=cam.position.z;
+    for(let i=list.length-1;i>=0;i--){const g=list[i],u=g.userData;if(!g.parent){u.pgiOff=(u.pgiOff||0)+1;if(u.pgiOff>900){u.pgiIn=0;list.splice(i,1);}continue;}u.pgiOff=0;
+      if(Math.abs(g.position.x-cx)+Math.abs(g.position.z-cz)>260||!shown(g))continue;g.updateMatrixWorld(true);
+      for(const [o,k] of u.pgi){let p=o,v=true;while(p&&p!==g){if(p!==o&&!p.visible){v=false;break;}p=p.parent;}if(!v||n[k]>=CAP)continue;
+        ims[k].setMatrixAt(n[k],o.matrixWorld);ims[k].setColorAt(n[k],o.material.color);n[k]++;}}
+    for(let k=0;k<4;k++){ims[k].count=n[k];ims[k].instanceMatrix.needsUpdate=true;ims[k].instanceColor.needsUpdate=true;}}
+  return{reg,frame};})();
 const rp=a=>a[(Math.random()*a.length)|0];
 function makeHuman(kind){// kind: 'woman','oldw','oldm','child'
   const old=kind==='oldw'||kind==='oldm',fem=kind==='woman'||kind==='oldw',child=kind==='child',H=child?1.0+Math.random()*0.35:old?1.58+Math.random()*0.12:fem?1.6+Math.random()*0.14:1.72;
@@ -211,7 +227,7 @@ function makeHuman(kind){// kind: 'woman','oldw','oldm','child'
       lL.j.rotation.z=-Math.max(0,Math.sin(ph+1.4))*amp*1.3;lR.j.rotation.z=-Math.max(0,Math.sin(ph+1.4+Math.PI))*amp*1.3;
       aL.p.rotation.z=-sw*0.8;aR.p.rotation.z=cane?sw*0.25-0.25:sw*0.8;aL.j.rotation.z=0.25+Math.max(0,-sw)*0.4;aR.j.rotation.z=cane?0.5:0.25+Math.max(0,sw)*0.4;
       body.position.y=Math.abs(Math.cos(ph))*0.03*s-0.015*s;},hand:aR.j};
-  g.rotation.order='YXZ';return g;}
+  g.rotation.order='YXZ';return PGI.reg(g);}
 function makeDog(){const sz=rp([0.85,1.0,1.15,1.35]),col=rp([0x8d5524,0x2b2b2b,0xf2e8d5,0xc68642,0x6d4c41,0xd2a679]),c2=Math.random()<0.4?rp([0xffffff,0x2b2b2b]):col,fur=pm(col,{roughness:1}),fur2=pm(c2,{roughness:1});
   const g=new THREE.Group(),b=new THREE.Group();g.add(b);const s=sz*0.5;
   const M=(geo,mat,sx,sy,sz2,par,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.scale.set(sx,sy,sz2);m.position.set(x,y,z);m.castShadow=true;par.add(m);return m;};
@@ -221,7 +237,7 @@ function makeDog(){const sz=rp([0.85,1.0,1.15,1.35]),col=rp([0x8d5524,0x2b2b2b,0
   const legs=[[0.22,-0.08],[0.22,0.08],[-0.22,-0.08],[-0.22,0.08]].map(([x,z])=>{const p=new THREE.Group();p.position.set(x*s,0.36*s,z*s);b.add(p);M(PG.cyl,fur,0.035*s,0.36*s,0.035*s,p,0,0,0);return p;});
   const tail=new THREE.Group();tail.position.set(-0.32*s,0.5*s,0);b.add(tail);const tm=M(PG.cyl,fur,0.025*s,0.22*s,0.025*s,tail,0,0,0);tail.rotation.z=-2.3;
   g.userData={dog:true,anim(ph,t){const k=0.5;legs[0].rotation.z=Math.sin(ph)*k;legs[3].rotation.z=Math.sin(ph)*k;legs[1].rotation.z=-Math.sin(ph)*k;legs[2].rotation.z=-Math.sin(ph)*k;tail.rotation.x=Math.sin(t*9)*0.5;b.position.y=Math.abs(Math.sin(ph))*0.02;},collar:hd};
-  return g;}
+  return PGI.reg(g);}
 function pedPos(p){const a=p.from,b=p.edge.to,t=Math.min(1,p.t),dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;const ox=-dz/l,oz=dx/l,o=p.edge.cross?0:p.side+p.off;
   return{x:a.x+dx*t+ox*o,z:a.z+dz*t+oz*o,dx:dx/l,dz:dz/l};}
 function updatePeds(dt){const cam=camera.position;
