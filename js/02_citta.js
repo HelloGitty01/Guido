@@ -91,7 +91,8 @@ function heightAt(x,z){
 // edifici
 // finestra realistica: riflesso del cielo, tende o tapparella abbassata a varie altezze, vetro diviso; i rettangoli restano annotati per le luci notturne
 function glassWin(g,x,y,w,h){const T=g.getTransform();(g.canvas.__w=g.canvas.__w||[]).push([x*T.a+T.e,y*T.d+T.f,w*T.a,h*T.d]);
-  const gr=g.createLinearGradient(x,y,x+w*0.3,y+h);gr.addColorStop(0,'#9fb4c4');gr.addColorStop(0.45,'#5f7484');gr.addColorStop(1,'#3a4752');g.fillStyle=gr;g.fillRect(x,y,w,h);
+  if(PAINT){g.fillStyle='#3c5770';g.fillRect(x,y,w,h);g.fillStyle='#5f7f99';g.fillRect(x,y,w,h*0.3);g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.strokeStyle='rgba(235,244,250,.75)';g.lineWidth=Math.max(1.5,w*0.07);g.beginPath();g.moveTo(x+w*0.15,y+h*0.55);g.lineTo(x+w*0.55,y+h*0.12);g.stroke();g.restore();}   // vetro dipinto: blu pieno e un colpo di luce
+  else{const gr=g.createLinearGradient(x,y,x+w*0.3,y+h);gr.addColorStop(0,'#9fb4c4');gr.addColorStop(0.45,'#5f7484');gr.addColorStop(1,'#3a4752');g.fillStyle=gr;g.fillRect(x,y,w,h);}
   const r=Math.random();
   if(r<0.45){const c=['#efe9dc','#e6dcc6','#f4f1ea','#d9cdb5'][(Math.random()*4)|0];g.fillStyle=c;g.globalAlpha=0.85;g.fillRect(x,y,w*0.28,h);g.fillRect(x+w*0.72,y,w*0.28,h);g.globalAlpha=0.35;g.fillRect(x,y,w,h*0.12);g.globalAlpha=1;
     g.fillStyle='rgba(0,0,0,.08)';for(let k=2;k<w*0.28;k+=4){g.fillRect(x+k,y,1,h);g.fillRect(x+w*0.72+k,y,1,h);}}
