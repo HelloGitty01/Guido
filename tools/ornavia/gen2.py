@@ -529,7 +529,127 @@ def node_roads():
             if math.dist(P[i + 1], out[-1]) > 0.01: out.append(P[i + 1])
         R['P'] = out
     return n
+# strade spezzate (v179): un capo libero che finisce a pochi metri da un'altra strada si allunga fino a toccarla e diventa un incrocio.
+# Esclusi autostrada, rampe, cavalcavia, rotatorie, vialetti e distributori; niente collegamenti sopra l'acqua, attraverso altre strade o con una curva brusca.
+def join_ends(maxgap=25.0):
+    NOJ = ('hw', 'ramp', 'over', 'rb', 'home', 'fuel')
+    CELL = 50.0; grid = {}
+    for ri, R in enumerate(roads):
+        P = R['P']
+        for i in range(len(P) - 1):
+            a, b = P[i], P[i + 1]
+            for gx in range(int(min(a[0], b[0]) // CELL) - 1, int(max(a[0], b[0]) // CELL) + 2):
+                for gz in range(int(min(a[1], b[1]) // CELL) - 1, int(max(a[1], b[1]) // CELL) + 2):
+                    grid.setdefault((gx, gz), []).append((ri, i))
+    verts = {}
+    for ri, R in enumerate(roads):
+        for p in R['P']: verts.setdefault((round(p[0]), round(p[1])), set()).add(ri)
+    def shared(p, ri):
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                s2 = verts.get((round(p[0]) + dx, round(p[1]) + dz))
+                if s2 and (s2 - {ri}): return True
+        return False
+    def proj(p, a, b):
+        ex, ez = b[0] - a[0], b[1] - a[1]; l2 = ex * ex + ez * ez or 1e-9
+        t = max(0.0, min(1.0, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ez) / l2)); q = (a[0] + ex * t, a[1] + ez * t)
+        return math.dist(p, q), q, t
+    n = 0; ins = {}
+    for ri, R in enumerate(roads):
+        if R['tag'] in NOJ or len(R['P']) < 2: continue
+        P = R['P']
+        for end in (0, -1):
+            p = P[end]; inner = P[1] if end == 0 else P[-2]
+            if shared(p, ri): continue
+            best = None
+            for (rj, j) in grid.get((int(p[0] // CELL), int(p[1] // CELL)), []):
+                if rj == ri: continue
+                S = roads[rj]
+                if S['tag'] in ('hw', 'ramp', 'over'): continue
+                d, q, t = proj(p, S['P'][j], S['P'][j + 1])
+                gap = d - S['w'] / 2
+                if d < 0.3 or gap > maxgap: continue
+                if best is None or d < best[0]: best = (d, q, rj, j, t)
+            if not best: continue
+            d, q, rj, j, t = best
+            dv = (p[0] - inner[0], p[1] - inner[1]); dq = (q[0] - p[0], q[1] - p[1]); ld = math.hypot(*dv) or 1; lq = math.hypot(*dq) or 1
+            if (dv[0] * dq[0] + dv[1] * dq[1]) / (ld * lq) < math.cos(math.radians(65)): continue      # il prolungamento deve seguire la strada
+            if any(is_water(p[0] + dq[0] * k / 6, p[1] + dq[1] * k / 6) for k in range(7)): continue
+            bad = False
+            for (rk, k2) in grid.get((int(p[0] // CELL), int(p[1] // CELL)), []) + grid.get((int(q[0] // CELL), int(q[1] // CELL)), []):
+                if rk in (ri, rj): continue
+                if segx(p, q, roads[rk]['P'][k2], roads[rk]['P'][k2 + 1]): bad = True; break
+            if bad: continue
+            S = roads[rj]; a, b = S['P'][j], S['P'][j + 1]
+            if math.dist(q, a) < 3: q = a
+            elif math.dist(q, b) < 3: q = b
+            else: ins.setdefault((rj, j), []).append(q)
+            if end == 0: R['P'].insert(0, q)
+            else: R['P'].append(q)
+            n += 1
+    for (rj, j), L in sorted(ins.items(), key=lambda t: (t[0][0], -t[0][1])):
+        P = roads[rj]['P']; a = P[j]
+        for q in sorted(L, key=lambda q: -math.dist(q, a)): P.insert(j + 1, q)
+    return n
+log('capi collegati', join_ends())
 log('incroci inseriti', node_roads())
+# tratti doppi (v179): dove una strada corre per un tratto dentro la carreggiata di un'altra alla stessa altezza (due vie sovrapposte),
+# quel tratto, da incrocio a incrocio, si toglie alla meno importante. I due pezzi restanti finiscono su incroci: niente capi spezzati.
+def dedupe(step=5.0):
+    NOD = ('hw', 'ramp', 'over', 'rb')
+    CELL = 50.0; grid = {}
+    for ri, R in enumerate(roads):
+        if R['tag'] in NOD: continue
+        P = R['P']
+        for i in range(len(P) - 1):
+            a, b = P[i], P[i + 1]
+            for gx in range(int(min(a[0], b[0]) // CELL) - 1, int(max(a[0], b[0]) // CELL) + 2):
+                for gz in range(int(min(a[1], b[1]) // CELL) - 1, int(max(a[1], b[1]) // CELL) + 2):
+                    grid.setdefault((gx, gz), []).append((ri, i))
+    cnt = {}
+    for R in roads:
+        for p in R['P']: cnt[K(p)] = cnt.get(K(p), 0) + 1
+    OP = [list(R['P']) for R in roads]
+    def inside(p, ri):
+        for (rj, j) in grid.get((int(p[0] // CELL), int(p[1] // CELL)), ()):
+            if rj == ri: continue
+            S = roads[rj]; a, b = OP[rj][j], OP[rj][j + 1]
+            ex, ez = b[0] - a[0], b[1] - a[1]; l2 = ex * ex + ez * ez or 1e-9
+            t = max(0.0, min(1.0, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ez) / l2))
+            if math.hypot(p[0] - a[0] - ex * t, p[1] - a[1] - ez * t) < (S['w'] + roads[ri]['w']) / 2 * 0.55: return rj
+        return None
+    order = sorted(range(len(roads)), key=lambda k: (-roads[k]['c'], len(roads[k]['P'])))   # prima le meno importanti
+    removed = 0; dead = set(); new = []
+    for ri in order:
+        R = roads[ri]
+        if R['tag'] in NOD or ri in dead or R.get('hwx') or R.get('_rx'): continue
+        P = R['P']; cuts = [0] + [i for i in range(1, len(P) - 1) if cnt.get(K(P[i]), 0) > 1] + [len(P) - 1]
+        drop = []
+        for a0, b0 in zip(cuts[:-1], cuts[1:]):
+            pts = []
+            for i in range(a0, b0):
+                L = math.dist(P[i], P[i + 1]); k = max(1, int(L / step))
+                pts += [(P[i][0] + (P[i + 1][0] - P[i][0]) * q / k, P[i][1] + (P[i + 1][1] - P[i][1]) * q / k) for q in range(k)]
+            if len(pts) < 4: continue
+            hits = [inside(p, ri) for p in pts]; own = [h for h in hits if h is not None and h not in dead]
+            if len(own) >= 0.7 * len(pts):
+                tgt = max(set(own), key=own.count)
+                if roads[tgt]['c'] <= R['c']: drop.append((a0, b0))
+        if not drop: continue
+        keep = []; s0 = 0
+        for a0, b0 in drop:
+            if a0 > s0: keep.append(P[s0:a0 + 1])
+            s0 = b0
+        if s0 < len(P) - 1: keep.append(P[s0:])
+        removed += len(drop)
+        if not keep: dead.add(ri); continue
+        R['P'] = keep[0]
+        for Pk in keep[1:]:
+            R2 = dict(R); R2['P'] = Pk; new.append(R2)
+    for ri in sorted(dead, reverse=True): roads[ri]['P'] = []
+    roads[:] = [R for R in roads if len(R['P']) >= 2] + [R for R in new if len(R['P']) >= 2]
+    return removed
+log('tratti doppi tolti', dedupe())
 # ------------------------------------------------------------------ quote delle strade
 band = np.zeros_like(H, bool)
 d_r, _ = rivtree.query(np.stack([U.ravel(), V.ravel()], 1), distance_upper_bound=70); band = np.isfinite(d_r).reshape(H.shape)
@@ -1064,6 +1184,27 @@ out = {'meta': {'S': 1, 'SV': 1, 'OX': OX, 'OZ': OZ, 'grid': [OX, OZ, STEP, N, N
 FT = cKDTree([(f[0], f[1]) for f in FUEL]) if FUEL else None
 if FT is not None: trees = [p for p in trees if FT.query(p)[0] > 45]
 if HOME: trees = [p for p in trees if math.hypot(p[0] - HOME['x'], p[1] - HOME['z']) > 95]
+# alberi sulla carreggiata (v179): fuori, con un margine perché il tronco non tocchi l'asfalto (le gallerie non contano)
+def clear_trees(trees, margin=1.2):
+    CELL = 40.0; grid = {}
+    for R in pieces:
+        if R['t']: continue
+        P = R['P']; r = R['w'] / 2 + margin
+        for i in range(len(P) - 1):
+            a, b = P[i], P[i + 1]
+            for gx in range(int((min(a[0], b[0]) - r) // CELL), int((max(a[0], b[0]) + r) // CELL) + 1):
+                for gz in range(int((min(a[1], b[1]) - r) // CELL), int((max(a[1], b[1]) + r) // CELL) + 1):
+                    grid.setdefault((gx, gz), []).append((a, b, r))
+    keep = []
+    for p in trees:
+        ok = True
+        for a, b, r in grid.get((int(p[0] // CELL), int(p[1] // CELL)), ()):
+            ex, ez = b[0] - a[0], b[1] - a[1]; l2 = ex * ex + ez * ez or 1e-9
+            t = max(0.0, min(1.0, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ez) / l2))
+            if math.hypot(p[0] - a[0] - ex * t, p[1] - a[1] - ez * t) < r: ok = False; break
+        if ok: keep.append(p)
+    log('alberi tolti dalla strada', len(trees) - len(keep)); return keep
+trees = clear_trees(trees)
 tr = np.array([W(p) for p in trees]); tr = tr[np.lexsort((tr[:, 0], tr[:, 1] // 200))]; out['trees'] = enc(tr.ravel(), 2)
 def wl(L):
     k = L[0]

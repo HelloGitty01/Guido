@@ -350,6 +350,8 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
   const houseM=new THREE.MeshStandardMaterial({map:facTex,roughness:0.9}),hroofM=mat(0xffffff,{roughness:0.85,side:THREE.DoubleSide});
   const crownG=new THREE.IcosahedronGeometry(1,1),trunkG=new THREE.CylinderGeometry(0.12,0.18,1,6).translate(0,0.5,0),firG=new THREE.ConeGeometry(1,1,7).translate(0,0.5,0);
   const crownM=mat(0xffffff,{roughness:1}),firM=mat(0xffffff,{roughness:1}),trkM=mat(0x5b4633);
+  // un albero non nasce mai sulla carreggiata (v179): controllo unico per censimento, boschi, filari, piazze e viali (le gallerie non contano)
+  const onRoadW=(x,z,m)=>{const L=NW.near(x,z,m);for(const q of L)if(!q.R.t&&q.d<q.R.w/2+m)return true;return false;};
   const TREEV=(()=>{let sd=11;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
     const lump=(r,det,sx,sy,sz)=>{const g=new THREE.IcosahedronGeometry(r,det).toNonIndexed(),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+0.22*Math.sin(x*17.1+y*9.3)*Math.sin(z*13.7+x*5.1);p.setXYZ(i,x*k*sx,y*k*sy,z*k*sz);}return g;};
     const merge=parts=>{let n=0;parts.forEach(q=>n+=q.g.attributes.position.count);const P=new Float32Array(n*3),C=new Float32Array(n*3);let o=0;
@@ -430,7 +432,7 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
     Object.values(V).forEach(v=>{v.sh=v.parts.map(p=>{const im=new THREE.InstancedMesh(p.geo,p.mat,CAP);im.count=0;im.castShadow=true;im.receiveShadow=false;im.frustumCulled=false;im.visible=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(im);renderer.shadowMap.__hook.push(im);return im;});});
     Object.values(V).forEach(v=>{v.im=v.parts.map(p=>{const im=new THREE.InstancedMesh(p.geo,p.mat,CAP);im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(CAP*3).fill(1),3);im.instanceColor.setUsage(THREE.DynamicDrawUsage);im.count=0;im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(im);return im;});});
     // it: {v,x,z,m(Matrix4),c(Color),im,q,T}
-    const add=(T,it)=>{if(!V[it.v])return false;(T.hdt||(T.hdt=[])).push(it);it.T=T;return true;};
+    const add=(T,it)=>{if(!V[it.v]||onRoadW(it.x,it.z,1.0))return false;(T.hdt||(T.hdt=[])).push(it);it.T=T;return true;};
     const drop=T=>{if(T.hdt)T.hdt.forEach(it=>shown.delete(it));T.hdt=null;};
     // a fine costruzione della zona: gli alberi di quella zona diventano modelli 3D leggeri (e le sagome poligonali spariscono)
     const buildFar=T=>{if(!T.hdt)return;const by={};T.hdt.forEach(it=>{if(!it.far&&V[it.v]&&V[it.v].far)(by[it.v]||(by[it.v]=[])).push(it);});
@@ -1075,6 +1077,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         for(let k=0;k<n;k++){Q.setFromAxisAngle(Y,TF[k*5+3]);V.set(TF[k*5],TF[k*5+1],TF[k*5+2]);const sc=TF[k*5+4];S.set(sc,sc*(0.8+0.4*((k*37)%10)/10),sc);M.compose(V,Q,S);im.setMatrixAt(k,M);}
         im.position.set(x0,0,z0);im.frustumCulled=false;im.matrixAutoUpdate=false;im.updateMatrix();scene.add(im);T.objs.push(im);}}
     // marciapiedi rialzati con cordolo (interrotti agli incroci)
+    const swOver=(R,x,z,h)=>{const L=NW.near(x,z,0);for(const q of L)if(q.R!==R&&!q.R.t&&q.d<q.R.w/2-0.15&&Math.abs(q.h-h)<2.5)return true;return false;};
     {const A=[],Uv=[],I=[];const q4=(p,uv)=>{const s0=A.length/3;p.forEach(v=>A.push(v[0]-x0,v[1],v[2]-z0));uv.forEach(u=>Uv.push(u[0],u[1]));I.push(s0,s0+1,s0+2,s0+1,s0+3,s0+2);};
       runs.forEach((list,ri)=>{const R=NW.roads[ri];if(!NW.swRoad(R)||!NW.cityAt(R.X[list[0]],R.Z[list[0]]))return;const hw=R.w/2,W=NW.SWW,Hs=NW.SWH;
         list.forEach(i=>{const ax=R.X[i],az=R.Z[i],bx=R.X[i+1],bz=R.Z[i+1],L=Math.hypot(bx-ax,bz-az);if(L<0.5)return;if(!NW.cityAt((ax+bx)/2,(az+bz)/2))return;   // marciapiedi solo dentro l'abitato, tratto per tratto
@@ -1082,6 +1085,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           for(let k=0;k<n;k++){const t0=k/n,t1=(k+1)/n,mx=ax+(bx-ax)*(t0+t1)/2,mz=az+(bz-az)*(t0+t1)/2;if(NW.nearJ(mx,mz,11))continue;
             const p0x=ax+(bx-ax)*t0,p0z=az+(bz-az)*t0,p1x=ax+(bx-ax)*t1,p1z=az+(bz-az)*t1,h0=R.Hh[i]+(R.Hh[i+1]-R.Hh[i])*t0,h1=R.Hh[i]+(R.Hh[i+1]-R.Hh[i])*t1;
             for(const sd of [1,-1]){const ix=nx*sd*hw,iz=nz*sd*hw,ox=nx*sd*(hw+W),oz=nz*sd*(hw+W);
+              if(swOver(R,(p0x+p1x)/2+nx*sd*(hw+W/2),(p0z+p1z)/2+nz*sd*(hw+W/2),(h0+h1)/2)||swOver(R,p0x+ox,p0z+oz,h0)||swOver(R,p1x+ox,p1z+oz,h1)||swOver(R,p0x+ix*1.02,p0z+iz*1.02,h0))continue;   // dove un'altra strada passa di qui (incroci ad angolo stretto) il marciapiede si interrompe
               const a=[p0x+ix,h0+Hs,p0z+iz],b=[p1x+ix,h1+Hs,p1z+iz],c=[p0x+ox,h0+Hs,p0z+oz],d=[p1x+ox,h1+Hs,p1z+oz];
               q4([a,b,c,d],[[a[0]/2,a[2]/2],[b[0]/2,b[2]/2],[c[0]/2,c[2]/2],[d[0]/2,d[2]/2]]);
               q4([[a[0],h0+0.03,a[2]],[b[0],h1+0.03,b[2]],a,b],[[0,0],[L/n/2,0],[0,0.06],[L/n/2,0.06]]);
@@ -1994,7 +1998,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       GG.forEach((G,k)=>put(G.P,G.U,G.I,FAC[k][0],G.C));put(G1.P,G1.U,G1.I,stoneM,G1.C);put(GB.P,GB.U,GB.I,baseFloorM,GB.C);put(RP,null,RI,roofM,RC);put(TP,TU,TI,tileRoofVM,TC);put(DP,DU,DI,darkRoofM);put(XP,XU,XI,snowRoofM);put(SP,SU,SI,shopM);put(AP,null,AI,awnM,AC);put(NP,NU,NI,NEON.m);put(LGP,LGU,LGI,LOGO);put(PSP,PSU,PSI,POSTER);T.deh=DH.length?DH:null;if(ENT.length){const by={};const G0=new THREE.BoxGeometry(1,1,1),mm=new THREE.Mesh(G0),M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),UPv=new THREE.Vector3(0,1,0);for(const[M,w,hh,d,x,y,z,ry]of ENT){M4.compose(new THREE.Vector3(x,y,z),Q.setFromAxisAngle(UPv,ry),new THREE.Vector3(w,hh,d));(by[M]||(by[M]=[])).push(gBake(mm,M4));}for(const k in by){const me=new THREE.Mesh(gMerge(by[k]),ENTM[k]);me.castShadow=true;me.receiveShadow=true;scene.add(me);T.objs.push(me);}}TOWERX(T,CRP,SPI,x0,z0);}
     // alberi veri (censimento e filari)
     const tl=treeT.get(T.key);if(tl&&tl.length){const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S3=new THREE.Vector3(),co=new THREE.Color(),UPV=new THREE.Vector3(0,1,0);
-      const by=[[],[],[],[],[],[]];tl.forEach(ti=>{if(inPiaz(TR[ti*2],TR[ti*2+1],1))return;const C=NW.cityAt(TR[ti*2],TR[ti*2+1]),st=C&&C.st,r=hsh(ti,3);let v=r<0.82?0:1;
+      const by=[[],[],[],[],[],[]];tl.forEach(ti=>{if(inPiaz(TR[ti*2],TR[ti*2+1],1)||onRoadW(TR[ti*2],TR[ti*2+1],1.2))return;const C=NW.cityAt(TR[ti*2],TR[ti*2+1]),st=C&&C.st,r=hsh(ti,3);let v=r<0.82?0:1;
         if(st==='lido'||st==='porto')v=r<0.7?4:v;else if(st==='arte'||st==='terme')v=r<0.55?5:v;else if(st==='alpino')v=r<0.7?2:v;by[v].push(ti);});
       by.forEach((L,vi)=>{if(!L.length)return;const im=new THREE.InstancedMesh(TREEV[vi],treeVM,L.length);
         L.forEach((ti,q)=>{const x=TR[ti*2],z=TR[ti*2+1],g=gH(x,z),v=hsh(ti,7),s=(vi===4?10:vi===5?12:vi===2?10:vi?11:8)+v*5;const vv=TVARY(x,z,g,s);Q.copy(vv.q);im.setMatrixAt(q,M4.compose(V.set(x,vv.y+0.02,z),Q,S3.set(s*(0.9+0.2*hsh(ti,9)),s,s*(0.9+0.2*hsh(ti,5)))));
@@ -2068,10 +2072,11 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     if(R.length){const im=new THREE.InstancedMesh(roofG,hroofM,R.length);R.forEach(([x,y,z,w,h,d,rot],q)=>{Q.setFromAxisAngle(UP,rot+Math.PI/2);im.setMatrixAt(q,M4.compose(V.set(x,y,z),Q,S3.set(d,h,w)));co.setRGB(0.42+0.12*hsh(q,3),0.15+0.04*hsh(q,4),0.08);im.setColorAt(q,co);});im.castShadow=true;scene.add(im);T.dobj.push(im);}
     // varietà: altezze più diverse, qualche albero un filo inclinato; sui pendii il piede scende fino al punto più basso attorno al tronco (niente albero sospeso a valle)
     const vary=TVARY;
-    const inst=(geo,m,list,sx,ys,cf,hv)=>{if(!list.length)return;const im=new THREE.InstancedMesh(geo,m,list.length);list.forEach(([x,y0,z,s0],q)=>{const vv=vary(x,z,y0,s0),y=vv.y,s=s0*vv.k;im.setMatrixAt(q,M4.compose(V.set(x,y+ys*s,z),vv.q,S3.set(s*sx,s,s*sx)));cf(co,hsh(q,x|0));im.setColorAt(q,co);
+    const inst=(geo,m,list,sx,ys,cf,hv)=>{list=list.filter(([x,,z])=>!onRoadW(x,z,1.5));if(!list.length)return;const im=new THREE.InstancedMesh(geo,m,list.length);list.forEach(([x,y0,z,s0],q)=>{const vv=vary(x,z,y0,s0),y=vv.y,s=s0*vv.k;im.setMatrixAt(q,M4.compose(V.set(x,y+ys*s,z),vv.q,S3.set(s*sx,s,s*sx)));cf(co,hsh(q,x|0));im.setColorAt(q,co);
       if(HDT&&hv){const r=hsh(q,(z|0)+7),v=hv(x,z,r);if(v){const k=v==='lin'?1.05:v==='fir'?1.2:v==='pop'?1.0:0.95,Qr=vv.q.clone();HDT.add(T,{v,x,z,m:new THREE.Matrix4().compose(new THREE.Vector3(x,y-0.05,z),Qr,new THREE.Vector3(s*k*(0.9+0.2*r),s*k,s*k*(1.1-0.2*r))),c:co.clone(),im,q});}}});im.castShadow=true;scene.add(im);T.dobj.push(im);};
     // vicino ai laghi e al mare le latifoglie diventano palme
     const nearWater=(x,z)=>{for(const[dx,dz]of[[0,0],[50,0],[-50,0],[0,50],[0,-50]]){const lk=NW.lakeAt(x+dx,z+dz);if(lk&&NW.Hg(x+dx,z+dz)<NW.lakes[lk-1].lv+0.3)return true;}return false;};
+    {const ok=([x,,z])=>!onRoadW(x,z,1.5);const t2=tr.filter(ok),f2=fr.filter(ok);tr.length=0;tr.push(...t2);fr.length=0;fr.push(...f2);}
     inst(TREEV[3],treeVM,tr.map(([x,y,z,s])=>[x,y,z,s*1.3]),1.15,0,(c,v)=>c.setRGB(0.8+0.3*v,0.85+0.25*v,0.8),(x,z,r)=>nearWater(x,z)&&NW.Hg(x,z)<260?(r<0.5?'palm':'pop'):r<0.12?'pop':'lin');
     inst(TREEV[2],treeVM,fr.map(([x,y,z,s])=>[x,y,z,s*1.25]),0.85,0,(c,v)=>c.setRGB(0.85+0.25*v,0.9+0.2*v,0.85),()=>'fir');
     TUND.build(T,[...tr.map(([x,y,z,s])=>[x,y,z,s*1.3,0]),...fr.map(([x,y,z,s])=>[x,y,z,s*1.25,1])]);   // ombra di contatto e sottobosco

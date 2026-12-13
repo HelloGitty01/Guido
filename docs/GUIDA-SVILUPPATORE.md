@@ -129,6 +129,9 @@ cp ornavia.json ../../models/ornavia.json
 - Coordinate: il generatore lavora in metri locali (u verso est, v verso sud) e somma `OX = OZ = 8000` per passare alle coordinate del gioco.
 - Formato di `ornavia.json`: tre blocchi gzip in base64 — `gz` (strade, edifici, aree, luoghi, nodi del grafo), `hm` (mappa delle quote a 20 m, come differenze in decimetri) e `lm` (mappa del suolo). Il caricatore in `index.html` li decomprime con `DecompressionStream`.
 - `tools/ornavia/alpv/` contiene gli script usati una volta per i due paesi di montagna (Pradalto, Vallombra): il risultato è scritto direttamente in `ALPV` dentro `03_mondo_dati.js`. Gli script leggono da percorsi in `/tmp/alp` e vanno adattati prima di riusarli.
+- Pulizia delle strade (v179), dentro `gen2.py`: `join_ends` collega al vicino i capi liberi che finiscono a meno di 25 m da un'altra strada (se il prolungamento segue la strada, non passa sull'acqua né attraversa altre vie); `dedupe` toglie, da incrocio a incrocio, i tratti che corrono dentro la carreggiata di un'altra strada più importante; `clear_trees` toglie gli alberi a meno di 1,2 m dal bordo della carreggiata.
+- **Collaudo**: `python3 controllo.py` (in `tools/ornavia`) legge `models/ornavia.json` e conta alberi sulla carreggiata, tratti sovrapposti e capi spezzati, con le coordinate di gioco dei primi casi; esce con codice 1 se trova qualcosa. Lanciarlo dopo ogni rigenerazione. Alla v179: 0 alberi, 46 sovrapposizioni (quasi tutte innesti ad angolo molto stretto), 34 capi (in buona parte vicoli ciechi voluti).
+- Nel gioco, un controllo unico (`onRoadW` in `14`) impedisce a qualsiasi albero (censimento, boschi, filari, piazze, viali) di nascere sulla carreggiata, e i marciapiedi si interrompono dove passa un'altra strada (`swOver`).
 - Dopo la rigenerazione, provare almeno: partenza da casa, una città, l'autostrada, il navigatore verso una meta lontana.
 
 ---
