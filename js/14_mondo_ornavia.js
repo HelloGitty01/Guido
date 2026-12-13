@@ -58,6 +58,24 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
       .replace('#include <emissivemap_fragment>','{vec2 w=vFW.xz;float n1=fvn(w/700.0),n2=fvn(w/340.0+7.3),fr=smoothstep(350.0,1400.0,length(vViewPosition));vec2 ce=floor((w+vec2(n2*90.0,n1*70.0))/vec2(190.0,140.0));float f=fhs(ce),low=1.0-smoothstep(520.0,760.0,vFW.y);vec3 fld=f<0.2?vec3(0.78,1.08,0.74):f<0.38?vec3(1.26,1.02,0.6):f<0.5?vec3(0.9,0.74,0.62):f<0.6?vec3(0.68,0.86,0.66):f<0.66?vec3(1.12,1.08,0.84):vec3(1.0);vec3 tn=mix(vec3(1.12,1.0,0.8),vec3(0.8,0.98,0.82),n1)*(0.84+0.32*n2);diffuseColor.rgb*=mix(vec3(1.0),tn*mix(vec3(1.0),fld,0.7*low),0.3+0.6*fr);\n#ifdef USE_COLOR\n{float a=vPt.x,b=vPt.y;vec3 t=mix(vec3(0.8,1.03,0.8),vec3(1.18,1.04,0.72),smoothstep(0.3,0.72,a));t=mix(t,vec3(0.95,0.82,0.7),smoothstep(0.6,0.85,b)*0.6*smoothstep(0.45,0.7,a));diffuseColor.rgb*=mix(vec3(1.0),t,(1.0-0.6*fr)*(1.0-snW));}\n#endif\n}\n#include <emissivemap_fragment>');};
   terrM.customProgramCacheKey=()=>ROCK?'grass9r':'grass9';
   {const fb=farM.onBeforeCompile;farM.onBeforeCompile=sh=>{fb(sh);grassFrag2(sh);};}
+  // ---------- campi a mosaico (v178): appezzamenti rettangolari orientati a blocchi di 1,5 km, siepi scure ai bordi, solchi da vicino;
+  // prato, grano, arato, erba medica, colza. Solo in piano, in pianura e collina, dove il terreno è verde. Tutto nel colore: nessun oggetto in più ----------
+  const FIELD_GLSL=`float fdH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+vec4 fieldAt(vec2 w){float an=.4+1.1*fdH(floor(w/1500.));float ca=cos(an),sa=sin(an);vec2 q=vec2(ca*w.x-sa*w.y,sa*w.x+ca*w.y);vec2 cs=vec2(150.,95.);vec2 cl=floor(q/cs);float id=fdH(cl+3.1);
+  vec2 e2=(.5-abs(fract(q/cs)-.5))*cs;float e=min(e2.x,e2.y);return vec4(id,e,q.x,q.y);}
+vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec3(2.5,1.65,.42):id<.64?vec3(2.,1.05,.8):id<.78?vec3(.82,1.22,.66):id<.86?vec3(3.,2.3,.3):vec3(.75,.98,.8);
+  float st=(id>=.30&&id<.64)?1.+.09*sin(f.z*.9)*(1.-smoothstep(60.,260.,dist)):1.;float hd=1.-smoothstep(1.8,3.6+dist*.005,f.y);return mix(t*st,vec3(.42,.62,.4),hd*.9);}`;
+  window.FIELD_GLSL=FIELD_GLSL;
+  const fieldHook=(m,wp)=>{const ob=m.onBeforeCompile;m.onBeforeCompile=sh=>{ob(sh);
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vFSl;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvFSl=1.0-normalize(objectNormal).y;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vFSl;\n'+FIELD_GLSL).replace('#include <emissivemap_fragment>',`
+#ifdef USE_COLOR
+{float dist=length(vViewPosition);float gr=smoothstep(0.005,0.05,vColor.g-vColor.r)*smoothstep(0.12,0.2,dot(vColor.rgb,vec3(.333)));
+ float k=gr*(1.0-smoothstep(0.1,0.2,vFSl))*(1.0-smoothstep(480.0,620.0,${wp}.y));
+ if(k>0.01){vec3 ft=fieldTint(fieldAt(${wp}.xz),dist);diffuseColor.rgb*=mix(vec3(1.0),ft,k);}}
+#endif
+#include <emissivemap_fragment>`);};const ck=m.customProgramCacheKey;m.customProgramCacheKey=()=>ck()+'f1';};
+  fieldHook(terrM,'vFW');fieldHook(farM,'vWP');
   const ASF=window.HDON&&window.HDIMG&&HDIMG.asfalto;
   const roadTex=(kind,lanes)=>{const t=canvasTex(ASF?512:256,(g,n)=>{const pav=kind==='pv';g.fillStyle=pav?'#9d978c':'#45474b';g.fillRect(0,0,n,n);
       if(ASF&&!pav){g.globalAlpha=0.9;g.drawImage(ASF,0,0,n,n);g.globalAlpha=1;g.fillStyle='rgba(80,82,86,.25)';g.fillRect(0,0,n,n);}
@@ -358,7 +376,7 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
     // 5: cipresso slanciato (città d'arte e terme)
     {const parts=[{g:trunk(0.12,0.025,0.018),c:bark}];[0.18,0.34,0.5,0.66,0.8,0.92].forEach((y,k)=>parts.push({g:lump(0.085-k*0.009,1,1,2.0,1),c:[0.13,0.3,0.16],dy:y,shade:1}));V.push(merge(parts));}
     return V;})();
-  const treeVM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95});
+  const treeVM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95});if(QG.lo)treeVM.color.setRGB(0.7,0.76,0.68);   // senza ombre le chiome prendono tutto il sole e sembrano scolorite
   // ---------- alberi dettagliati (pacchetto HD): vicino alla camera i modelli veri, lontano le sagome di sempre ----------
   const HDT=(()=>{if(!window.HDON)return null;try{const V={};
     // passaggio graduale tra albero vero e albero lontano, in una fascia stretta: la retinatura è attaccata all'albero (prima era fissa sullo schermo e sembrava una griglia su cui scorrevano le chiome)
@@ -2708,7 +2726,7 @@ var WGRASS=NWT&&window.NWDATA?(()=>{const D=window.NWDATA,[GX0,GZ0,GS,NX,NZ]=NW.
   const MB={value:new THREE.Vector4(0,0,MN*MS,MN*MS)};let job=null,mcx=1e9,mcz=1e9;
   const row=(J,j)=>{for(let i=0;i<MN;i++){const x=J.x0+(i+.5)*MS,z=J.z0+(j+.5)*MS;buf[j*MN+i]=NW.surf(x,z)==='grass'&&!NW.cityAt(x,z)?0:255;}};
   const finish=J=>{mk.set(buf);MT.needsUpdate=true;MB.value.set(J.x0,J.z0,MN*MS,MN*MS);};
-  const N=QG.lo?96:128,CS=1.5,CC={value:new THREE.Vector2()},TU={value:0};
+  const N=QG.lo?64:128,CS=1.5,CC={value:new THREE.Vector2()},TU={value:0};
   const P=[];for(let k=0;k<5;k++){const an=k/5*6.283+.4,bx=Math.cos(an)*.16,bz=Math.sin(an)*.16,px=-Math.sin(an)*.05,pz=Math.cos(an)*.05;P.push(bx-px,0,bz-pz,bx+px,0,bz+pz,Math.cos(an)*.32,1,Math.sin(an)*.32);}
   const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(P.map((v,i)=>i%3===1?1:0),3));
   const ix=new Float32Array(N*N*2);for(let j=0;j<N;j++)for(let i=0;i<N;i++)ix.set([i,j],(j*N+i)*2);g.setAttribute('aIdx',new THREE.InstancedBufferAttribute(ix,2));g.instanceCount=N*N;
@@ -2748,7 +2766,7 @@ const SHSWEEP=(()=>{let t=0;const keep=o=>{const u=o.userData||{};return u.veh||
 const MANIF=(()=>{if(window.__noPoster)return null;const cache=new Map(),done=new WeakSet(),U={uEnvK:{value:1.35}};let t=0;
   const PX=['color','emissive','map','emissiveMap','emissiveIntensity','opacity','transparent','alphaTest','side','visible','vertexColors','alphaMap','aoMap','aoMapIntensity','lightMap','lightMapIntensity','depthWrite','depthTest','colorWrite','polygonOffset','polygonOffsetFactor','polygonOffsetUnits','blending','fog','flatShading','toneMapped'];
   const def=THREE.Material.prototype.onBeforeCompile;
-  const conv=m=>{if(!m||!m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.onBeforeCompile!==def||m.userData.noPoster)return m;let p=cache.get(m);if(p)return p;
+  const conv=m=>{if(!m||!m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.skinning||m.morphTargets||m.morphNormals||m.displacementMap||m.onBeforeCompile!==def||m.userData.noPoster)return m;let p=cache.get(m);if(p)return p;
     const r=m.roughness,metal=m.metalness>0.3,ei=m.envMapIntensity;p=new THREE.MeshPhongMaterial();p.name=m.name;
     PX.forEach(k=>Object.defineProperty(p,k,{get:()=>m[k],set:()=>{},configurable:true}));
     let own=0;Object.defineProperty(p,'version',{get:()=>m.version+own,set:v=>{own=v-m.version;},configurable:true});
@@ -2760,8 +2778,8 @@ const MANIF=(()=>{if(window.__noPoster)return null;const cache=new Map(),done=ne
     p.customProgramCacheKey=()=>'poster1';cache.set(m,p);return p;};
   const isLive=o=>{let v=false;o.traverse(c=>{const u=c.userData;if(u&&(u.veh||u.role!==undefined||u.mname||u.glb||u.body||u.human||u.mixer||u.ptree))v=true;});return v;};
   const apply=o=>{if(done.has(o))return;done.add(o);if(o===pl.g||o===pl.mesh||o.isSkinnedMesh||isLive(o))return;
-    o.traverse(c=>{if(!c.isMesh||!c.material)return;if(Array.isArray(c.material))c.material=c.material.map(conv);else c.material=conv(c.material);});};
-  return window.__manif={U,conv,stat:()=>({cache:cache.size}),frame(dt){if((t-=dt)>0)return;t=0.5;const t0=performance.now();for(const o of scene.children){if(!done.has(o))apply(o);if(performance.now()-t0>3){t=0;break;}}}};})();
+    o.traverse(c=>{if(!c.isMesh||!c.material||c.isSkinnedMesh||c.morphTargetInfluences)return;if(Array.isArray(c.material))c.material=c.material.map(conv);else c.material=conv(c.material);});};
+  return window.__manif={U,conv,stat:()=>({cache:cache.size}),frame(dt){U.uEnvK.value=scene.environment?1.35:0.15;if((t-=dt)>0)return;t=0.5;const t0=performance.now();for(const o of scene.children){if(!done.has(o))apply(o);if(performance.now()-t0>3){t=0;break;}}}};})();
 
 if(NWT&&window.fillVia)window.fillVia();
 if(NWT){{const keep=new Set([sky,sun,sun.target,rain,destMark,skMesh,...dust,...clouds]);BASE0.forEach(o=>{if(!keep.has(o)&&!o.isLight)o.visible=false;});clouds.forEach(c=>{c.position.x+=8000;c.position.z+=8000;c.position.y+=950;});}camera.far=12000;camera.updateProjectionMatrix();const sd=document.getElementById('selDest');sd.innerHTML='';NWT.dests().forEach(([id,n])=>{const o=document.createElement('option');o.value=id;o.textContent=n;sd.appendChild(o);});

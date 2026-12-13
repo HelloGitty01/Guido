@@ -642,13 +642,13 @@ const HZN={L:[],cx:null,cz:null,N:360,RF:[0,0,0.18,0.34,0.5,0.64,0.76,0.86,0.94,
         // versante illuminato o in ombra: pendenza della cresta rispetto alla direzione del sole
         const k0=Math.max(0,k-1),k1=Math.min(N,k+1),slope=(Ly.top[k1]-Ly.top[k0])/(Ly.amp*0.06),az=k/N*Math.PI*2,sa=Math.atan2(sun.position.z-camera.position.z,sun.position.x-camera.position.x),face=Math.max(-1,Math.min(1,slope*Math.sin(az-sa)*0.5));
         const shade=1+face*0.22*day;
-        for(let r=0;r<RN;r++){const q=r?RF[r]:0,nz=Ly.nz[k*RN+r],n2=Math.sin(k*0.37+r*1.9+Ly.sd)*0.5+0.5;
-          // in basso boschi e prati a macchie (verdi diversi, campi più chiari), poi roccia, neve sulle vette con un limite irregolare
-          c.copy(forest);if(q<0.5){tmp.copy(meadow).lerp(field,n2*0.6);c.lerp(tmp,(0.35+0.4*nz)*(1-q*1.6));}
-          c.lerp(rock,Math.min(1,Math.max(0,q-0.5)*2.2*Math.min(1,rel*1.6)+nz*0.22));c.multiplyScalar(shade*(0.92+0.16*nz));
-          if(rel>0.5&&q>0.66)c.lerp(snow,Math.min(1,(rel-0.5)*4)*Math.min(1,(q-0.66+0.1*(n2-0.5))*3.3)*(0.55+0.45*nz));if(dusk)c.lerp(dusk,0.3*day);
-          // foschia: più densa in basso (aria più spessa), ma con un velo del colore della campagna invece dell'azzurro pieno
-          tmp.copy(fc).multiply(LANDT).lerp(landHz,0.12*q*day);c.lerp(tmp,Math.min(1,Ly.hz+(1-Ly.hz)*Math.pow(1-q,2.2)*0.97));/* i piedi delle montagne sfumano nella stessa foschia del terreno lontano: emergono dalla foschia invece di galleggiarci sopra */const o=(k*RN+r)*3;C[o]=Math.max(0,c.r);C[o+1]=Math.max(0,c.g);C[o+2]=Math.max(0,c.b);}}
+        // stile "manifesto" (v178): ogni catena è una sagoma di un colore solo, più chiara e velata quanto più è lontana; il versante al sole appena più chiaro;
+        // neve solo sulla catena più lontana, con un bordo netto; i piedi sfumano nella foschia
+        const li=this.L.indexOf(Ly),hzL=[0.6,0.4,0.2][li]??0.3,snowT=0.8-0.08*Math.sin(k*0.21+Ly.sd);
+        for(let r=0;r<RN;r++){const q=r?RF[r]:0;
+          c.copy(forest).lerp(rock,0.25+0.2*li*0).multiplyScalar(shade*(1+0.06*q));
+          if(li===0&&rel>0.55&&q>snowT)c.copy(snow);if(dusk)c.lerp(dusk,0.3*day);
+          tmp.copy(fc).multiply(LANDT).lerp(landHz,0.12*q*day);c.lerp(tmp,Math.min(1,hzL+(1-hzL)*Math.pow(1-q,2.6)*0.95));const o=(k*RN+r)*3;C[o]=Math.max(0,c.r);C[o+1]=Math.max(0,c.g);C[o+2]=Math.max(0,c.b);}}
       Ly.me.geometry.attributes.color.needsUpdate=true;Ly.me.visible=WX!=='fog';}}};
 
 /* ---------- uccelli: stormi di passeri e rondini in campagna e ai margini delle città, aquile che veleggiano in montagna ----------

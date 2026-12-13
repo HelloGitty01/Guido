@@ -18,6 +18,7 @@ CFG.voce='sys';CFG.wg=false;
 if(!CFG.tc2){CFG.tc2=1;CFG.touchCtl='arco';}
 /* v48: nuove impostazioni predefinite (una volta sola): tutti i dettagli, qualità media, automatica */
 if(CFG.dv!==48){CFG.dv=48;CFG.q='media';CFG.autoQ=true;CFG.hd=true;CFG.blur=true;CFG.shake=true;CFG.mir=true;try{localStorage.setItem('sim_cfg',JSON.stringify(CFG));}catch(e){}}
+if(!CFG.weakV1){CFG.weakV1=1;if(window.WEAKDEV){CFG.q='bassa';CFG.hd=false;CFG.autoQ=true;}try{localStorage.setItem('sim_cfg',JSON.stringify(CFG));}catch(e){}}
 const PREF=(()=>{try{return JSON.parse(localStorage.getItem('sim_pref')||'{}');}catch(e){return{};}})();
 const RNG=(a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;})(SEED);
 const _rnd=Math.random;Math.random=RNG;
