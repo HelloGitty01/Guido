@@ -98,7 +98,7 @@ L'ultimo blocco di `14_mondo_ornavia.js` chiude l'avvio: nasconde il mondo di ri
 | Toccare il traffico di Valdovia | `TRF` in `14_mondo_ornavia.js` (la legge di inseguimento IDM è scritta lì dentro; `idm` in `05` serve solo al mondo di riserva) |
 | Cambiare i limiti di velocità | `NW.limit` in `03`, `limitAt` in `10` |
 | Aggiungere una modalità o una missione | riquadro `data-m` in `index.html`, `MODE`/`startRun` in `11`, lavori in `JOB` (`12`) |
-| Cambiare l'intro | Dalla v180 schermata iniziale e menu sono fermi: una foto (`shots/s1.webp`, `shots/s3.webp`) e il mondo 3D non si disegna finché il menu è aperto (`STILL` nel ciclo di `13`). Il codice del filmato (`CINE`, `DRONE` in `10`) resta, spento; l'intro della corsa si riaccende con `CFG.intro=true` |
+| Cambiare l'intro | Dalla v183 la schermata iniziale è il filmato `video/intro.mp4` (10 s, senza audio, si ferma sull'ultima immagine col titolo; immagini di riserva `video/intro_inizio.jpg` e `video/intro_fine.jpg`). Il menu ha come sfondo `video/menu_sfondo.jpg` e il mondo 3D non si disegna finché è aperto. La musica dei menu, in loop, è `music/sigla.mp3` (`SIGLA` in `index.html`). Con lo stile dipinto il menu usa il tema crema e corallo (`body.paint` in `index.html`) |
 | Ritoccare la luce, il meteo, le stagioni | `envAt`, `applyEnv` (`10`); stagioni in testa a `14` |
 | Foschia, colori, ora dorata, ombre delle nuvole | blocchi `fog_*` e `guidoGrade` in `01_base.js`; i dati arrivano dall'oggetto `ATM`, aggiornato a ogni fotogramma prima del disegno |
 | Cambiare menu, testi, crediti | `index.html` (struttura) e `11` (comportamento) |

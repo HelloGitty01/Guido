@@ -335,6 +335,12 @@
   #splash>img{width:min(520px,70vw)!important}
   /* ===== schermata iniziale cinematografica: bande, targa nella banda alta, sottotitolo a destra in basso, pulsante in vetro granata ===== */
   #splash{background:#000!important}#splash .shots{display:none!important}
+  /* v183: filmato iniziale al posto delle foto; il titolo è dentro il filmato */
+  #splash.vid{background:#0b0d14!important}#splash .introV{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+  #splash.vid>img.logo,#splash.vid .sub,#splash.vid .grade,#splash.vid .lbT,#splash.vid .lbB{display:none!important}
+  #splash.vid #splGo{position:absolute;left:50%;bottom:13vh;transform:translateX(-50%);z-index:4;font:800 18px/1 system-ui,sans-serif!important;letter-spacing:.04em;padding:14px 34px!important;border-radius:999px!important;border:3px solid #fff8ec!important;background:#e8794a!important;color:#fff!important;box-shadow:0 5px 0 #b9532b,0 10px 24px rgba(0,0,0,.35)!important;opacity:0;transition:opacity .8s}
+  #splash.vid.fine #splGo,#splash.vid #splGo:focus{opacity:1}
+  #splash.vid #loadBox,#splash.vid #ldTxt{z-index:4;text-shadow:0 1px 6px rgba(0,0,0,.6)}#splash.vid .copy{z-index:4;text-shadow:0 1px 6px rgba(0,0,0,.7)}
   #splash.still .shots{display:block!important}#splash.still .shots img{animation:none!important;transition:none!important}#splash.still .shots img:not(.on){display:none}
   /* menu: sfondo fermo (una foto), il mondo 3D non si disegna finché il menu è aperto */
   #menu{background:linear-gradient(90deg,rgba(6,8,11,.9) 0,rgba(6,8,11,.7) 52%,rgba(6,8,11,.45) 100%),url(shots/s3.webp) center/cover no-repeat #111!important}
@@ -375,11 +381,34 @@
   body.mob #steerInd{bottom:50px}body.mob #gripInd{bottom:52px}
   body.mob #navBox{top:10px!important}
   body.mob #cashHud{bottom:50px}
+
+  /* ===== v183: menu nello stile dipinto del gioco (attivo con "Stile dipinto"): carta color crema, arancio corallo, angoli morbidi, cielo del filmato dietro ===== */
+  body.paint #menu{background:linear-gradient(90deg,rgba(255,248,236,.55) 0,rgba(255,248,236,.25) 55%,rgba(255,248,236,0) 100%),url(video/menu_sfondo.jpg) center/cover no-repeat #f3e6cf!important;color:#3d3328!important}
+  body.paint #menu .card{background:rgba(255,250,241,.92)!important;border:2px solid rgba(120,90,60,.16)!important;border-radius:18px!important;box-shadow:0 5px 0 rgba(120,90,60,.13),0 14px 30px rgba(60,40,20,.12)!important;color:#3d3328!important;backdrop-filter:none!important}
+  body.paint #menu h2,body.paint #menu h3{color:#c2552e!important;letter-spacing:.02em!important;text-transform:none!important;font-weight:800!important}
+  body.paint #menu .note,body.paint #menu label,body.paint #menu span{color:#6b5a48!important}
+  body.paint #menu .tabs{background:transparent!important;border:none!important;gap:6px!important}
+  body.paint #menu .tabs button{background:rgba(255,250,241,.82)!important;color:#5a4a3a!important;border:2px solid rgba(120,90,60,.15)!important;border-radius:999px!important;padding:7px 14px!important;font-weight:700!important;letter-spacing:.02em!important;text-transform:none!important;box-shadow:0 3px 0 rgba(120,90,60,.12)!important}
+  body.paint #menu .tabs button.on{background:#e8794a!important;color:#fff!important;border-color:#fff3e4!important;box-shadow:0 3px 0 #b9532b!important}
+  body.paint #menu .mode,body.paint #menu .loc button,body.paint #menu .destGrid button{background:#fff8ec!important;border:2px solid #ecdcc4!important;border-radius:14px!important;color:#3d3328!important;box-shadow:0 3px 0 rgba(120,90,60,.1)!important}
+  body.paint #menu .mode b,body.paint #menu .loc b{color:#3d3328!important}
+  body.paint #menu .mode.sel,body.paint #menu .loc button.sel,body.paint #menu .destGrid button.sel{background:#ffe3cc!important;border-color:#e8794a!important;box-shadow:0 3px 0 #e8794a!important}
+  body.paint #menu select,body.paint #menu input[type=text],body.paint #menu input[type=number]{background:#fffdf8!important;color:#3d3328!important;border:2px solid #dccab0!important;border-radius:10px!important}
+  body.paint #menu button{border-radius:12px}
+  body.paint #menu button.sm,body.paint #menu #exitBtn,body.paint #menu #contBtn{background:#fff8ec!important;color:#5a4a3a!important;border:2px solid #dccab0!important;border-radius:999px!important}
+  body.paint #go{background:#e8794a!important;border:3px solid #fff8ec!important;border-radius:999px!important;color:#fff!important;box-shadow:0 5px 0 #b9532b,0 10px 22px rgba(80,40,20,.25)!important;font-weight:800!important}
+  body.paint #go:hover{background:#f08a5b!important}
+  body.paint #menu .brand img.logo{filter:drop-shadow(0 6px 10px rgba(80,50,30,.35))!important}
+  body.paint #menu input[type=range]{accent-color:#e8794a}body.paint #menu input[type=checkbox]{accent-color:#e8794a}
+  body.paint #sigHint{background:rgba(255,248,236,.85)!important;color:#5a4a3a!important;border:2px solid #dccab0!important}
 </style>
 </head>
 <body>
-<div id="splash"><div class="shots"><img alt="" src="shots/s1.webp" class="on"><img alt="" src="shots/s3.webp"><img alt="" src="shots/s2.webp"><img alt="" src="shots/s5.webp"><img alt="" src="shots/s4.webp"></div><div class="grade"></div><div class="lbT"></div><div class="lbB"></div><img alt="Guido" class="logo" src="img/logo_plate.webp"><div class="sub">Driving in Valdovia</div><div id="loadBox"><div class="bar"><i id="ldBar"></i></div></div><div class="st" id="ldTxt">Accendo il motore… <b>0%</b></div><button id="splGo">Let's go !</button><div class="copy">© 2026 · Hopthop Studio</div></div>
-<script>(()=>{const L=document.querySelectorAll('#splash .shots img');let i=0;const t=setInterval(()=>{const sp=document.getElementById('splash');if(!sp||sp.style.display==='none'){clearInterval(t);return;}L[i].classList.remove('on');i=(i+1)%L.length;L[i].classList.add('on');},5200);})();</script>
+<script>try{if(JSON.parse(localStorage.getItem('sim_cfg')||'{}').paint!==false)document.body.classList.add('paint');}catch(e){document.body.classList.add('paint');}</script>
+<div id="splash" class="vid"><video id="introV" class="introV" src="video/intro.mp4" poster="video/intro_inizio.jpg" muted playsinline autoplay preload="auto"></video><div class="grade"></div><div class="lbT"></div><div class="lbB"></div><img alt="Guido" class="logo" src="img/logo_plate.webp"><div class="sub">Driving in Valdovia</div><div id="loadBox"><div class="bar"><i id="ldBar"></i></div></div><div class="st" id="ldTxt">Accendo il motore… <b>0%</b></div><button id="splGo">Let's go !</button><div class="copy">© 2026 · Hopthop Studio</div></div>
+<script>(()=>{const v=document.getElementById('introV');if(!v)return;   // filmato iniziale (10 s): parte da solo, senza audio; finito resta fermo sull'ultima immagine col titolo
+  const fine=()=>{v.poster='video/intro_fine.jpg';document.getElementById('splash').classList.add('fine');};v.addEventListener('ended',fine);
+  const p=v.play();if(p&&p.catch)p.catch(()=>{v.removeAttribute('src');v.load();fine();});})();</script>
 <div id="ctrlOv" style="position:fixed;inset:0;background:rgba(8,10,14,.92);display:none;align-items:flex-start;justify-content:center;z-index:9;overflow:auto"><div style="background:#141a22;border:1px solid #2f3a48;border-radius:14px;padding:16px 20px;max-width:620px;width:94%;margin:20px 0;font-size:14px">
 <h2 style="margin:0 0 6px">Comandi</h2><div id="ctrlBody"></div><button id="ctrlReset" class="sm">Ripristina predefiniti</button> <button id="ctrlClose">Chiudi</button></div></div>
 <style>#ctrlBody table{width:100%;border-collapse:collapse}#ctrlBody td{padding:3px 4px;border-bottom:1px solid #222b36}#ctrlBody button{min-width:110px}#ctrlBody h3{margin:12px 0 4px;font-size:15px}</style>
@@ -502,7 +531,7 @@
 <ul style="padding-left:18px;margin:0"><li>Sigla: "Driving" – nastelbom</li><li>Radio Guido: "Broken Radio" – mangmaru · "Radio Active" – BearStockMusic · "Radio Jingle" – Alex Morgan · "Got a Space Shuttle Parked in My Yard" (cover) – Tim Kraaijvanger</li></ul>
 <p style="opacity:.7;margin:10px 0 0">Licenza CC BY 4.0: creativecommons.org/licenses/by/4.0 · Tutto il resto (mondo, fisica, audio, plancia) è generato dal programma.</p>
 </div></div></section><section class="card span sup supSm"><h2>♥ Supporta Guido !</h2><p>Guido è gratis e senza pubblicità. Se ti diverte, offrici da bere !</p><a class="supBtn" href="https://buy.stripe.com/eVqaEZanK0EKcA38ZcejK01" target="_blank" rel="noopener">🍹 Offrici da bere</a></section></div>
-  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v182 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
+  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v183 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
 </div></div>
 <div id="hud"></div>
 <canvas id="mini" width="200" height="200" style="position:fixed;right:12px;top:56px;width:170px;height:170px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:none;pointer-events:none;z-index:2"></canvas>
@@ -551,7 +580,7 @@ window.HDIMG={};
       const sp=document.getElementById('splash'),bt=document.getElementById('splGo'),mn=document.getElementById('menu');if(t)t.textContent='';bt.style.display='block';bt.focus();
       // il filmato dal vivo prende il posto delle foto: il menu compare quando si entra
       // v180: niente filmato dal vivo (troppo pesante sui computer modesti): una foto ferma; il menu compare quando si entra
-      if(mn)mn.style.display='none';sp.classList.add('still');
+      if(mn)mn.style.display='none';
       const close=()=>{sp.style.opacity=0;if(window.__ckIntro)setTimeout(()=>__ckIntro.stop(),600);if(mn)mn.style.display='flex';setTimeout(()=>{sp.remove();if(window.SIGLA)SIGLA.vol(1500);},600);removeEventListener('keydown',kd);};const kd=e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();close();}};
       bt.onclick=close;addEventListener('keydown',kd);}),30);};
   if(!THREE.GLTFLoader){go();return;}
