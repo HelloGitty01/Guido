@@ -359,82 +359,65 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
     {const parts=[{g:trunk(0.12,0.025,0.018),c:bark}];[0.18,0.34,0.5,0.66,0.8,0.92].forEach((y,k)=>parts.push({g:lump(0.085-k*0.009,1,1,2.0,1),c:[0.13,0.3,0.16],dy:y,shade:1}));V.push(merge(parts));}
     return V;})();
   const treeVM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95});
-  // ---------- alberi dettagliati (pacchetto HD): vicino alla camera i modelli veri, lontano le sagome di sempre ----------
+  // ---------- alberi dipinti: ogni albero è un'illustrazione su un pannello rivolto alla telecamera (2 triangoli), un solo disegno per zona ----------
+  // l'atlante si dipinge all'avvio: chiome fatte di tante sfere morbide; canale R = luce da sinistra, G = luce da destra, B = chioma (1) o tronco (0)
+  // stessa interfaccia del vecchio sistema HD (add / drop / update / buildFar): chi pianta gli alberi non cambia
+  const HDT=(()=>{try{
+    const CW=128,CH=256,NC=4,W=CW*NC,Hh=CH*2,S=CW/256,zb=new Float32Array(W*Hh).fill(-1e9),nl=new Float32Array(W*Hh),nr=new Float32Array(W*Hh),mt=new Uint8Array(W*Hh),al=new Float32Array(W*Hh);
+    const L1=[-.62,.55,.56],L2=[.62,.55,.56];let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+    const sph=(cell,x,y,r,cz,mat)=>{x*=S;y*=S;r*=S;cz*=S;if(r<0.6)return;const c0=(cell%NC)*CW,r0=Math.floor(cell/NC)*CH,X=c0+CW/2+x,Y=r0+CH-y;
+      for(let j=Math.max(Math.floor(Y-r),r0);j<=Math.min(Math.ceil(Y+r),r0+CH-1);j++)for(let i=Math.max(Math.floor(X-r),c0);i<=Math.min(Math.ceil(X+r),c0+CW-1);i++){
+        const dx=(i-X)/r,dy=(j-Y)/r,q=1-dx*dx-dy*dy;if(q<=0)continue;const k=j*W+i,nz=Math.sqrt(q),z=cz+r*nz;al[k]=Math.max(al[k],Math.min(1,q*r*.7));if(z<zb[k])continue;zb[k]=z;
+        nl[k]=Math.max(0,dx*L1[0]-dy*L1[1]+nz*L1[2]);nr[k]=Math.max(0,dx*L2[0]-dy*L2[1]+nz*L2[2]);mt[k]=mat;}};
+    const trunk=(cell,x0,y0,y1,hw,lean=0)=>{for(let y=y0;y<y1;y+=2){const t=(y-y0)/(y1-y0);sph(cell,x0+lean*t*t,y,hw*(1-.35*t),-60,0);}};
+    const crown=(cell,cx,cy,rx,ry,nb,nsm,rb)=>{for(let k=0;k<nb;k++){const a=rnd()*6.283,d=Math.sqrt(rnd());sph(cell,cx+Math.cos(a)*d*rx*.7,cy+Math.sin(a)*d*ry*.7,rb*(.7+.5*rnd()),rnd()*30,1);}
+      for(let k=0;k<nsm;k++){const a=rnd()*6.283,d=.82+.2*rnd();sph(cell,cx+Math.cos(a)*d*rx,cy+Math.sin(a)*d*ry,rb*(.3+.18*rnd()),20+rnd()*30,1);}};
+    // celle: 0,1 latifoglia · 2,3 cipresso/pioppo · 4 palma · 5 pino domestico · 6,7 abete
+    for(let v=0;v<2;v++){seed=11+v*7;trunk(v,0,0,230,10,v?14:-8);crown(v,0,300+v*14,100-v*8,104+v*10,16,60,52);
+      seed=31+v*5;trunk(2+v,0,0,40,7);for(let y=24;y<480;y+=11){const t=(y-24)/456,r=50*Math.pow(Math.sin(Math.PI*Math.min(1,t*1.08+.04)),.75)*(1-.25*t);if(r<3)continue;
+        sph(2+v,(rnd()-.5)*10,y,r*(.85+.2*rnd()),rnd()*10,1);if(r>12)sph(2+v,(rnd()>.5?1:-1)*r*.7,y+rnd()*8,r*.4,10,1);}
+      seed=71+v*9;trunk(6+v,0,0,60,9);for(let t=0;t<7;t++){const y=70+t*58,rx=105*(1-t/7.4);for(let k=0;k<9;k++){const f=k/8-.5;sph(6+v,f*rx*1.7,y-Math.abs(f)*30+rnd()*8,rx*.32+14,rnd()*20,1);}}
+      sph(6+v,0,478,14,20,1);}
+    seed=51;trunk(5,0,0,330,10,18);crown(5,18,385,118,44,22,70,40);   // pino domestico
+    seed=91;for(let y=0;y<400;y+=2){const t=y/400;sph(4,22*t*t,y,8*(1-.3*t),-60,0);}   // palma: fusto curvo e foglie a ventaglio che ricadono
+    for(let k=0;k<11;k++){const a=(k/11)*6.283+rnd()*.3,ca=Math.cos(a),sa=Math.sin(a),len=95+rnd()*35;for(let s=0;s<=1;s+=.04){const x=22+ca*len*s,y=405+sa*28*s+60*s-120*s*s,r=13*(1-.7*s)+2;sph(4,x,y,r,30+sa*20,1);}}
+    const hs=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s);};
+    const cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const g2=cv.getContext('2d'),imd=g2.createImageData(W,Hh),d=imd.data;
+    for(let k=0;k<W*Hh;k++){if(al[k]<=0)continue;const nz=(hs(k%W,k/W|0)-.5)*.08;d[k*4]=Math.min(255,Math.max(0,nl[k]+nz)*255);d[k*4+1]=Math.min(255,Math.max(0,nr[k]+nz)*255);d[k*4+2]=mt[k]*255;d[k*4+3]=al[k]*255;}
+    g2.putImageData(imd,0,0);const ATL=new THREE.CanvasTexture(cv);ATL.premultiplyAlpha=false;ATL.anisotropy=4;
+    // specie: [celle, larghezza/altezza, colore della chioma]
+    const SP={lin:[[0,1],0.52,[.15,.29,.07]],pop:[[2,3],0.4,[.18,.3,.08]],cyp:[[2,3],0.3,[.07,.17,.07]],palm:[[4,4],0.62,[.2,.32,.1]],pine:[[5,5],0.95,[.1,.2,.07]],fir:[[6,7],0.5,[.06,.15,.08]]};
+    const U={uSun:{value:new THREE.Vector3(0.5,0.7,0.3)}};
+    const mat=new THREE.MeshLambertMaterial({map:ATL,alphaTest:0.5});
+    mat.onBeforeCompile=sh=>{sh.uniforms.uSun=U.uSun;sh.uniforms.uT=WAVT;
+      sh.vertexShader='attribute vec3 aPos,aCol;attribute vec4 aDat;uniform vec3 uSun;uniform float uT;varying float vSide;varying vec3 vTc;\n'+sh.vertexShader
+        .replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);')
+        .replace('#include <uv_vertex>','#include <uv_vertex>\n{float c=aDat.z;vUv=vec2((mod(c,4.)+uv.x)/4.,1.-(floor(c/4.)+1.)/2.+uv.y/2.);}')
+        .replace('#include <color_vertex>','vTc=aCol;')
+        .replace('#include <begin_vertex>','vec3 _toC=cameraPosition-aPos;vec3 _r=normalize(vec3(_toC.z,0.,-_toC.x)+1e-5);float _tip=position.y*position.y;\n'+
+          'vec3 transformed=aPos+_r*position.x*aDat.x+vec3(0.,position.y*aDat.y-.35,0.);transformed.xz+=vec2(.92,.38)*(sin(uT*1.3+aDat.w*6.28)*.12+.1)*_tip*aDat.y*.03;vSide=.5+.5*dot(uSun,_r);');
+      sh.fragmentShader='varying float vSide;varying vec3 vTc;\n'+sh.fragmentShader
+        .replace('#include <map_fragment>','vec4 _t=texture2D(map,vUv);diffuseColor.a=_t.a;float _tone=mix(_t.r,_t.g,vSide);float _b=.5*smoothstep(.3,.38,_tone)+.5*smoothstep(.62,.7,_tone);'+
+          'diffuseColor.rgb=(_t.b>.5?vTc:vec3(.2,.14,.09))*mix(.35,.9,_b);');};
+    mat.customProgramCacheKey=()=>'ptree1';
+    const PQ=new THREE.PlaneGeometry(1,1);PQ.translate(0,.5,0);const _v=new THREE.Vector3(),_q=new THREE.Quaternion(),_s=new THREE.Vector3();
+    const add=(T,it)=>{if(!SP[it.v])return false;(T.hdt||(T.hdt=[])).push(it);return true;};
+    const drop=T=>{T.hdt=null;};
+    // a fine costruzione della zona: tutti gli alberi della zona in un pannello solo, e le sagome poligonali spariscono
+    const buildFar=T=>{const L=T.hdt&&T.hdt.filter(it=>!it.done);if(!L||!L.length)return;const n=L.length,aP=new Float32Array(n*3),aD=new Float32Array(n*4),aC=new Float32Array(n*3);
+      let mx=1e9,Mx=-1e9,my=1e9,My=-1e9,mz=1e9,Mz=-1e9,hmax=0;
+      L.forEach((it,i)=>{it.done=1;it.m.decompose(_v,_q,_s);const sp=SP[it.v],r=hs(it.x*0.37,it.z*0.71),h=_s.y,w=h*sp[1]*(0.85+0.3*(_s.x/Math.max(0.01,_s.y)-0.9));
+        aP[i*3]=it.x;aP[i*3+1]=_v.y;aP[i*3+2]=it.z;aD[i*4]=w;aD[i*4+1]=h;aD[i*4+2]=sp[0][r<0.5?0:1];aD[i*4+3]=r;
+        const c=it.c||{r:1,g:1,b:1};aC[i*3]=sp[2][0]*c.r*(.86+hs(i,5)*.28);aC[i*3+1]=sp[2][1]*c.g*(.9+hs(i,6)*.2);aC[i*3+2]=sp[2][2]*c.b*(.86+hs(i,7)*.28);
+        mx=Math.min(mx,it.x);Mx=Math.max(Mx,it.x);my=Math.min(my,_v.y);My=Math.max(My,_v.y);mz=Math.min(mz,it.z);Mz=Math.max(Mz,it.z);hmax=Math.max(hmax,h);
+        if(it.im&&it.im.parent){it.im.parent.remove(it.im);}});
+      const g=new THREE.InstancedBufferGeometry();g.index=PQ.index;g.setAttribute('position',PQ.attributes.position);g.setAttribute('uv',PQ.attributes.uv);g.setAttribute('normal',PQ.attributes.normal);
+      g.setAttribute('aPos',new THREE.InstancedBufferAttribute(aP,3));g.setAttribute('aDat',new THREE.InstancedBufferAttribute(aD,4));g.setAttribute('aCol',new THREE.InstancedBufferAttribute(aC,3));g.instanceCount=n;
+      const c=new THREE.Vector3((mx+Mx)/2,(my+My)/2+hmax/2,(mz+Mz)/2);g.boundingSphere=new THREE.Sphere(c,Math.hypot(Mx-mx,My-my+hmax,Mz-mz)/2+hmax);
+      const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.castShadow=false;m.userData.ptree=1;scene.add(m);T.dobj.push(m);};
+    const update=()=>{U.uSun.value.copy(SUNOFF).setY(0);if(U.uSun.value.lengthSq()<1e-6)U.uSun.value.set(1,0,0);U.uSun.value.normalize();};
+    return{add,drop,update,buildFar,ATL};}catch(e){console.warn('alberi dipinti non preparati',e);return null;}})();
   const PROF=(name,f)=>function(...a){if(!window.__prof)return f.apply(this,a);const t=performance.now(),r=f.apply(this,a),d=performance.now()-t,P=window.__prof,q=P[name]||(P[name]={n:0,tot:0,max:0,list:[]});q.n++;q.tot+=d;q.max=Math.max(q.max,d);if(q.list.length<200)q.list.push(+d.toFixed(1));if(d>3&&typeof PERF!=='undefined')PERF.tag(name,d);return r;};
-  const HDT=(()=>{if(!window.HDON)return null;try{const V={};
-    // passaggio graduale tra albero vero e albero lontano, in una fascia stretta: la retinatura è attaccata all'albero (prima era fissa sullo schermo e sembrava una griglia su cui scorrevano le chiome)
-    const FADE={uR:{value:210},uB:{value:16}},fadeHook=(far)=>m=>{m.onBeforeCompile=sh=>{sh.uniforms.uFR=FADE.uR;sh.uniforms.uFB=FADE.uB;
-        sh.uniforms.uWind=WIND.u;sh.uniforms.uT=WAVT;sh.vertexShader='varying float vFd;varying vec3 vWq;uniform vec4 uWind;uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec4 _ic=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);vFd=distance(_ic.xz,cameraPosition.xz);'+(far?'':'float _sy=length(instanceMatrix[1].xyz);float _hn=max(transformed.y,0.)*_sy/12.;float _ph=_ic.x*0.07+_ic.z*0.05;float _g=0.6+0.4*sin(uT*0.8-dot(_ic.xz,uWind.xy)*0.02);float _a=uWind.z*(0.32*_g+0.1*sin(uT*2.1+_ph))*_hn*_hn;vec3 _lw=(transpose(mat3(instanceMatrix))*vec3(uWind.x,0.,uWind.y))/(_sy*_sy);transformed+=_lw*_a+vec3(0.,0.,0.);')+'vWq=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;}');
-        sh.fragmentShader='uniform float uFR;uniform float uFB;varying float vFd;varying vec3 vWq;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n{vec3 _c=floor(vWq*5.);float ign=fract(sin(dot(_c.xz+_c.y*3.7,vec2(12.9898,78.233)))*43758.5453);float w=clamp((uFR-vFd)/uFB,0.,1.);'+(far?'if(ign<w)discard;':'if(ign>=w)discard;')+'}');};
-      m.customProgramCacheKey=()=>far?'treeFar':'treeNear';return m;};
-    // alberi lontani: immagine del modello vero (renderizzata una volta) su un pannello che guarda sempre la telecamera
-    const bbMake=(parts)=>{const box=new THREE.Box3();parts.forEach(p=>{p.geo.computeBoundingBox();box.union(p.geo.boundingBox);});const hw=Math.max(Math.abs(box.min.x),Math.abs(box.max.x),Math.abs(box.min.z),Math.abs(box.max.z))*1.02,top=box.max.y*1.01,bot=Math.min(0,box.min.y);
-      const rt=new THREE.WebGLRenderTarget(256,512,{format:THREE.RGBAFormat});rt.texture.generateMipmaps=true;rt.texture.minFilter=THREE.LinearMipmapLinearFilter;rt.texture.anisotropy=4;
-      const sc=new THREE.Scene();sc.add(new THREE.AmbientLight(0xffffff,0.8));const dl=new THREE.DirectionalLight(0xffffff,0.45);dl.position.set(0.4,1,1);sc.add(dl);
-      parts.forEach(p=>{const mm=p.mat.clone();mm.onBeforeCompile=()=>{};mm.customProgramCacheKey=()=>'bbsrc';mm.alphaToCoverage=false;sc.add(new THREE.Mesh(p.geo,mm));});
-      const cam=new THREE.OrthographicCamera(-hw,hw,top,bot,-10,10);cam.position.set(0,0,5);cam.lookAt(0,0,0);
-      const pc=new THREE.Color(),pa=renderer.getClearAlpha(),pt=renderer.getRenderTarget(),tm0=renderer.toneMapping;renderer.getClearColor(pc);renderer.toneMapping=THREE.NoToneMapping;renderer.setRenderTarget(rt);renderer.setClearColor(0x33452a,0);renderer.clear();renderer.render(sc,cam);renderer.setRenderTarget(pt);renderer.setClearColor(pc,pa);renderer.toneMapping=tm0;
-      const g=new THREE.PlaneGeometry(2*hw,top-bot);g.translate(0,(top+bot)/2,0);
-      const mat=new THREE.MeshStandardMaterial({map:rt.texture,alphaTest:0.4,roughness:0.95,metalness:0,side:THREE.DoubleSide});
-      const fh=fadeHook(true);fh(mat);const ob=mat.onBeforeCompile;mat.onBeforeCompile=sh=>{ob(sh);
-        sh.vertexShader=sh.vertexShader.replace('#include <defaultnormal_vertex>','#include <defaultnormal_vertex>\n{vec4 _c=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);vec2 _d=normalize(cameraPosition.xz-_c.xz+1e-4);transformedNormal=normalize((viewMatrix*vec4(normalize(vec3(_d.x,0.9,_d.y)),0.)).xyz);}')
-          .replace('#include <project_vertex>','vec4 _c2=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);vec2 _d2=normalize(cameraPosition.xz-_c2.xz+1e-4);float _sx=length(instanceMatrix[0].xyz),_sy=length(instanceMatrix[1].xyz);vec3 _w=_c2.xyz+vec3(-_d2.y,0.,_d2.x)*transformed.x*_sx+vec3(0.,1.,0.)*transformed.y*_sy;{float _h=transformed.y*_sy/12.;_w.xz+=uWind.xy*uWind.z*0.28*_h*_h*(0.65+0.35*sin(uT*0.8-dot(_c2.xz,uWind.xy)*0.02));}vec4 mvPosition=viewMatrix*vec4(_w,1.);gl_Position=projectionMatrix*mvPosition;');};
-      mat.customProgramCacheKey=()=>'treeBB';return[{geo:g,mat}];};
-    // la versione lontana non ha coordinate di texture: materiale pieno col colore medio della texture (altrimenti le foglie spariscono e restano i tronchi)
-    const avgC=new Map();const farMat=(mm,by,nm)=>{let src=null;for(const m of by.keys())if(m.name===nm){src=m;break;}const map=src&&src.map;let col=new THREE.Color(0.25,0.33,0.18);
-      if(map&&map.image){let a=avgC.get(map);if(!a){try{const cv=document.createElement('canvas');cv.width=cv.height=24;const g=cv.getContext('2d');g.drawImage(map.image,0,0,24,24);const d=g.getImageData(0,0,24,24).data;let r=0,gg=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>140){r+=d[i];gg+=d[i+1];b+=d[i+2];n++;}if(n)a=new THREE.Color(r/n/255,gg/n/255,b/n/255).convertSRGBToLinear();}catch(e){}avgC.set(map,a||null);}if(a)col=a.clone();}
-      const f=new THREE.MeshStandardMaterial({color:col.multiply(mm.color),roughness:0.95,metalness:0,side:mm.side});f.name=mm.name+'_far';return f;};
-    // stagione sulle chiome: in autunno ogni albero prende il suo colore (giallo, arancio, rosso ruggine), d'inverno le chiome si diradano
-    const LEAFGLSL=`{vec3 _c=diffuseColor.rgb;float _gr=_c.g-max(_c.r,_c.b)*0.92;float _h=fract(sin(dot(vSeed,vec2(12.9898,78.233)))*43758.5453);
-      vec3 _ac=mix(vec3(0.95,0.55,0.1),vec3(0.95,0.82,0.18),_h);_ac=mix(_ac,vec3(0.7,0.2,0.06),step(0.78,_h));_ac=mix(_ac,_c,step(0.93,_h)*0.6);
-      diffuseColor.rgb=mix(_c,_ac*dot(_c,vec3(0.45,0.8,0.25))*1.5,uLf.x*smoothstep(-0.03,0.04,_gr));
-      if(uLf.y>0.0){vec3 _q=floor(vLp*4.0);float _n=fract(sin(dot(_q.xy+_q.z*7.13+vSeed,vec2(12.99,78.23)))*43758.55);if(_n<uLf.y)discard;}}`;   // chiome diradate a ciuffi attaccati ai rami (prima il disegno era fisso sullo schermo e scorreva sugli alberi)
-    const leafSeason=(mm,bb)=>{const ob=mm.onBeforeCompile;mm.onBeforeCompile=sh=>{ob(sh);sh.uniforms.uLf=SEA.lf;
-      sh.vertexShader='varying vec2 vSeed;varying vec3 vLp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSeed=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz;vLp=position;');
-      sh.fragmentShader='uniform vec4 uLf;varying vec2 vSeed;varying vec3 vLp;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+LEAFGLSL);};const ck=mm.customProgramCacheKey;mm.customProgramCacheKey=()=>ck()+'_ls';};
-    const prep=(key,G,leafRe,sink=0,tint=1)=>{if(!G)return;const sc=G.scene;sc.updateMatrixWorld(true);const by=new Map();sc.traverse(m=>{if(!m.isMesh)return;if(!by.has(m.material))by.set(m.material,[]);by.get(m.material).push(gBake(m,m.matrixWorld));});
-      const all=[...by.values()].flat(),bb=gBox(all),h=bb.max.y-bb.min.y;
-      // il tronco: centro della base
-      const low=new THREE.Box3();all.forEach(x=>{for(let i=0;i<x.n;i++)if(x.pos[i*3+1]<bb.min.y+0.04*h)low.expandByPoint(_gv.set(x.pos[i*3],0,x.pos[i*3+2]));});const c=low.isEmpty()?bb.getCenter(new THREE.Vector3()):low.getCenter(new THREE.Vector3());
-      gShift(all,-c.x,-bb.min.y-sink*h,-c.z,1/(h*(1-sink)));
-      const parts=[...by.entries()].map(([m,l])=>{const mm=gFixMat(m.clone());const leaf=leafRe.test(m.name)||m.transparent||m.alphaTest>0;
-        if(leaf){mm.transparent=false;mm.alphaTest=0.45;mm.alphaToCoverage=true;mm.side=THREE.DoubleSide;if(mm.map){mm.map=coverageMips(mm.map,0.45);}mm.roughness=0.9;mm.metalness=0;if(tint!==1)mm.color.multiplyScalar(tint);}else{mm.roughness=Math.max(0.8,mm.roughness);mm.metalness=0;}
-        fadeHook(false)(mm);if(leaf&&(key==='lin'||key==='pop'))leafSeason(mm);return{geo:gMerge(l),mat:mm,name:m.name};});
-      // versione leggera per la distanza (stesso modello, poche foglie e niente rami fini): stessi materiali
-      let far=null;const FG=MODELS['hd_'+key2file[key]+'_far'];if(FG){const fs=FG.scene;fs.updateMatrixWorld(true);const fb=new Map();fs.traverse(m=>{if(!m.isMesh)return;const nm=m.material.name;if(!fb.has(nm))fb.set(nm,[]);fb.get(nm).push(gBake(m,m.matrixWorld));});
-        const fa=[...fb.values()].flat();gShift(fa,-c.x,-bb.min.y-sink*h,-c.z,1/(h*(1-sink)));far=[...fb.entries()].map(([nm,l])=>{const P=parts.find(p=>p.name===nm)||parts[0];return{geo:gMerge(l),mat:farMat(P.mat,by,P.name)};});}
-      try{far=bbMake(parts);if(far&&(key==='lin'||key==='pop'))far.forEach(f=>leafSeason(f.mat));}catch(e){console.warn('pannello albero',key,e);}
-      V[key]={parts,far,items:new Set(),im:null};};
-    const key2file={lin:'linden',fir:'fir',palm:'palm',cyp:'cypress',pop:'poplar'};
-    prep('lin',MODELS.hd_linden,/001/);prep('fir',MODELS.hd_fir,/branch/i,0.28,1.45);prep('palm',MODELS.hd_palm,/leaves/i);prep('cyp',MODELS.hd_cypress,/2_sided/i,0,1.1);prep('pop',MODELS.hd_poplar,/branch/i,0,1.1);
-    const CAP=MOBILE||QG.mid?50:110,TOT=MOBILE||QG.mid?60:130,RAD0=MOBILE?140:210,Z=new THREE.Matrix4().makeScale(0,0,0),M4=new THREE.Matrix4(),shown=new Set();let tm=0,HRAD=RAD0;window.HDTQ=l=>{HRAD=RAD0*[1,0.65,0.4][l];};
-    // le ombre: solo gli alberi vicini (dove l'ombra si vede); queste copie esistono solo mentre si disegna la mappa delle ombre
-    const SHR=80,SHC=[];if(!renderer.shadowMap.__hook){const sm=renderer.shadowMap,o=sm.render.bind(sm);sm.__hook=SHC;sm.render=function(...a){for(const c of sm.__hook)c.visible=true;o(...a);for(const c of sm.__hook)c.visible=false;};}
-    Object.values(V).forEach(v=>{v.sh=v.parts.map(p=>{const im=new THREE.InstancedMesh(p.geo,p.mat,CAP);im.count=0;im.castShadow=true;im.receiveShadow=false;im.frustumCulled=false;im.visible=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(im);renderer.shadowMap.__hook.push(im);return im;});});
-    Object.values(V).forEach(v=>{v.im=v.parts.map(p=>{const im=new THREE.InstancedMesh(p.geo,p.mat,CAP);im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(CAP*3).fill(1),3);im.instanceColor.setUsage(THREE.DynamicDrawUsage);im.count=0;im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(im);return im;});});
-    // it: {v,x,z,m(Matrix4),c(Color),im,q,T}
-    const add=(T,it)=>{if(!V[it.v])return false;(T.hdt||(T.hdt=[])).push(it);it.T=T;return true;};
-    const drop=T=>{if(T.hdt)T.hdt.forEach(it=>shown.delete(it));T.hdt=null;};
-    // a fine costruzione della zona: gli alberi di quella zona diventano modelli 3D leggeri (e le sagome poligonali spariscono)
-    const buildFar=T=>{if(!T.hdt)return;const by={};T.hdt.forEach(it=>{if(!it.far&&V[it.v]&&V[it.v].far)(by[it.v]||(by[it.v]=[])).push(it);});
-      Object.entries(by).forEach(([k,L])=>{const ims=V[k].far.map(p=>{const im=new THREE.InstancedMesh(p.geo,p.mat,L.length);im.frustumCulled=false;im.receiveShadow=true;
-          L.forEach((it,q)=>{im.setMatrixAt(q,it.m);im.setColorAt(q,it.c);});scene.add(im);T.dobj.push(im);return im;});
-        L.forEach((it,q)=>{it.far=ims;it.fq=q;if(it.im){it.im.visible=false;}});});};
-    const update=(dt,force)=>{tm-=dt;if(tm>0&&!force)return;tm=0.4;const RAD=HRAD,cx=camera.position.x,cz=camera.position.z,R2=RAD*RAD,cand={};Object.keys(V).forEach(k=>cand[k]=[]);
-      tiles.forEach(T=>{if(!T.det||!T.hdt)return;const x0=T.i*TS,z0=T.j*TS;if(cx<x0-RAD||cx>x0+TS+RAD||cz<z0-RAD||cz>z0+TS+RAD)return;
-        for(const it of T.hdt){const d=(it.x-cx)**2+(it.z-cz)**2;if(d<R2)cand[it.v].push([d,it]);}});
-      const now=new Set(),dirty=new Set();
-      // tetto complessivo: i più vicini, di qualunque specie
-      {const all=[];Object.keys(V).forEach(k=>cand[k].forEach(c=>all.push(c)));if(all.length>TOT){all.sort((a,b)=>a[0]-b[0]);const lim=all[TOT-1][0];Object.keys(V).forEach(k=>cand[k]=cand[k].filter(c=>c[0]<=lim));}}
-      let eR2=R2;Object.keys(V).forEach(k=>{const L=cand[k];if(L.length>CAP){L.sort((a,b)=>a[0]-b[0]);eR2=Math.min(eR2,L[CAP-1][0]);}});{const all=[];Object.keys(V).forEach(k=>cand[k].forEach(c=>all.push(c[0])));if(all.length>=TOT){all.sort((a,b)=>a-b);eR2=Math.min(eR2,all[TOT-1]);}}FADE.uR.value=Math.sqrt(eR2);
-      Object.keys(V).forEach(k=>{const L=cand[k];L.sort((a,b)=>a[0]-b[0]);const v=V[k],n=Math.min(CAP,L.length);
-        let ns=0;for(let q=0;q<n;q++){const it=L[q][1];now.add(it);v.im.forEach(im=>{im.setMatrixAt(q,it.m);im.setColorAt(q,it.c);});if(L[q][0]<SHR*SHR){v.sh.forEach(im=>im.setMatrixAt(ns,it.m));ns++;}}
-        v.sh.forEach(im=>{im.count=ns;im.instanceMatrix.needsUpdate=true;});
-        v.im.forEach(im=>{im.count=n;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;});});
-      shown.forEach(it=>{if(!now.has(it)&&it.T.det){if(it.far){}else if(it.im.parent){it.im.setMatrixAt(it.q,it.m0);dirty.add(it.im);}}});
-      now.forEach(it=>{if(!shown.has(it)){if(it.far){}else{if(!it.m0){it.m0=new THREE.Matrix4();it.im.getMatrixAt(it.q,it.m0);}it.im.setMatrixAt(it.q,Z);dirty.add(it.im);}}});
-      dirty.forEach(im=>im.instanceMatrix.needsUpdate=true);shown.clear();now.forEach(it=>shown.add(it));};
-    return Object.keys(V).length?{V,add,drop,update,buildFar}:null;}catch(e){console.warn('alberi HD non preparati',e);return null;}})();
   // ---------- laghi: costruiti una volta sola ----------
   // laghi e mare: un piano che copre tutto lo specchio d'acqua; il bordo e il colore li decide la distanza dalla riva (texture calcolata al caricamento)
   if(!HIDE)NW.lakes.forEach(L=>{try{const S=L.sdf;if(!S){console.warn('lago senza riva',L.n);return;}

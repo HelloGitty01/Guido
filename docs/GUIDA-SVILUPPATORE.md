@@ -178,6 +178,11 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   Non rinominarle: le impostazioni salvate dei giocatori usano queste chiavi.
 - **Impostazioni con "migrazioni".** In `01_base.js` e `08_comandi.js` ci sono blocchi del tipo `if(CFG.dv!==48){…}` o `if(!CFG.padV4){…}`: riportano una volta sola le impostazioni salvate ai nuovi valori predefiniti. Per imporre un nuovo default a tutti, aggiungere un blocco simile con un nuovo contrassegno, non cambiare quelli vecchi.
 - **Prestazioni.** Il PC di riferimento ha grafica Intel integrata: ogni aggiunta va provata lì. `AUTOQ` abbassa da solo la risoluzione sotto i ~45 fps, ma non è una scusa per appesantire.
+- **Grafica leggera (v174–v175).** Per i computer modesti il paesaggio si semplifica, i veicoli no:
+  - i passanti costruiti con `makeHuman`/`makeDog` si disegnano tutti insieme (`PGI` in `05`), non pezzo per pezzo;
+  - l'erba che si muove è un solo disegno attorno alla telecamera, calcolato nella scheda video (`WGRASS` in `14`);
+  - le ombre le proiettano solo veicoli e persone (`SHSWEEP` in `14`);
+  - gli alberi sono **dipinti**: un'illustrazione su un pannello rivolto alla telecamera, un disegno per zona (`HDT` in `14`, nome rimasto dal vecchio sistema; l'atlante si dipinge all'avvio). Per aggiungere alberi si usa sempre `HDT.add(T,{v,x,z,m,c})` e alla fine `HDT.buildFar(T)`; specie: `lin`, `pop`, `cyp`, `palm`, `pine`, `fir`. I vecchi modelli `hd_linden`, `hd_fir` ecc. non si scaricano più.
 - **Sorgenti molto compatti.** Il codice è scritto fitto, spesso più istruzioni per riga. Per le modifiche puntuali conviene cercare con `grep -n` e usare sostituzioni precise piuttosto che riformattare: un riformattatore automatico cambierebbe migliaia di righe e renderebbe illeggibile la storia.
 
 ---
