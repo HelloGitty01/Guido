@@ -516,7 +516,8 @@ const CINE={shot:null,t:0,list:null,i:0,intro:null,used:false,env:false,
     y=Math.max(y,H(x,z)+2);camera.position.set(x,y,z);camera.lookAt(lx,ly,lz);if(Math.abs(camera.fov-fov)>0.1){camera.fov=fov;camera.updateProjectionMatrix();}
     sun.position.set(lx+SUNOFF.x,ly+SUNOFF.y,lz+SUNOFF.z);sun.target.position.set(lx,ly,lz);
     const f=Math.max(0,Math.min(1,F.t/0.22,(S.dur-F.t)/0.18));const fe=document.getElementById('cineFade');if(fe)fe.style.opacity=(1-f).toFixed(3);},
-  startIntro(){if(CFG.intro===false||!pl.mesh)return;const ck=view==='cockpit';if(ck){view='chase';applyView();}
+  startIntro(){if(CFG.intro!==true||!pl.mesh)return;   // v180: l'intro della corsa è spenta salvo scelta esplicita
+const ck=view==='cockpit';if(ck){view='chase';applyView();}
     this.intro={t:0,dur:6.4,ck,side:Math.random()<0.5?1:-1};document.body.classList.add('cine');
     // Guido e Gatto salgono in auto mentre la ripresa scende
     if(DRV&&DRV.board())this.intro.brd=true;

@@ -653,7 +653,13 @@ log('tratti doppi tolti', dedupe())
 # ------------------------------------------------------------------ quote delle strade
 band = np.zeros_like(H, bool)
 d_r, _ = rivtree.query(np.stack([U.ravel(), V.ravel()], 1), distance_upper_bound=70); band = np.isfinite(d_r).reshape(H.shape)
-HR = np.where(band, ndimage.grey_dilation(H, size=(11, 11)), H)
+# argini: fuori città le strade vicine al fiume salgono alla quota più alta dei dintorni (220 m); in città (v180) solo i ponti e le rive
+# (entro 30 m dall'acqua, finestra di 60 m): prima i viali lungo il fiume restavano su un terrapieno, più alti di marciapiedi, case e auto in sosta
+incity = np.zeros_like(H, bool)
+for C in cities + villages: incity |= np.hypot(U - C['u'], V - C['v']) < C['r'] * 1.1
+band_c = np.isfinite(rivtree.query(np.stack([U.ravel(), V.ravel()], 1), distance_upper_bound=30)[0]).reshape(H.shape)
+HR = np.where(band & ~incity, ndimage.grey_dilation(H, size=(11, 11)), H)
+HR = np.where(band_c & incity, np.maximum(HR, ndimage.grey_dilation(H, size=(3, 3))), HR)
 HR = np.where(LAKE, LV + 1.0, HR); HR = np.where(SEA, 2.0, HR)
 def hr_at(P): P = np.array(P); return hat(HR, P[:, 0], P[:, 1])
 cross_pts = []

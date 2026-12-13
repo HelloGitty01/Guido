@@ -98,7 +98,7 @@ L'ultimo blocco di `14_mondo_ornavia.js` chiude l'avvio: nasconde il mondo di ri
 | Toccare il traffico di Valdovia | `TRF` in `14_mondo_ornavia.js` (la legge di inseguimento IDM è scritta lì dentro; `idm` in `05` serve solo al mondo di riserva) |
 | Cambiare i limiti di velocità | `NW.limit` in `03`, `limitAt` in `10` |
 | Aggiungere una modalità o una missione | riquadro `data-m` in `index.html`, `MODE`/`startRun` in `11`, lavori in `JOB` (`12`) |
-| Cambiare l'intro | `CINE` in `10_camera_meteo.js` (riprese a tempo con la sigla, 115 bpm) |
+| Cambiare l'intro | Dalla v180 schermata iniziale e menu sono fermi: una foto (`shots/s1.webp`, `shots/s3.webp`) e il mondo 3D non si disegna finché il menu è aperto (`STILL` nel ciclo di `13`). Il codice del filmato (`CINE`, `DRONE` in `10`) resta, spento; l'intro della corsa si riaccende con `CFG.intro=true` |
 | Ritoccare la luce, il meteo, le stagioni | `envAt`, `applyEnv` (`10`); stagioni in testa a `14` |
 | Foschia, colori, ora dorata, ombre delle nuvole | blocchi `fog_*` e `guidoGrade` in `01_base.js`; i dati arrivano dall'oggetto `ATM`, aggiornato a ogni fotogramma prima del disegno |
 | Cambiare menu, testi, crediti | `index.html` (struttura) e `11` (comportamento) |
@@ -124,12 +124,14 @@ cp ornavia.json ../../models/ornavia.json
 - La casa di Guido resta dov'era (`HOME_PIN`), anche se le strade cambiano.
 - Ogni città ha un parcheggio a raso vicino al centro (`start_lot`, con la stradina d'accesso): la partenza è lì, e il gioco mette l'auto nello stallo lasciato libero (`lotStalls` / `parkStart` in `14_mondo_ornavia.js`).
 - In `valdorna.py`, `clean_junctions` toglie incroci troppo vicini, innesti ad angolo stretto e pezzetti corti fra due incroci.
+- Segnaletica orizzontale secondo il Regolamento del Codice della Strada (v180): mezzeria tipo c in città (3 m + 3 m, texture `r2u`), tipo b fuori (3 m + 4,5 m, `r2x`), tipo a in autostrada (4,5 m + 7,5 m); niente mezzeria sulle vie strette sotto i 6 m (`r0`); strisce pedonali (art. 145) di 50 cm con intervalli di 50 cm, lunghe 2,5 m o 4 m, sempre intere e su tutta la carreggiata; stalli a pagamento blu, carico e scarico gialli (art. 149); i parcheggi a raso hanno un muretto (città) o un guard rail (fuori), aperto dove arriva la strada.
 - Segnaletica (gioco): `SG`/`SGM` disegnano STOP, dare precedenza, diritto di precedenza, senso unico, divieto d'accesso e divieto di sosta; `MINOR` dice al traffico chi deve fermarsi o dare precedenza agli incroci senza semaforo.
 - Il seme è fisso: a parità di codice esce sempre lo stesso mondo (a meno di piccole differenze fra versioni delle librerie).
 - Coordinate: il generatore lavora in metri locali (u verso est, v verso sud) e somma `OX = OZ = 8000` per passare alle coordinate del gioco.
 - Formato di `ornavia.json`: tre blocchi gzip in base64 — `gz` (strade, edifici, aree, luoghi, nodi del grafo), `hm` (mappa delle quote a 20 m, come differenze in decimetri) e `lm` (mappa del suolo). Il caricatore in `index.html` li decomprime con `DecompressionStream`.
 - `tools/ornavia/alpv/` contiene gli script usati una volta per i due paesi di montagna (Pradalto, Vallombra): il risultato è scritto direttamente in `ALPV` dentro `03_mondo_dati.js`. Gli script leggono da percorsi in `/tmp/alp` e vanno adattati prima di riusarli.
 - Pulizia delle strade (v179), dentro `gen2.py`: `join_ends` collega al vicino i capi liberi che finiscono a meno di 25 m da un'altra strada (se il prolungamento segue la strada, non passa sull'acqua né attraversa altre vie); `dedupe` toglie, da incrocio a incrocio, i tratti che corrono dentro la carreggiata di un'altra strada più importante; `clear_trees` toglie gli alberi a meno di 1,2 m dal bordo della carreggiata.
+- Argini (v180): fuori città le strade entro 70 m dal fiume salgono alla quota più alta dei dintorni; in città solo ponti e rive (entro 30 m dall'acqua), così i viali lungo il fiume non restano su un terrapieno più alto di marciapiedi e case.
 - **Collaudo**: `python3 controllo.py` (in `tools/ornavia`) legge `models/ornavia.json` e conta alberi sulla carreggiata, tratti sovrapposti e capi spezzati, con le coordinate di gioco dei primi casi; esce con codice 1 se trova qualcosa. Lanciarlo dopo ogni rigenerazione. Alla v179: 0 alberi, 46 sovrapposizioni (quasi tutte innesti ad angolo molto stretto), 34 capi (in buona parte vicoli ciechi voluti).
 - Nel gioco, un controllo unico (`onRoadW` in `14`) impedisce a qualsiasi albero (censimento, boschi, filari, piazze, viali) di nascere sulla carreggiata, e i marciapiedi si interrompono dove passa un'altra strada (`swOver`).
 - Dopo la rigenerazione, provare almeno: partenza da casa, una città, l'autostrada, il navigatore verso una meta lontana.

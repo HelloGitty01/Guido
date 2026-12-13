@@ -335,6 +335,9 @@
   #splash>img{width:min(520px,70vw)!important}
   /* ===== schermata iniziale cinematografica: bande, targa nella banda alta, sottotitolo a destra in basso, pulsante in vetro granata ===== */
   #splash{background:#000!important}#splash .shots{display:none!important}
+  #splash.still .shots{display:block!important}#splash.still .shots img{animation:none!important;transition:none!important}#splash.still .shots img:not(.on){display:none}
+  /* menu: sfondo fermo (una foto), il mondo 3D non si disegna finché il menu è aperto */
+  #menu{background:linear-gradient(90deg,rgba(6,8,11,.9) 0,rgba(6,8,11,.7) 52%,rgba(6,8,11,.45) 100%),url(shots/s3.webp) center/cover no-repeat #111!important}
   #splash .lbT,#splash .lbB{position:absolute;left:0;right:0;height:0;background:#000;z-index:2;transition:height 1.2s cubic-bezier(.4,0,.2,1)}#splash .lbT{top:0}#splash .lbB{bottom:0}
   #splash .copy{position:absolute;bottom:14px;left:0;right:0;text-align:center;z-index:3;color:rgba(255,255,255,.6);font:500 11px Inter,system-ui;letter-spacing:.2em;text-transform:uppercase}
   #splash>img.logo{width:min(440px,70vw)!important;filter:drop-shadow(0 12px 26px rgba(0,0,0,.6))!important}
@@ -498,7 +501,7 @@
 <ul style="padding-left:18px;margin:0"><li>Sigla: "Driving" – nastelbom</li><li>Radio Guido: "Broken Radio" – mangmaru · "Radio Active" – BearStockMusic · "Radio Jingle" – Alex Morgan · "Got a Space Shuttle Parked in My Yard" (cover) – Tim Kraaijvanger</li></ul>
 <p style="opacity:.7;margin:10px 0 0">Licenza CC BY 4.0: creativecommons.org/licenses/by/4.0 · Tutto il resto (mondo, fisica, audio, plancia) è generato dal programma.</p>
 </div></div></section><section class="card span sup supSm"><h2>♥ Supporta Guido !</h2><p>Guido è gratis e senza pubblicità. Se ti diverte, offrici da bere !</p><a class="supBtn" href="https://buy.stripe.com/eVqaEZanK0EKcA38ZcejK01" target="_blank" rel="noopener">🍹 Offrici da bere</a></section></div>
-  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v179 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
+  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v180 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
 </div></div>
 <div id="hud"></div>
 <canvas id="mini" width="200" height="200" style="position:fixed;right:12px;top:56px;width:170px;height:170px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:none;pointer-events:none;z-index:2"></canvas>
@@ -546,7 +549,8 @@ window.HDIMG={};
   const go=()=>{const t=document.getElementById('ldTxt');if(t)t.innerHTML='Preparo le strade…';setTimeout(()=>MAIN().then(()=>{if(box)box.remove();
       const sp=document.getElementById('splash'),bt=document.getElementById('splGo'),mn=document.getElementById('menu');if(t)t.textContent='';bt.style.display='block';bt.focus();
       // il filmato dal vivo prende il posto delle foto: il menu compare quando si entra
-      if(mn)mn.style.display='none';sp.classList.add('live');if(window.__ckIntro)__ckIntro.start(sp);
+      // v180: niente filmato dal vivo (troppo pesante sui computer modesti): una foto ferma; il menu compare quando si entra
+      if(mn)mn.style.display='none';sp.classList.add('still');
       const close=()=>{sp.style.opacity=0;if(window.__ckIntro)setTimeout(()=>__ckIntro.stop(),600);if(mn)mn.style.display='flex';setTimeout(()=>{sp.remove();if(window.SIGLA)SIGLA.vol(1500);},600);removeEventListener('keydown',kd);};const kd=e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();close();}};
       bt.onclick=close;addEventListener('keydown',kd);}),30);};
   if(!THREE.GLTFLoader){go();return;}
