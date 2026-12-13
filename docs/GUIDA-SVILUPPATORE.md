@@ -42,7 +42,7 @@ Poi aprire **http://localhost:8000** in Chrome o Edge.
 | `models/hd_*.json`, `tex/` | Pacchetto facoltativo **Modelli dettagliati** |
 | `cockpit/` | Foto degli abitacoli (`<auto>.webp`) e relativi vetri (`<auto>_w.webp`) |
 | `img/`, `shots/`, `img/loc/` | Logo, badge, immagini del caricamento, schede delle località |
-| `music/` | Sigla e brani di Radio Guido (Pixabay) |
+| `music/` | Sigla e brani di Guido Radio (Pixabay) |
 | `tools/ornavia/` | Generatore del mondo (Python) |
 | `docs/` | Questa guida e l'architettura |
 
@@ -75,7 +75,7 @@ Il caricatore in `index.html` (funzione `MAIN`) scarica **tutti** i file di `js/
 | `09_fisica_autoradio` | Fisica a quattro ruote, aiuti alla guida, urti, danni, acqua, autoradio | `stepPhysics`, `collide`, `DAMAGE`, `RADIO`, `switchCar` |
 | `10_camera_meteo` | Limiti e infrazioni, viste, abitacoli fotografici, intro, ora e meteo, qualità automatica | `limitAt`, `updateCamera`, `CINE`, `AUTOQ`, `applyEnv` |
 | `11_navigatore_menu` | Grafo stradale, navigatore e voce, gara, fantasma, menu, modalità, avvio corsa | `buildRoute`, `VOCE`, `MODE`, `startRun`, `showMenu` |
-| `12_extra_carriera` | Mappa, foto e clip, carburante, sfide, carriera, Radio Guido, polizia, eventi, cartoline, album | `MAP`, `PHOTO`, `REC`, `FUEL`, `CAR`, `JOB`, `POL`, `ALBUM` |
+| `12_extra_carriera` | Mappa, foto e clip, carburante, sfide, carriera, Guido Radio, polizia, eventi, cartoline, album | `MAP`, `PHOTO`, `REC`, `FUEL`, `CAR`, `JOB`, `POL`, `ALBUM` |
 | `13_casa_ciclo` | Casa di Guido e garage, **ciclo principale** `loop()`, installazione webapp | `HOME`, `loop` |
 | `13b_modelli_hd` | Pacchetto Modelli dettagliati (autobus, mucche, persone, cantieri, fast food) | `HDX` |
 | `14_mondo_ornavia` | Costruzione 3D di Valdovia a mattonelle, traffico e pedoni di Valdovia, chiusura dell'avvio | `NWT` (`NWT.update`, `NWT.TRF`, `NWT.dests`) |
@@ -99,6 +99,7 @@ L'ultimo blocco di `14_mondo_ornavia.js` chiude l'avvio: nasconde il mondo di ri
 | Cambiare i limiti di velocità | `NW.limit` in `03`, `limitAt` in `10` |
 | Aggiungere una modalità o una missione | riquadro `data-m` in `index.html`, `MODE`/`startRun` in `11`, lavori in `JOB` (`12`) |
 | Cambiare l'intro | Dalla v183 la schermata iniziale è il filmato `video/intro.mp4` (10 s, senza audio, si ferma sull'ultima immagine col titolo; immagini di riserva `video/intro_inizio.jpg` e `video/intro_fine.jpg`). Il menu ha come sfondo `video/menu_sfondo.jpg` e il mondo 3D non si disegna finché è aperto. La musica dei menu, in loop, è `music/sigla.mp3` (`SIGLA` in `index.html`). Con lo stile dipinto il menu usa il tema crema e corallo (`body.paint` in `index.html`) |
+| Guido Radio | `PL` (brani) e `JG` (jingle) in `09_fisica_autoradio.js`: all'accensione parte sempre un jingle, poi fra un brano e l'altro un jingle a caso (circa una volta su due, mai due di fila). File in `music/` |
 | Ritoccare la luce, il meteo, le stagioni | `envAt`, `applyEnv` (`10`); stagioni in testa a `14` |
 | Foschia, colori, ora dorata, ombre delle nuvole | blocchi `fog_*` e `guidoGrade` in `01_base.js`; i dati arrivano dall'oggetto `ATM`, aggiornato a ogni fotogramma prima del disegno |
 | Cambiare menu, testi, crediti | `index.html` (struttura) e `11` (comportamento) |

@@ -173,15 +173,15 @@ const DJ={t:-99,q:null,lines:{
   pedone:['Attenzione ai pedoni! Ci sentiamo dopo la pubblicità.','Ahi! Quel signore non l\'ha presa bene.'],
   salto:['Che salto! Le sospensioni ringraziano.','In volo sopra le colline di Valdovia!','Guido decolla! Ricordiamo che non è un aereo.'],
   lavoro:['Lavoro fatto, soldi in tasca!','Un altro cliente soddisfatto. Bravo Guido!','Ecco come si porta avanti la ditta!'],
-  presa:['La polizia ha fermato Guido. Sorridi, sei su Radio Guido.','Patente e libretto, prego.'],
+  presa:['La polizia ha fermato Guido. Sorridi, sei su Guido Radio.','Patente e libretto, prego.'],
   seminata:['Guido ha seminato la pattuglia! Noi non abbiamo visto niente.'],
   pulito:['Tanti chilometri senza un\'infrazione: patente d\'oro!'],
   auto:['Macchina nuova, vita nuova! Complimenti Guido.'],
   galleria:['Entriamo in galleria: il segnale potrebbe…','Galleria: accendete i fari!']},
   pick(k){const L=this.lines[k];return L?L[(Math.random()*L.length)|0]:k;},
-  // parla solo se è accesa Radio Guido; i fatti importanti (eventi) anche col testo a schermo
-  say(k,force,txt){const now=performance.now()/1000;if(!force&&now-this.t<18)return;if(!(window.RADIO_LBL||'').includes('Radio Guido'))return;this.t=now;const t=txt||this.pick(k);
-    const e=document.getElementById('radioTag');if(e){e.textContent='🎙 Radio Guido: '+t;e.style.display='block';clearTimeout(this.q);this.q=setTimeout(()=>e.style.display='none',5000);}
+  // parla solo se è accesa Guido Radio; i fatti importanti (eventi) anche col testo a schermo
+  say(k,force,txt){const now=performance.now()/1000;if(!force&&now-this.t<18)return;if(!(window.RADIO_LBL||'').includes('Guido Radio'))return;this.t=now;const t=txt||this.pick(k);
+    const e=document.getElementById('radioTag');if(e){e.textContent='🎙 Guido Radio: '+t;e.style.display='block';clearTimeout(this.q);this.q=setTimeout(()=>e.style.display='none',5000);}
     VOCE.speak(t,{dj:true,duck:true,pitch:1.18,rate:1.08,vol:0.9});}};
 
 // ================= CARRIERA: soldi, lavori, spese, garage =================
@@ -368,7 +368,7 @@ const EVT={t:40,list:[],acc:null,
         for(let q=0;q<4;q++)objs.push(this.box(0.4,0.25,0.35,[0xff8c00,0xd62828,0x6a994e,0xffd60a][q],ox+Math.cos(ry)*(-0.9+q*0.6),y+1.02,oz-Math.sin(ry)*(-0.9+q*0.6),ry));}}
     for(const k of [a,b]){const x=R.X[k],z=R.Z[k],y=NW.H(x,z),ry=ang(Math.min(k,R.N-2)),nx=Math.sin(ry),nz=Math.cos(ry),hw=R.w/2;objs.push(this.box(R.w,0.9,0.25,0xf2f2f2,x,y+0.6,z,ry),this.box(R.w,0.18,0.27,0xc8202a,x,y+0.75,z,ry));segs.push([x-nx*hw,z-nz*hw,x+nx*hw,z+nz*hw]);}
     const e={k:'mercato',x:R.X[a],z:R.Z[a],t0:simT,objs,dyn:NWT.addDyn(segs)};this.list.push(e);const c=NW.cityAt(R.X[a],R.Z[a]);
-    DJ.say('',true,'Oggi c\'è il mercato in '+(R.n||'centro')+(c?' a '+c.n:'')+': strada chiusa, prendete un\'altra via.');if(!(window.RADIO_LBL||'').includes('Radio Guido')){pl.navMsg='🧺 Mercato in '+(R.n||'centro')+(c?' a '+c.n:'')+': strada chiusa';pl.navMsgT=4;}return true;},
+    DJ.say('',true,'Oggi c\'è il mercato in '+(R.n||'centro')+(c?' a '+c.n:'')+': strada chiusa, prendete un\'altra via.');if(!(window.RADIO_LBL||'').includes('Guido Radio')){pl.navMsg='🧺 Mercato in '+(R.n||'centro')+(c?' a '+c.n:'')+': strada chiusa';pl.navMsgT=4;}return true;},
   accident(){const S=this.findSeg((R,x,z)=>R.c<=5&&!NW.cityAt(x,z),500,1400);if(!S)return false;const R=S.R,i=S.i,x=R.X[i],z=R.Z[i],y=NW.H(x,z),ry=Math.atan2(-(R.Z[i+1]-R.Z[i]),R.X[i+1]-R.X[i]),nx=Math.sin(ry),nz=Math.cos(ry),fx=Math.cos(ry),fz=-Math.sin(ry);
     const objs=[],side=R.o?1:(Math.random()<0.5?1:-1),lo=side*R.w*0.25;const K=['volvo','wagoneer','miner','utilitaria'],C=[0x8a1f1f,0x1c2a44,0xbfc3c7,0x3e4a3b];
     for(let q=0;q<2;q++){const m=makeCar(K[(Math.random()*4)|0],C[(Math.random()*4)|0],true,false);const px=x+fx*(q*4.2)+nx*(lo+(q?0.6:-0.4)),pz=z+fz*(q*4.2)+nz*(lo+(q?0.6:-0.4));m.position.set(px,NW.H(px,pz),pz);m.rotation.y=ry+(q?0.55:-0.35);scene.add(m);objs.push(m);}
@@ -376,7 +376,7 @@ const EVT={t:40,list:[],acc:null,
     for(let q=0;q<7;q++){const px=x-fx*(26-q*4)+nx*(lo-side*(1.2+q*0.28)),pz=z-fz*(26-q*4)+nz*(lo-side*(1.2+q*0.28));const c=new THREE.Mesh(new THREE.ConeGeometry(0.18,0.55,10),new THREE.MeshStandardMaterial({color:0xff5a00,emissive:0x331000}));c.position.set(px,NW.H(px,pz)+0.28,pz);scene.add(c);objs.push(c);}
     const segs=[];{const a0=-30,a1=8,o0=lo-side*R.w*0.25,o1=lo+side*R.w*0.25;[[a0,o0,a1,o0],[a0,o1,a1,o1],[a0,o0,a0,o1],[a1,o0,a1,o1]].forEach(([s0,q0,s1,q1])=>segs.push([x+fx*s0+nx*q0,z+fz*s0+nz*q0,x+fx*s1+nx*q1,z+fz*s1+nz*q1]));}
     const e={k:'incidente',x,z,t0:simT,objs,dyn:NWT.addDyn(segs)};this.list.push(e);this.acc=e;
-    DJ.say('',true,'Notizie dal traffico: incidente su '+(R.n||'una statale')+', code e rallentamenti. Prudenza!');if(!(window.RADIO_LBL||'').includes('Radio Guido')){pl.navMsg='⚠ Incidente su '+(R.n||'una statale')+': coda e rallentamenti';pl.navMsgT=4;}return true;}};
+    DJ.say('',true,'Notizie dal traffico: incidente su '+(R.n||'una statale')+', code e rallentamenti. Prudenza!');if(!(window.RADIO_LBL||'').includes('Guido Radio')){pl.navMsg='⚠ Incidente su '+(R.n||'una statale')+': coda e rallentamenti';pl.navMsgT=4;}return true;}};
 
 function chSummary(reason,rows){const fm=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0')+'.'+Math.floor(x*10%10);const day=new Date().toLocaleDateString('it-IT');
   if(MODE==='deliv'){const e={s:CH.score,n:CH.n,car:pl.P.label,d:day};const pos=CH.n||CH.score?lbAdd('deliv',e,(a,b)=>b.s-a.s):-1;

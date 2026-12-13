@@ -42,7 +42,7 @@ function manText(m){if(m.nw)return NWT.manText(m);const a=m.ang*57.3;if(G2.nodes
 // voce del navigatore: frasi registrate con una voce neurale (cartella voce/), unite a pezzi; se manca un pezzo si usa la sintesi del sistema
 const VOCE=(()=>{const MAN={},LD={};let cur=[],seq=0;const buf=new Map();
   const norm=t=>t.toLowerCase().normalize('NFC').replace(/’/g,"'").replace(/[^a-z0-9àèéìòóù' ]+/g,' ').replace(/\s+/g,' ').trim();
-  // due set registrati: voce femminile (voce/) e maschile (voce/m/); le battute di Radio Guido stanno nel primo
+  // due set registrati: voce femminile (voce/) e maschile (voce/m/); le battute di Guido Radio stanno nel primo
   const load=d=>CFG.voce==='sys'?Promise.resolve():LD[d]||(LD[d]=fetch(d+'voce.json').then(r=>r.json()).then(j=>{MAN[d]=j;}).catch(()=>{MAN[d]={};}));
   const dirOf=dj=>dj||CFG.voce!=='natm'?'voce/':'voce/m/';load('voce/');if(CFG.voce==='natm')load('voce/m/');
   const seg=(t,pre,d)=>{const man=MAN[d];if(!man)return null;const w=norm(t).split(' ').filter(Boolean),out=[];let i=0;
@@ -234,7 +234,7 @@ document.getElementById('tuneReset').onclick=()=>{delete TUNES[selKey];applyTune
 {const e=document.getElementById('cfgQ');e.value=QG.q;e.onchange=()=>{CFG.q=e.value;savePrefs();if(confirm('La qualità grafica si applica ricaricando la pagina. Ricaricare adesso?'))location.reload();};}
 {const e=document.getElementById('cfgEng');e.value=CFG.engVol??1;e.oninput=()=>{CFG.engVol=+e.value;};e.onchange=()=>savePrefs();}
 {const v=document.getElementById('cfgVol');v.value=CFG.vol??0.6;v.oninput=()=>{CFG.vol=+v.value;RADIO.setVol(CFG.vol);const h=document.getElementById('radioVolHud');if(h)h.value=CFG.vol;};v.onchange=()=>savePrefs();
-  document.getElementById('radioNote').textContent=RADIO.web?'Tasto M: Radio Guido, Rai Radio 1-2-3, Radio 105, Virgin Radio, R101':'Tasto M: Radio Guido. Le radio vere funzionano nella versione su GitHub.';}
+  document.getElementById('radioNote').textContent=RADIO.web?'Tasto M: Guido Radio, Rai Radio 1-2-3, Radio 105, Virgin Radio, R101':'Tasto M: Guido Radio. Le radio vere funzionano nella versione su GitHub.';}
 {const a=document.getElementById('cfgBlur'),b=document.getElementById('cfgShake');if(a){a.checked=CFG.blur??!document.body.classList.contains('mob');a.onchange=()=>{CFG.blur=a.checked;savePrefs();};}if(b){b.checked=CFG.shake!==false;b.onchange=()=>{CFG.shake=b.checked;savePrefs();};}}
 {const e=document.getElementById('cfgPerf');if(e){e.checked=!!CFG.perf;PERF.set(!!CFG.perf);e.onchange=()=>{CFG.perf=e.checked;savePrefs();PERF.set(e.checked);};}}
 {const a=document.getElementById('cfgAutoQ');if(a){a.checked=CFG.autoQ!==false;a.onchange=()=>{CFG.autoQ=a.checked;savePrefs();if(!a.checked){AUTOQ.lvl=0;AUTOQ.apply();}};}const b=document.getElementById('cfgAmb');if(b){b.checked=CFG.amb!==false;b.onchange=()=>{CFG.amb=b.checked;savePrefs();};}}

@@ -18,12 +18,12 @@ function resetPlayer(){
   initAudio();
 }
 // ================= AUTORADIO =================
-// "Radio Guido" è musica generata in tempo reale (funziona ovunque); su GitHub ci sono anche le radio vere in streaming.
+// "Guido Radio" è musica generata in tempo reale (funziona ovunque); su GitHub ci sono anche le radio vere in streaming.
 const RADIO=(()=>{const web=/github\.io$|^localhost$|^127\./.test(location.hostname);
   const DEF=[{n:'Rai Radio 1',u:'https://icestreaming.rai.it/1.mp3'},{n:'Rai Radio 2',u:'https://icestreaming.rai.it/2.mp3'},{n:'Rai Radio 3',u:'https://icestreaming.rai.it/3.mp3'},
     {n:'Radio 105',u:'https://icy.unitedradio.it/Radio105.mp3'},{n:'Virgin Radio',u:'https://icy.unitedradio.it/Virgin.mp3'},{n:'R101',u:'https://icy.unitedradio.it/R101.mp3'}];
   const user=()=>{try{const l=JSON.parse(localStorage.getItem('sim_radio')||'null');return Array.isArray(l)?l:DEF.slice();}catch(e){return DEF.slice();}};
-  let ST=[];const build=()=>{ST=[{n:'Radio Guido',gen:true}].concat(web?user().filter(s=>s&&s.u&&/^https?:\/\//.test(s.u)).map(s=>({n:s.n||'Stazione',u:s.u})):[]);};build();
+  let ST=[];const build=()=>{ST=[{n:'Guido Radio',gen:true}].concat(web?user().filter(s=>s&&s.u&&/^https?:\/\//.test(s.u)).map(s=>({n:s.n||'Stazione',u:s.u})):[]);};build();
   let idx=-1,audio=null,gen=null,vol=(typeof CFG!=='undefined'&&CFG.vol!=null)?CFG.vol:0.6,paused=false,tagT=null;
   const tag=t=>{const e=document.getElementById('radioTag');e.textContent=t;e.style.display='block';clearTimeout(tagT);tagT=setTimeout(()=>e.style.display='none',2600);};
   function stop(){if(audio){audio.pause();audio.removeAttribute('src');audio.load();audio=null;}if(gen){gen.stop();gen=null;}}
@@ -43,12 +43,17 @@ const RADIO=(()=>{const web=/github\.io$|^localhost$|^127\./.test(location.hostn
         if(e%2===0&&rnd()<0.62)tone('sine',f(PEN[Math.floor(rnd()*PEN.length)]),t,beat*0.6,0.08);
         step++;t0+=beat/2;}},100);
     return {stop(){clearInterval(iv);out.gain.setTargetAtTime(0,AC.currentTime,0.05);setTimeout(()=>out.disconnect(),400);},vol(v){out.gain.value=v*0.5;}};}
-  // --- Radio Guido: i brani della stazione in ordine casuale, senza ripetere subito l'ultimo ---
-  const PL=[{f:'music/radio1.mp3',t:'Broken Radio',a:'mangmaru'},{f:'music/radio2.mp3',t:'Radio Active',a:'BearStockMusic'},{f:'music/radio3.mp3',t:'Radio Jingle',a:'Alex Morgan'},{f:'music/radio4.mp3',t:'Got a Space Shuttle Parked in My Yard',a:'Tim Kraaijvanger'}];
+  // --- Guido Radio: i brani della stazione in ordine casuale, senza ripetere subito l'ultimo; all'accensione parte sempre un jingle,
+  //     poi ogni tanto un jingle fra un brano e l'altro (mai due di fila) ---
+  const PL=[{f:'music/radio1.mp3',t:'Broken Radio',a:'mangmaru'},{f:'music/radio2.mp3',t:'Radio Active',a:'BearStockMusic'},{f:'music/radio3.mp3',t:'Radio Jingle',a:'Alex Morgan'},{f:'music/radio4.mp3',t:'Got a Space Shuttle Parked in My Yard',a:'Tim Kraaijvanger'},
+    {f:'music/radio5.mp3',t:"Promessa sull'asfalto"},{f:'music/radio6.mp3',t:'Compass on the Dash'},{f:'music/sigla.mp3',t:'Miles Under the Sun'}];
+  const JG=[{f:'music/jingle1.mp3',t:'Valdovia Drive Time'},{f:'music/jingle2.mp3',t:'Valdovia Calling'}];
   let order=[],oi=0,duck=1;
-  function startPL(){const a=new Audio();a.preload='auto';audio=a;const me=a;
-    const go=()=>{if(audio!==me)return;if(oi>=order.length){const last=order[order.length-1];let o;do{o=PL.map((_,i)=>i).sort(()=>_rnd()-0.5);}while(PL.length>1&&o[0]===last);order=o;oi=0;}
-      const tr=PL[order[oi++]];a.src=tr.f;a.volume=vol*duck;window.RADIO_LBL='♪ Radio Guido';if(!paused)a.play().catch(()=>{});tag('♪ Radio Guido · '+tr.t+' — '+tr.a);};
+  function startPL(){const a=new Audio();a.preload='auto';audio=a;const me=a;let jing=false,first=true;
+    const go=()=>{if(audio!==me)return;let tr;
+      if(first||(!jing&&_rnd()<0.45)){first=false;jing=true;tr=JG[(_rnd()*JG.length)|0];}
+      else{jing=false;if(oi>=order.length){const last=order[order.length-1];let o;do{o=PL.map((_,i)=>i).sort(()=>_rnd()-0.5);}while(PL.length>1&&o[0]===last);order=o;oi=0;}tr=PL[order[oi++]];}
+      a.src=tr.f;a.volume=vol*duck;window.RADIO_LBL='♪ Guido Radio';if(!paused)a.play().catch(()=>{});tag('♪ Guido Radio · '+(jing?'🎙 ':'')+tr.t+(tr.a?' — '+tr.a:''));};
     a.onended=go;a.onerror=()=>setTimeout(go,600);go();}
   function play(){stop();const s=ST[idx];window.RADIO_LBL='♪ '+s.n;tag('♪ '+s.n);
     if(s.gen){startPL();return;}
