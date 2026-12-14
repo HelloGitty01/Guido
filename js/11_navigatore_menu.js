@@ -195,7 +195,7 @@ const VP=(()=>{const cv=document.getElementById('vehCv');let R=null,S,C,car=null
   return{show};})();
 document.getElementById('vehList').addEventListener('click',()=>setTimeout(()=>VP.show(selKey),0));
 function showMenu(){setTimeout(()=>{menuTab(MTAB.cur);RESUME.btn();syncModes();},0);paused=true;RADIO.pause(true);if(window.SIGLA)SIGLA.play();menu.style.display='flex';document.getElementById('go').textContent=started?'Riparti con questo mezzo':"Let's go !";if(AC)AC.suspend();setHorn(false);}
-function togglePause(){if(!started||pl.ended||menu.style.display==='flex')return;paused=!paused;RADIO.pause(paused);document.getElementById('pauseOv').style.display=paused?'flex':'none';if(AC){paused?AC.suspend():AC.resume();}setHorn(false);}
+function togglePause(){if(!started||pl.ended||menu.style.display==='flex'||(NWT&&NWT.loading))return;paused=!paused;RADIO.pause(paused);document.getElementById('pauseOv').style.display=paused?'flex':'none';if(AC){paused?AC.suspend():AC.resume();}setHorn(false);}
 // se la finestra perde il focus (altra finestra, altra scheda, telefono bloccato) il gioco va in pausa da solo; per riprendere si usa il comando di pausa
 function autoPause(){if(started&&!paused&&!pl.ended&&menu.style.display!=='flex'&&!(PHOTO&&PHOTO.on))togglePause();}
 addEventListener('blur',autoPause);document.addEventListener('visibilitychange',()=>{if(document.hidden)autoPause();});
@@ -236,6 +236,7 @@ document.getElementById('tuneReset').onclick=()=>{delete TUNES[selKey];applyTune
 {const v=document.getElementById('cfgVol');v.value=CFG.vol??0.6;v.oninput=()=>{CFG.vol=+v.value;RADIO.setVol(CFG.vol);const h=document.getElementById('radioVolHud');if(h)h.value=CFG.vol;};v.onchange=()=>savePrefs();
   document.getElementById('radioNote').textContent=RADIO.web?'Tasto M: Guido Radio, Rai Radio 1-2-3, Radio 105, Virgin Radio, R101':'Tasto M: Guido Radio. Le radio vere funzionano nella versione su GitHub.';}
 {const a=document.getElementById('cfgBlur'),b=document.getElementById('cfgShake');if(a){a.checked=CFG.blur??!document.body.classList.contains('mob');a.onchange=()=>{CFG.blur=a.checked;savePrefs();};}if(b){b.checked=CFG.shake!==false;b.onchange=()=>{CFG.shake=b.checked;savePrefs();};}}
+{const b=document.getElementById('benchBtn');if(b)b.onclick=()=>{BENCH.want=true;document.getElementById('go').click();};}
 {const e=document.getElementById('cfgPerf');if(e){e.checked=!!CFG.perf;PERF.set(!!CFG.perf);e.onchange=()=>{CFG.perf=e.checked;savePrefs();PERF.set(e.checked);};}}
 {const a=document.getElementById('cfgAutoQ');if(a){a.checked=CFG.autoQ!==false;a.onchange=()=>{CFG.autoQ=a.checked;savePrefs();if(!a.checked){AUTOQ.lvl=0;AUTOQ.apply();}};}const b=document.getElementById('cfgAmb');if(b){b.checked=CFG.amb!==false;b.onchange=()=>{CFG.amb=b.checked;savePrefs();};}}
 {const w=null;if(w){w.checked=CFG.wg!==false;w.onchange=()=>{CFG.wg=w.checked?null:false;window.__wgOff=false;savePrefs();try{if(AC)initAudio();}catch(e){}};}}
@@ -305,7 +306,7 @@ function startRun(){if(window.SIGLA)SIGLA.stop();CRU.on=false;endBtn.style.displ
   if(opp){scene.remove(opp.mesh);cars.splice(cars.indexOf(opp),1);opp=null;}
   HOME.reset();RADIO.pause(false);resetPlayer();if(NWT){const cn=document.getElementById('selStart').value;NWT.spawn(cn,document.getElementById('selVia').value);}lastNight=null;if(TIME==='cycle')CLOCK=+(CFG.cycStart??7);applyEnv();applyView();started=true;paused=false;menu.style.display='none';AC&&AC.resume();
   pl.ended=false;pl.vmax=0;pl.overN=0;pl.lic=20;pl.fines=0;pl.cleanKm=0;pl.spT=0;pl.spArm=true;runStart=simT;route=null;destMark.visible=false;
-  if(RESUME.now){const R=RESUME.now;pl.x=R.x;pl.z=R.z;pl.h=R.h;if(NW){NW.yh=NaN;pl.terrH=NW.H(pl.x,pl.z);NW.yh=pl.terrH;pl.yb=null;}if(NWT)NWT.update(0,true);if(R.time==='cycle'&&R.clk!=null){CLOCK=R.clk;applyEnv();}startDrive();if(R.fuel!=null)pl.fuel=R.fuel;RESUME.now=null;return;}
+  if(RESUME.now){const R=RESUME.now;pl.x=R.x;pl.z=R.z;pl.h=R.h;if(NW){NW.yh=NaN;pl.terrH=NW.H(pl.x,pl.z);NW.yh=pl.terrH;pl.yb=null;}if(NWT){if(window.__syncLoad)NWT.update(0,true);else NWT.beginLoad();}if(R.time==='cycle'&&R.clk!=null){CLOCK=R.clk;applyEnv();}startDrive();if(R.fuel!=null)pl.fuel=R.fuel;RESUME.now=null;return;}
   if(HOME.wants()){HOME.begin();return;}
   startDrive();}
 // ---- continua da dove eri: ogni pochi secondi si salva auto, posizione, ora e meteo della guida libera ----
@@ -318,7 +319,9 @@ document.getElementById('contBtn').onclick=()=>{const r=RESUME.get();if(!r||!PHY
 setTimeout(()=>RESUME.btn(),0);
 function startDrive(){runStart=simT;if(MA.reset)MA.reset();
   // prima di darti il controllo: quartieri vicini completi e materiali già preparati (niente calo nei primi secondi)
-  if(NWT){try{const cp=camera.position.clone();camera.position.set(pl.x,(pl.terrH||0)+2,pl.z);NWT.update(0,true);camera.position.copy(cp);updateCarLOD();renderer.compile(scene,camera);}catch(e){console.warn('preparazione',e);}}if(!RESUME.now)CINE.startIntro();
+  // (v188) la preparazione delle zone vicine e dei materiali avviene a tappe con la barra di caricamento; l'intro parte quando è pronta
+  {const intro=!RESUME.now;if(NWT&&NWT.loading)NWT.beginLoad(()=>{updateCarLOD();if(intro)CINE.startIntro();});
+   else{if(NWT){try{const cp=camera.position.clone();camera.position.set(pl.x,(pl.terrH||0)+2,pl.z);NWT.update(0,true);camera.position.copy(cp);updateCarLOD();renderer.compile(scene,camera);}catch(e){console.warn('preparazione',e);}}if(intro)CINE.startIntro();}}
   if(!FUEL.st.length)fuelInit();pl.fuel=tankOf(pl.P)*(MODE==='free'||MODE==='nav'?0.6:1);pl.fuelFor=selKey;pl.dry=false;FUEL.low=false;ORB.yaw=ORB.pitch=0;ORB.w=0;
   if(MODE==='nav'||MODE==='race'){route=buildRoute(document.getElementById('selDest').value);if(route){destMark.position.set(route.dest.x,TH(route.dest.x,route.dest.z)+30,route.dest.z);destMark.visible=true;
     say(MODE==='race'?'Gara verso '+document.getElementById('selDest').selectedOptions[0].textContent+'. Pronti...':'Percorso calcolato verso '+document.getElementById('selDest').selectedOptions[0].textContent);}}

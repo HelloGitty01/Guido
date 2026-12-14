@@ -340,7 +340,22 @@
   #splash.vid>img.logo,#splash.vid .sub,#splash.vid .grade,#splash.vid .lbT,#splash.vid .lbB{display:none!important}
   #splash.vid #splGo{position:absolute;left:50%;bottom:13vh;transform:translateX(-50%);z-index:4;font:800 18px/1 system-ui,sans-serif!important;letter-spacing:.04em;padding:14px 34px!important;border-radius:999px!important;border:3px solid #fff8ec!important;background:#e8794a!important;color:#fff!important;box-shadow:0 5px 0 #b9532b,0 10px 24px rgba(0,0,0,.35)!important;opacity:0;transition:opacity .8s}
   #splash.vid.fine #splGo,#splash.vid #splGo:focus{opacity:1}
-  #splash.vid #loadBox,#splash.vid #ldTxt{z-index:4;text-shadow:0 1px 6px rgba(0,0,0,.6)}#splash.vid .copy{z-index:4;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  #splash.vid #loadBox,#splash.vid #ldTxt{z-index:4;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+  /* barra di caricamento in basso, sotto il logo del filmato */
+  #splash.vid #loadBox{position:absolute;left:50%;bottom:11vh;transform:translateX(-50%);margin:0}
+  #splash.vid #ldTxt{position:absolute;left:0;right:0;text-align:center;bottom:calc(11vh - 30px);margin:0}
+  /* caricamento dello scenario alla partenza (v188) */
+  #loadOv{position:fixed;inset:0;z-index:30;display:none;align-items:flex-end;justify-content:center;background:#20262e url(video/menu_sfondo.jpg) center/cover no-repeat}
+  #loadOv .lbox{margin-bottom:12vh;padding:16px 26px 14px;border-radius:16px;background:rgba(20,22,28,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;text-align:center;font:600 15px/1.3 system-ui,sans-serif;min-width:min(340px,80vw)}
+  #loadOv .lt{margin-bottom:10px;letter-spacing:.02em}
+  #loadOv .lbar{height:8px;border-radius:5px;background:rgba(255,255,255,.22);overflow:hidden}
+  #loadOv .lbar i{display:block;height:100%;width:0;background:#e8794a;border-radius:5px;transition:width .25s}
+  #loadOv .ln{margin-top:8px;font-size:12px;opacity:.8;letter-spacing:.12em;text-transform:uppercase}
+  #benchOv{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(10,12,16,.55)}
+  #benchOv .bb{background:#fffaf1;color:#2c241e;border-radius:16px;padding:16px 20px;max-width:min(760px,94vw);font:14px/1.35 system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+  #benchOv h3{margin:0 0 6px}#benchOv .bi{font-size:12px;opacity:.75;margin-bottom:10px}#benchOv table{border-collapse:collapse;width:100%}#benchOv td,#benchOv th{padding:4px 8px;border-bottom:1px solid #e5dccd;text-align:right}#benchOv td:first-child,#benchOv th:first-child{text-align:left}
+  #benchOv .bn{font-size:12px;margin:10px 0;opacity:.8}#benchOv button{background:#e8794a;color:#fff;border:0;border-radius:999px;padding:8px 22px;font-weight:700;cursor:pointer}
+  body.paint #loadOv .lbox{background:rgba(255,246,230,.88);color:#4a3426}#splash.vid .copy{z-index:4;text-shadow:0 1px 6px rgba(0,0,0,.7)}
   #splash.still .shots{display:block!important}#splash.still .shots img{animation:none!important;transition:none!important}#splash.still .shots img:not(.on){display:none}
   /* menu: sfondo fermo (una foto), il mondo 3D non si disegna finché il menu è aperto */
   #menu{background:linear-gradient(90deg,rgba(6,8,11,.9) 0,rgba(6,8,11,.7) 52%,rgba(6,8,11,.45) 100%),url(shots/s3.webp) center/cover no-repeat #111!important}
@@ -441,6 +456,7 @@
     <section class="card span"><h2>Grafica</h2>
       <div class="row"><label>Qualità grafica <select id="cfgQ"><option value="bassa">Bassa (più fluida)</option><option value="media">Media</option><option value="alta">Alta</option></select></label></div>
       <div class="chk"><label><input type="checkbox" id="cfgPerf"> Mostra prestazioni</label><span class="note">fps, tempi e cause degli scatti, in alto a sinistra</span></div>
+      <div class="chk"><button id="benchBtn" class="sm">⏱ Prova prestazioni</button><span class="note">parte una guida, l'auto resta ferma e per circa un minuto si provano varie impostazioni; alla fine una tabella da mandare a chi sviluppa il gioco</span></div>
       <div class="chk"><label><input type="checkbox" id="cfgAutoQ"> Qualità automatica</label><span class="note">se il gioco rallenta, riduce da solo alberi 3D e dettagli lontani</span></div>
       <div class="chk"><label><input type="checkbox" id="cfgPaint"> Stile dipinto</label><span class="note">cieli, colori e case come in un film d'animazione (togli la spunta per l'aspetto realistico)</span></div>
       <div class="chk"><label><input type="checkbox" id="cfgHd"> Modelli dettagliati</label><span class="note">alberi veri, autobus, mucche, cantieri (togli la spunta se il gioco va a scatti)</span></div>
@@ -531,7 +547,7 @@
 <ul style="padding-left:18px;margin:0"><li>Sigla dei menu: "Miles Under the Sun"</li><li>Guido Radio: "Promessa sull'asfalto" · "Compass on the Dash" · "Miles Under the Sun" · jingle "Valdovia Drive Time" e "Valdovia Calling" · "Broken Radio" – mangmaru · "Radio Active" – BearStockMusic · "Radio Jingle" – Alex Morgan · "Got a Space Shuttle Parked in My Yard" (cover) – Tim Kraaijvanger</li></ul>
 <p style="opacity:.7;margin:10px 0 0">Licenza CC BY 4.0: creativecommons.org/licenses/by/4.0 · Tutto il resto (mondo, fisica, audio, plancia) è generato dal programma.</p>
 </div></div></section><section class="card span sup supSm"><h2>♥ Supporta Guido !</h2><p>Guido è gratis e senza pubblicità. Se ti diverte, offrici da bere !</p><a class="supBtn" href="https://buy.stripe.com/eVqaEZanK0EKcA38ZcejK01" target="_blank" rel="noopener">🍹 Offrici da bere</a></section></div>
-  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v187 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
+  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v188 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
 </div></div>
 <div id="hud"></div>
 <canvas id="mini" width="200" height="200" style="position:fixed;right:12px;top:56px;width:170px;height:170px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:none;pointer-events:none;z-index:2"></canvas>

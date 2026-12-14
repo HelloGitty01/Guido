@@ -361,8 +361,12 @@ addEventListener('resize',()=>setTimeout(ckLayout,0));
 // qualità automatica: una scala di gradini, dal meno visibile al più visibile. Decide sulla mediana dei tempi (un picco isolato non conta),
 // scende sotto ~45 fps, risale solo sopra ~57 fps e dopo un'attesa: niente avanti e indietro. Durante la sigla misura in fretta e sceglie da sé il punto di partenza.
 const AUTOQ={base:QG.pr,lvl:0,sc:1,t:[],acc:0,cool:0,good:0,last:0,mir:QG.mir,shBase:sun.shadow.mapSize.x,
-  STEPS:[{pr:1},{pr:0.92},{pr:0.86,mir:2},{pr:0.8,sh:1024},{pr:0.76,tr:1},{pr:0.72,sh:768,shR:50},{pr:0.68,tr:2,mir:4},{pr:0.64,sh:512,shR:40},{pr:0.6}],
-  apply(){const S=this.STEPS,L=this.lvl;let pr=1,mir=1,sh=this.shBase,shR=70,tr=0;for(let k=0;k<=L;k++){const s=S[k];if(s.pr)pr=s.pr;if(s.mir)mir=s.mir;if(s.sh)sh=Math.min(this.shBase,s.sh);if(s.shR)shR=s.shR;if(s.tr)tr=s.tr;}
+  // dal gradino 2 in giù, anche cose che pesano ma quasi non si vedono: arredo lontano (pd), ombre ricalcolate meno spesso (se), specchietti più corti (mf).
+  // L'ultimo gradino toglie le ombre del sole: solo se, con tutto il resto, si resta sotto i 30 fps.
+  STEPS:[{pr:1},{pr:0.92,pd:320},{pr:0.86,mir:2,mf:150},{pr:0.8,sh:1024,pd:260},{pr:0.76,tr:1,se:3},{pr:0.72,sh:768,shR:50,mf:110},{pr:0.68,tr:2,mir:4,pd:200},{pr:0.64,sh:512,shR:40,se:4},{pr:0.6,mir:6,mf:80,pd:160},{pr:0.55,so:1}],
+  apply(){const S=this.STEPS,L=this.lvl;let pr=1,mir=1,sh=this.shBase,shR=70,tr=0,pd=380,se=2,mf=200,so=0;for(let k=0;k<=L;k++){const s=S[k];if(s.pr)pr=s.pr;if(s.mir)mir=s.mir;if(s.sh)sh=Math.min(this.shBase,s.sh);if(s.shR)shR=s.shR;if(s.tr)tr=s.tr;if(s.pd)pd=s.pd;if(s.se)se=s.se;if(s.mf)mf=s.mf;if(s.so)so=1;}
+    QG.propD=pd;QG.shE=se;if(rearCam.far!==mf){rearCam.far=mf;rearCam.updateProjectionMatrix();}
+    if(this.so0===undefined)this.so0=sun.castShadow;const cs=this.so0&&!so;if(sun.castShadow!==cs)sun.castShadow=cs;
     if(pr!==this.sc){this.sc=pr;renderer.setPixelRatio(this.base*pr);renderer.setSize(innerWidth,innerHeight);if(typeof ckLayout==='function'&&CKO.on)ckLayout();}
     QG.mir=Math.max(this.mir,mir);
     if(sun.shadow.mapSize.x!==sh){sun.shadow.mapSize.set(sh,sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
@@ -370,7 +374,7 @@ const AUTOQ={base:QG.pr,lvl:0,sc:1,t:[],acc:0,cool:0,good:0,last:0,mir:QG.mir,sh
     if(window.HDTQ&&this.tr!==tr){this.tr=tr;HDTQ(tr);}
     try{localStorage.setItem('sim_aq',String(this.lvl));}catch(e){}},
   init(){if(CFG.autoQ===false)return;let l=0;try{l=parseInt(localStorage.getItem('sim_aq')||'0',10)||0;}catch(e){}this.lvl=Math.max(0,Math.min(this.STEPS.length-1,l-1));this.apply();},
-  frame(now){if(CFG.autoQ===false||(paused&&started)||document.hidden){this.last=0;return;}const d=this.last?now-this.last:0;this.last=now;if(!d||d>250)return;
+  frame(now){if(CFG.autoQ===false||(paused&&started)||document.hidden){this.last=0;return;}const d=this.last?now-this.last:0;this.last=now;if(!d||d>1500)return;
     this.t.push(d);this.acc+=d;const probe=!started,win=probe?1200:3000;if(this.acc<win)return;
     const T=this.t.slice().sort((a,b)=>a-b),med=T[T.length>>1],fps=1000/med;this.t.length=0;this.acc=0;this.fps=fps;if(this.tr===undefined&&window.HDTQ)this.apply();
     if(this.cool>0){this.cool--;return;}
@@ -379,6 +383,30 @@ const AUTOQ={base:QG.pr,lvl:0,sc:1,t:[],acc:0,cool:0,good:0,last:0,mir:QG.mir,sh
     else this.good=0;},
   tick(){}};
 AUTOQ.init();
+// prova prestazioni (Grafica → Prova prestazioni): a auto ferma misura per qualche secondo diverse configurazioni e mostra una tabella.
+// Per ognuna: fps (mediana) e lavoro del processore per fotogramma; se il fotogramma dura molto più del lavoro del processore, il limite è la scheda video.
+window.__bench=null;const BENCH={want:false,on:false,k:-1,t:0,ms:[],res:[],sv:null,
+  CF:[['Com\'è ora',()=>{}],['Senza specchietti',()=>{CFG.mir=false;}],['Senza ombre',()=>{sun.castShadow=false;}],['Risoluzione al 50%',()=>{renderer.setPixelRatio(AUTOQ.base*AUTOQ.sc*0.5);renderer.setSize(innerWidth,innerHeight);}],
+    ['Vista a 600 m',()=>{camera.far=600;camera.updateProjectionMatrix();QG.propD=150;}],['Vista esterna',()=>{view=BENCH.sv.view==='cockpit'?'chase':'cockpit';applyView();}],
+    ['Tutto ridotto insieme',()=>{CFG.mir=false;sun.castShadow=false;renderer.setPixelRatio(AUTOQ.base*AUTOQ.sc*0.5);renderer.setSize(innerWidth,innerHeight);camera.far=600;camera.updateProjectionMatrix();QG.propD=150;}]],
+  restore(){const s=this.sv;CFG.mir=s.mir;sun.castShadow=s.sh;renderer.setPixelRatio(s.pr);renderer.setSize(innerWidth,innerHeight);camera.far=s.far;camera.updateProjectionMatrix();QG.propD=s.pd;if(view!==s.view){view=s.view;applyView();}if(typeof ckLayout==='function'&&CKO.on)ckLayout();},
+  start(){this.wm=0;this.sv={mir:CFG.mir,sh:sun.castShadow,pr:renderer.getPixelRatio(),far:camera.far,pd:QG.propD,view,aq:CFG.autoQ};CFG.autoQ=false;this.on=true;this.want=false;this.k=-1;this.res=[];this.t=-3;this.ms=[];this.cpu=[];
+    pl.navMsg='Prova prestazioni: non toccare niente per circa 40 secondi';pl.navMsgT=6;},
+  frame(now){if(this.want&&started&&!paused&&!(NWT&&(NWT.loading||NWT.pending()))&&menu.style.display==='none')this.start();if(this.want&&started&&!paused){pl.vx=0;pl.vy=0;if(!this.wm){this.wm=1;pl.navMsg='Prova prestazioni: aspetto che la zona sia caricata…';pl.navMsgT=8;}}if(!this.on)return;
+    pl.vx=0;pl.vy=0;pl.r=0;if(paused||!started){this.stop(true);return;}
+    const d=this.last?now-this.last:0;this.last=now;if(!d)return;this.t+=d/1000;
+    if(this.k>=0&&this.t>2){this.ms.push(d);if(PERF.cpu.length)this.cpu.push(PERF.cpu[PERF.cpu.length-1]);}
+    if(this.t>=5||(this.k<0&&this.t>=0)){
+      if(this.k>=0){const T=this.ms.slice().sort((a,b)=>a-b),med=T[T.length>>1]||0,c=this.cpu.reduce((a,b)=>a+b,0)/Math.max(1,this.cpu.length);this.res.push([this.CF[this.k][0],med?1000/med:0,c,med,renderer.info.render.calls,renderer.info.render.triangles]);this.restore();}
+      this.k++;this.t=0;this.ms=[];this.cpu=[];if(this.k>=this.CF.length){this.stop(false);return;}
+      try{this.CF[this.k][1]();}catch(e){console.warn('prova',e);}pl.navMsg='Prova prestazioni: '+(this.k+1)+'/'+this.CF.length+' · '+this.CF[this.k][0];pl.navMsgT=5;}},
+  stop(abort){if(this.k>=0&&this.k<this.CF.length)this.restore();this.on=false;CFG.autoQ=this.sv.aq;this.last=0;if(abort)return;this.show();},
+  show(){let o=document.getElementById('benchOv');if(!o){o=document.createElement('div');o.id='benchOv';document.body.appendChild(o);}
+    let gpu='?';try{const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');gpu=(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)).replace(/ANGLE \(|\)$/g,'');}catch(e){}
+    const b=this.res[0]||[0,1],rows=this.res.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1].toFixed(1)+'</b></td><td>'+(r[1]/Math.max(0.01,b[1])).toFixed(1)+'×</td><td>'+r[2].toFixed(1)+' ms</td><td>'+r[3].toFixed(0)+' ms</td><td>'+(r[3]>22&&r[2]<r[3]*0.6?'scheda video':r[3]>22?'processore':'ok')+'</td></tr>').join('');
+    const cv=renderer.domElement;o.innerHTML='<div class="bb"><h3>Prova prestazioni</h3><div class="bi">'+gpu+'<br>'+cv.width+'×'+cv.height+' · qualità '+QG.q+' · livello auto '+AUTOQ.lvl+' · stile '+(PAINT?'dipinto':'realistico')+' · '+(navigator.hardwareConcurrency||'?')+' processori · '+(navigator.deviceMemory?navigator.deviceMemory+' GB':'')+'</div><table><tr><th>Configurazione</th><th>fps</th><th>rispetto a ora</th><th>processore</th><th>fotogramma</th><th>limite</th></tr>'+rows+'</table><div class="bn">Fai uno screenshot di questa tabella e mandalo a chi sviluppa il gioco.</div><button id="benchX">Chiudi</button></div>';
+    o.style.display='flex';document.getElementById('benchX').onclick=()=>{o.style.display='none';};}};
+window.__bench=BENCH;
 // pioggia sul parabrezza (abitacoli fotografici): gocce che si posano, scorrono col vento della corsa e il tergicristallo che le spazza.
 // Il disegno sta sotto la foto dell'abitacolo, quindi si vede solo attraverso i vetri
 const RAINW={cv:null,g:null,spr:null,d:[],a:-1.3,dir:1,

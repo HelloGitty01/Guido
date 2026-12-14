@@ -232,7 +232,7 @@ HOME.camera=function(dt){const g=HOME.gd,ret=HOME.mode==='return',back=ret?5.2:3
 window.__x={setView:v=>{view=v;applyView();},switchCar,JOB,AMB,HZN,pedHit,penalty,HOME,PCARD,POL,getRoute:()=>route,FUEL,CH,MAP,PHOTO,ORB,REC,mapToggle,photoToggle,photoShot,recToggle,chArrive,chStart,tankOf,setClock:h=>{CLOCK=h;},st:()=>({CLOCK,NIGHT,DUSK,MODE,TIME,paused,route:!!route,view,sunI:+sun.intensity.toFixed(2),exp:renderer.toneMappingExposure,fog:scene.fog.color.getHexString(),sun:[SUNOFF.x|0,SUNOFF.y|0,SUNOFF.z|0],lights:pl.lights})};
 const hud=document.getElementById('hud'),navBox=document.getElementById('navBox'),endBtn=document.getElementById('endBtn');endBtn.onclick=()=>endRun('fine');
 let lastDraw=0;
-function loop(now){
+function loop(now){PERF.begin();
   if(paused&&started&&!PHOTO.on&&menu.style.display==='none'&&now-lastDraw<45){requestAnimationFrame(loop);return;}lastDraw=now;
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   if(!paused&&started&&HOME.mode){simT+=dt;updateLights(simT);HOME.tick(dt);HOME.camera(dt);if(NWT)NWT.TRF.step(dt);drawMini(dt);if(pl.navMsgT>0)pl.navMsgT-=dt;
@@ -277,10 +277,10 @@ function loop(now){
   if(started&&!paused&&view==='cockpit'&&!roadV&&pl.ck&&CFG.mir!==false&&(frameN%(QG.mir*2)===0)){pl.ck.g.visible=false;const shU=renderer.shadowMap.needsUpdate;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;sky.position.setFromMatrixPosition(rearCam.matrixWorld);
     ATM.frame(rearCam);scene.autoUpdate=false;renderer.setRenderTarget(MIRROR_RT);renderer.render(scene,rearCam);scene.autoUpdate=true;renderer.setRenderTarget(null);pl.ck.g.visible=!CKO.on;renderer.shadowMap.needsUpdate=shU;sky.position.copy(camera.position);}
   frameN++;updateMaples();updateCarLOD();if(NWT){NWT.update(dt);if(NWT.NEON)NWT.NEON.tick(dt,NWT.nightLv());if(NWT.BUSPAX)NWT.BUSPAX.tick(dt);}
-  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=(frameN&1)===1||!started;
-  PGI.frame(camera);if(WGRASS)WGRASS.frame(camera,dt);SHSWEEP(dt);if(MANIF)MANIF.frame(dt);ATM.frame(camera);const STILL=menu.style.display!=='none'||!!document.getElementById('splash');if(!STILL)renderer.render(scene,camera);PERF.frame(now);AUTOQ.frame(now);if(PCARD.want)PCARD.snap();if(SHOT.want)SHOT.snap();
+  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=(frameN%(QG.shE||2))===0||!started;
+  PGI.frame(camera);if(WGRASS)WGRASS.frame(camera,dt);SHSWEEP(dt);if(MANIF)MANIF.frame(dt);ATM.frame(camera);const STILL=menu.style.display!=='none'||!!document.getElementById('splash')||!!(NWT&&NWT.loading);if(!STILL)renderer.render(scene,camera);PERF.frame(now);AUTOQ.frame(now);BENCH.frame(now);if(PCARD.want)PCARD.snap();if(SHOT.want)SHOT.snap();
   if(CKO.on){renderer.autoClear=false;renderer.clearDepth();renderer.render(CKO.hud,CKO.cam);renderer.autoClear=true;}
-  requestAnimationFrame(loop);
+  PERF.end();requestAnimationFrame(loop);
 }
 // ---- webapp installabile: icona sul telefono, schermo intero, funziona anche offline ----
 {const ib=document.getElementById('instBtn');let dp=null;const standalone=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;

@@ -1151,10 +1151,15 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     const _V=new THREE.Vector3(),_Q=new THREE.Quaternion(),_E=new THREE.Euler(),_S=new THREE.Vector3(),_M=new THREE.Matrix4();
     const GB=new THREE.BoxGeometry(1,1,1).toNonIndexed(),GC=new THREE.CylinderGeometry(0.5,0.5,1,10).toNonIndexed(),GC6=new THREE.CylinderGeometry(0.5,0.5,1,6).toNonIndexed(),GS=new THREE.SphereGeometry(0.5,8,6).toNonIndexed(),GI=new THREE.IcosahedronGeometry(0.5,0).toNonIndexed(),GCo=new THREE.ConeGeometry(0.5,1,8).toNonIndexed(),GT=new THREE.TorusGeometry(0.4,0.15,6,12).toNonIndexed();
     // tutto l'arredo statico di una mattonella finisce in un'unica mesh a colori per vertice
-    function PB(x0,z0){const P=[],C=[];const o={x0,z0,get n(){return P.length/3},add(geo,col,x,y,z,ry=0,sx=1,sy=1,sz=1,rx=0,rz=0){_M.compose(_V.set(x-x0,y,z-z0),_Q.setFromEuler(_E.set(rx,ry,rz,'YXZ')),_S.set(sx,sy,sz));const p=geo.attributes.position,c=LC(col);
+    // (v188) l'arredo di una zona si raccoglie in 9 riquadri di ~133 m invece che in un pezzo unico: ogni riquadro si disegna
+    // (e fa ombra) solo se è vicino, invece di mandare alla scheda video l'arredo di tutta la zona anche quando è a 800 m
+    function PB(x0,z0){const NC=3,CS=TS/NC,PP=[],CC=[];let N=0;for(let k=0;k<NC*NC;k++){PP.push([]);CC.push([]);}
+      const o={x0,z0,get n(){return N/3},add(geo,col,x,y,z,ry=0,sx=1,sy=1,sz=1,rx=0,rz=0){_M.compose(_V.set(x-x0,y,z-z0),_Q.setFromEuler(_E.set(rx,ry,rz,'YXZ')),_S.set(sx,sy,sz));const p=geo.attributes.position,c=LC(col);
+        const ci=Math.max(0,Math.min(NC-1,Math.floor((x-x0)/CS))),cj=Math.max(0,Math.min(NC-1,Math.floor((z-z0)/CS))),P=PP[cj*NC+ci],C=CC[cj*NC+ci];N+=p.count;
         for(let i=0;i<p.count;i++){_V.set(p.getX(i),p.getY(i),p.getZ(i)).applyMatrix4(_M);P.push(_V.x,_V.y,_V.z);C.push(c.r,c.g,c.b);}},
-      mesh(){if(!P.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();
-        const m=new THREE.Mesh(g,propVM);m.position.set(x0,0,z0);m.castShadow=true;m.receiveShadow=true;o.m=m;return m;}};return o;}
+      meshes(){const out=[];for(let k=0;k<PP.length;k++){const P=PP[k],C=CC[k];if(!P.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();g.computeBoundingSphere();
+        const m=new THREE.Mesh(g,propVM);m.position.set(x0,0,z0);m.castShadow=true;m.receiveShadow=true;out.push(m);}o.m=out[0]||null;return out;},
+      mesh(){return o.meshes()[0]||null;}};return o;}
     LOOSE.mat=propVM;
     const rx=(T,a)=>hsh(T.i*131+a+SESS,T.j*977+a*7+SESS*3);
     // ---------- animali ----------
@@ -1959,7 +1964,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         if(P){const d=performance.now()-t,q=P['vx.'+n]||(P['vx.'+n]={n:0,tot:0,max:0});q.n++;q.tot+=d;q.max=Math.max(q.max,d);}return;}
       const t1=P?performance.now():0;jobEnd(J);J.done=true;
       if(P){const d=performance.now()-t1,q=P['vx.merge']||(P['vx.merge']={n:0,tot:0,max:0});q.n++;q.tot+=d;q.max=Math.max(q.max,d);}}
-    function jobEnd(J){const T=J.T,n0=J.n0,pb=J.pb;const m=pb.mesh();if(m){m.userData.nomerge=1;scene.add(m);T.dobj.push(m);}
+    function jobEnd(J){const T=J.T,n0=J.n0,pb=J.pb;for(const m of pb.meshes()){m.userData.nomerge=1;m.userData.small=1;scene.add(m);T.dobj.push(m);}
       try{const L=T.dobj.slice(n0).filter(o=>!o.isSprite&&!o.isLight&&!o.isInstancedMesh);L.forEach(o=>o.updateMatrixWorld(true));mergeStatic({children:L},null,m=>{scene.add(m);T.dobj.push(m);},true);}catch(e){console.warn('unione zona',e);}
       // tutto ciò che non si muove: niente ricalcolo delle matrici a ogni fotogramma
       for(let q=n0;q<T.dobj.length;q++){const o=T.dobj[q];if(o.isSprite||!o.matrixAutoUpdate||o.userData.mixer||o.userData.mov)continue;o.updateMatrixWorld(true);o.traverse(c=>{c.matrixAutoUpdate=false;});}try{FUSE.mark(T);}catch(e){}}
@@ -1981,7 +1986,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           if(f!=null){const e=f*f*(3-2*f);m.position.set(F.p0[0]+(F.p1[0]-F.p0[0])*e,F.g0+(F.g1-F.g0)*e,F.p0[1]+(F.p1[1]-F.p0[1])*e);m.rotation.y=F.ry+(back?Math.PI:0);}return;}
         if(F.sp){if(F.nt){F.sp.visible=nightLv>0.3;if(!F.sp.visible)return;}const f=0.85+0.3*Math.sin(t*13+F.ph)+0.15*Math.sin(t*31+F.ph*2);F.sp.scale.set(1.0*f,1.5*f,1);F.sp.position.y=F.y+0.1*Math.sin(t*7+F.ph);}
         else if(F.car){const u=F.car.userData;if(u.indL)u.indL.emissiveIntensity=blink?3:0;if(u.indR)u.indR.emissiveIntensity=blink?3:0;}});}
-    return{civic,malls,tile,drop,update,FA,SIG,flush:()=>{if(JOB){while(!JOB.done)jobStep(JOB);JOB=null;}while(Q.length){const T=Q.shift();if(T.det)build(T);}}};})();
+    return{civic,malls,tile,drop,update,FA,SIG,busy:()=>Q.length+(JOB?1:0),flush:()=>{if(JOB){while(!JOB.done)jobStep(JOB);JOB=null;}while(Q.length){const T=Q.shift();if(T.det)build(T);}}};})();
   // i dettagli di una zona (case, alberi, parchi, paesi) si costruiscono a pezzi tra un fotogramma e l'altro, come le strade
   let DQ=[];function detail(T){if(T.det)return;T.det=true;T.dobj=[];T.segs=[];const g=detailG(T);if(BSYNC){while(!g.next().done);}else{T.dgen=g;DQ.push([T,g]);}}
   function* detailG(T){let __t=performance.now();furniture(T);yield;__t=performance.now();const x0=T.i*TS,z0=T.j*TS,rnd=a=>hsh(T.i*131+a,T.j*977+a*7);
@@ -2260,10 +2265,11 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
   function tileLeaves(L,list){const add=o=>o.traverse(c=>{if(c.isMesh||c.isSprite||c.isPoints||c.isLine)L.push(c);});list.forEach(add);return L;}
   function cullTiles(){camera.updateMatrixWorld();CPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);CF.setFromProjectionMatrix(CPM);
     const rear=view==='cockpit'&&!roadV&&CFG.mir!==false&&started;if(rear){rearCam.updateMatrixWorld();CPM.multiplyMatrices(rearCam.projectionMatrix,rearCam.matrixWorldInverse);CF2.setFromProjectionMatrix(CPM);}
-    const M=40;tiles.forEach(T=>{const x0=T.i*TS,z0=T.j*TS;CBX.min.set(x0-M,T.y0??-200,z0-M);CBX.max.set(x0+TS+M,T.y1??3200,z0+TS+M);const vm=CF.intersectsBox(CBX),vr=rear&&CF2.intersectsBox(CBX),st=(vm?1:0)|(vr?2:0);
+    const M=40;tiles.forEach(T=>{const x0=T.i*TS,z0=T.j*TS;CBX.min.set(x0-M,T.y0??-200,z0-M);CBX.max.set(x0+TS+M,T.y1??3200,z0+TS+M);const vm=CF.intersectsBox(CBX),vr=rear&&CF2.intersectsBox(CBX),cx=camera.position.x,cz=camera.position.z,PD=QG.propD||380,ddx=Math.max(x0-cx,0,cx-x0-TS),ddz=Math.max(z0-cz,0,cz-z0-TS),nearT=ddx*ddx+ddz*ddz<PD*PD,st=(vm?1:0)|(vr?2:0)|(nearT?4+(((cx/40)|0)*7919+((cz/40)|0))*8+PD*1e7:0);
       const n=T.objs.length*1000+(T.dobj?T.dobj.length:0);if(st===T.cv&&n===T.cn)return;T.cn=n;T.cv=st;
       if(T.leavesN!==n){T.lb=tileLeaves([],T.objs);T.ld=T.dobj?tileLeaves([],T.dobj):[];T.leavesN=n;}
-      const mb=(vm?8:0)|(vr?16:0),md=vm?8:0;for(const c of T.lb)if((c.layers.mask&~OURS)===0)c.layers.mask=mb;for(const c of T.ld)if((c.layers.mask&~OURS)===0)c.layers.mask=md;});}
+      const mb=(vm?8:0)|(vr?16:0),md=vm?8:0;for(const c of T.lb)if((c.layers.mask&~OURS)===0)c.layers.mask=mb;
+      for(const c of T.ld)if((c.layers.mask&~OURS)===0){if(c.userData.small){let ok=vm&&nearT;if(ok&&c.geometry.boundingSphere){const s=c.geometry.boundingSphere,dx=c.position.x+s.center.x-cx,dz=c.position.z+s.center.z-cz,d=Math.max(0,Math.hypot(dx,dz)-s.radius);ok=d<PD;}c.layers.mask=ok?8:0;}else c.layers.mask=md;}});}
   let lastBox=null,VXW=0;
   // ---------- fusione dei blocchi (v177): qualche secondo dopo la costruzione di una zona, tutto ciò che è rimasto fermo
   // si fonde in un pezzo per materiale. Si scattano le posizioni alla fine della costruzione: ciò che nel frattempo si è mosso,
@@ -2315,13 +2321,40 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
   let BSYNC=true;const RQ=[];
   const stepDQ=PROF('tile.detail(fetta)',function(budget){const t0=performance.now();while(DQ.length&&performance.now()-t0<budget){const [T,g]=DQ[0];if(T.dgen!==g||!T.det||tiles.get(T.key)!==T){DQ.shift();continue;}let d=false;try{d=g.next().done;}catch(e){console.warn('dettagli a pezzi',e);d=true;}if(d){DQ.shift();T.dgen=null;}}});
   const stepRQ=PROF('tile.roads(fetta)',function(budget){const t0=performance.now();while(RQ.length&&performance.now()-t0<budget){const [T,g]=RQ[0];if(tiles.get(T.key)!==T){RQ.shift();continue;}let d=false;try{d=g.next().done;}catch(e){console.warn('strade a pezzi',e);d=true;}if(d)RQ.shift();}});
-  function update(dt,force){const cx=camera.position.x,cz=camera.position.z;BSYNC=!!force;if(force){while(RQ.length){const [T,g]=RQ.shift();if(tiles.get(T.key)===T)while(!g.next().done);}while(DQ.length){const [T,g]=DQ.shift();if(T.dgen===g&&T.det&&tiles.get(T.key)===T){while(!g.next().done);T.dgen=null;}}}else{const u0=performance.now();stepRQ(5);stepDQ(Math.max(2,6-(performance.now()-u0)));}if(!NW.inside(cx,cz)&&!force)return;const ci=Math.floor(cx/TS),cj=Math.floor(cz/TS);
+  // ---------- caricamento a tappe (v188): alla partenza si prepara solo l'essenziale attorno all'auto (le 9 zone vicine complete
+  // e il terreno lontano entro ~3 km), mostrando una barra; il resto arriva in sottofondo mentre già si guida.
+  // Prima si costruivano 49 zone e 49 pezzi di terreno lontano tutti insieme, a schermo fermo: sui computer lenti erano minuti.
+  let LOAD=null,PEND=0;
+  function loadUI(){let o=document.getElementById('loadOv');if(!o){o=document.createElement('div');o.id='loadOv';
+      o.innerHTML='<div class="lbox"><div class="lt" id="loadT">Preparo la strada…</div><div class="lbar"><i id="loadB"></i></div><div class="ln" id="loadN"></div></div>';document.body.appendChild(o);}
+    o.style.display='flex';return o;}
+  function beginLoad(cb){if(LOAD&&LOAD.cb&&cb){const c0=LOAD.cb;LOAD.cb=()=>{c0();cb();};}else if(LOAD){if(cb)LOAD.cb=cb;}else LOAD={cb:cb||null,t0:performance.now(),p:0};
+    paused=true;loadUI();const c=NW.cityAt(pl.x,pl.z);document.getElementById('loadT').textContent=c&&c.n?'Arrivo a '+c.n+'…':'Preparo la strada…';}
+  function loadStep(){const L=LOAD,t0=performance.now(),cx=pl.x,cz=pl.z,ci=Math.floor(cx/TS),cj=Math.floor(cz/TS),fi=Math.floor(cx/FS),fj=Math.floor(cz/FS),B=40;BSYNC=true;
+    let tot=0,done=0;const over=()=>performance.now()-t0>B;
+    // terreno lontano vicino
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const i=fi+a,j=fj+b;if(!okTile(i*FS,j*FS,FS))continue;tot++;if(far.has(tk(i,j))){done++;continue;}if(!over()){buildFar(i,j);done++;}}
+    // le 9 zone attorno all'auto: costruite e con i dettagli, dalla più vicina
+    const near=[];for(let a=-DET;a<=DET;a++)for(let b=-DET;b<=DET;b++){const i=ci+a,j=cj+b;if(okTile(i*TS,j*TS,TS))near.push([Math.abs(a)+Math.abs(b),i,j]);}near.sort((p,q)=>p[0]-q[0]);
+    for(const [,i,j] of near){tot+=3;let T=tiles.get(tk(i,j));if(!T&&!over())T=build(i,j);if(!T)continue;done++;if(!T.det&&!over())detail(T);if(!T.det)continue;done++;}
+    // arredo delle zone appena fatte
+    if(!over()){let g=0;while(VX.busy()&&!over()&&g++<400)VX.update(0,false);}
+    const vb=VX.busy();for(const [,i,j] of near){const T=tiles.get(tk(i,j));if(T&&T.det&&!vb)done++;}
+    L.p=Math.max(L.p,tot?done/tot:1);const bar=document.getElementById('loadB'),nn=document.getElementById('loadN');if(bar)bar.style.width=(L.p*100).toFixed(0)+'%';if(nn)nn.textContent=Math.round(L.p*100)+'%';
+    if(done<tot||vb)return;
+    // pronto: il resto (zone più lontane) arriva in sottofondo
+    if(HDT)HDT.update(0,true);lastBox=[(ci-DET)*TS+1,(cj-DET)*TS+1,(ci+DET+1)*TS-1,(cj+DET+1)*TS-1];nearBox.value.set(...lastBox);cullTiles();
+    const cb=L.cb;LOAD=null;BSYNC=false;
+    const fin=()=>{const o=document.getElementById('loadOv');if(o)o.style.display='none';paused=false;pl.camInit=false;if(cb)try{cb();}catch(e){console.warn('dopo il caricamento',e);}};
+    // i materiali nuovi si preparano adesso, a schermo coperto, non al primo fotogramma di guida
+    if(nn)nn.textContent='preparo i materiali…';if(bar)bar.style.width='100%';setTimeout(()=>{try{const cp=camera.position.clone();camera.position.set(pl.x,(pl.terrH||0)+2,pl.z);camera.updateMatrixWorld();renderer.compile(scene,camera);camera.position.copy(cp);}catch(e){}fin();},30);}
+  function update(dt,force){if(LOAD&&!force){loadStep();return;}const cx=camera.position.x,cz=camera.position.z;BSYNC=!!force;if(force){while(RQ.length){const [T,g]=RQ.shift();if(tiles.get(T.key)===T)while(!g.next().done);}while(DQ.length){const [T,g]=DQ.shift();if(T.dgen===g&&T.det&&tiles.get(T.key)===T){while(!g.next().done);T.dgen=null;}}}else{const u0=performance.now();stepRQ(5);stepDQ(Math.max(2,6-(performance.now()-u0)));}if(!NW.inside(cx,cz)&&!force)return;const ci=Math.floor(cx/TS),cj=Math.floor(cz/TS);
     // intro col drone: durante una ripresa non si costruisce né si smonta niente (la zona è già pronta)
     if(window.__tileFreeze&&!force){cullTiles();if(HDT)HDT.update(dt,false);WAVT.value+=dt;WIND.update(dt,cx,camera.position.y,cz);SEA.tick();LMX.update(dt);return;}
     let n=force?1e9:1,allNear=true;const want=[];
     for(let a=-RAD;a<=RAD;a++)for(let b=-RAD;b<=RAD;b++){const i=ci+a,j=cj+b;if(!okTile(i*TS,j*TS,TS))continue;const T=tiles.get(tk(i,j)),dd=Math.max(Math.abs(a),Math.abs(b));
       if(!T){want.push([dd,i,j]);allNear=false;}else if(dd<=DET&&!T.det)want.push([dd-0.5,i,j]);else if(dd>DET+1&&T.det)undetail(T);}
-    let heavy=false;want.sort((p,q)=>p[0]-q[0]);for(const [dd,i,j] of want){if(n--<=0)break;heavy=true;const T=tiles.get(tk(i,j));if(T)detail(T);else{const t=build(i,j);if(Math.round(dd)<=DET&&force)detail(t);}}
+    PEND=want.length;let heavy=false;want.sort((p,q)=>p[0]-q[0]);for(const [dd,i,j] of want){if(n--<=0)break;heavy=true;const T=tiles.get(tk(i,j));if(T)detail(T);else{const t=build(i,j);if(Math.round(dd)<=DET&&force)detail(t);}}
     tiles.forEach(T=>{if(Math.abs(T.i-ci)>RAD+1||Math.abs(T.j-cj)>RAD+1)drop(T);});
     if(allNear){lastBox=[(ci-RAD)*TS+1,(cj-RAD)*TS+1,(ci+RAD+1)*TS-1,(cj+RAD+1)*TS-1];}
     if(lastBox)nearBox.value.set(...lastBox);
@@ -2398,7 +2431,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
   // partenza da un parcheggio: se vicino al punto di partenza c'è un parcheggio a raso, l'auto è nello stallo lasciato libero, col muso verso la corsia
   function parkStart(){let best=null;NW.J.areas.forEach(([k,ring])=>{if(k!==3)return;if(Math.hypot(ring[0]-pl.x,ring[1]-pl.z)>90)return;lotStalls(ring).forEach(q=>{const d=Math.hypot(q.x-pl.x,q.z-pl.z);if(d<40&&(!best||d<best.d))best={d,q};});});
     if(!best)return false;const q=best.q;pl.x=q.x;pl.z=q.z;pl.h=Math.atan2(-q.fz,q.fx);return true;}
-  function spawn(name,via){const s=NW.J.starts.find(t=>t[0]===name)||NW.J.starts[0];pl.x=s[1];pl.z=s[2];pl.h=s[3];if(via&&!spawnVia(name,via)){pl.navMsg='Via non trovata: parto dal centro';pl.navMsgT=4;}if(!via&&!parkStart())fixStart();NW.yh=NaN;pl.terrH=NW.H(pl.x,pl.z);NW.yh=pl.terrH;update(0,true);}
+  function spawn(name,via){const s=NW.J.starts.find(t=>t[0]===name)||NW.J.starts[0];pl.x=s[1];pl.z=s[2];pl.h=s[3];if(via&&!spawnVia(name,via)){pl.navMsg='Via non trovata: parto dal centro';pl.navMsgT=4;}if(!via&&!parkStart())fixStart();NW.yh=NaN;pl.terrH=NW.H(pl.x,pl.z);NW.yh=pl.terrH;if(window.__syncLoad)update(0,true);else beginLoad();}
   function dests(){const L=[];const d=NW.places.map((p,i)=>[p,i]).filter(([p])=>p.t<=1).sort((a,b)=>a[0].n.localeCompare(b[0].n));d.forEach(([p,i])=>L.push(['nwp_'+i,p.n+(p.t===0?'':'')]));return L;}
   // ---------- traffico e pedoni di Valdovia: fitti in città, medi fuori, radi in montagna ----------
   const TRF=(()=>{const NE=E.length,ECELL=200,eh=new Map();
@@ -2846,7 +2879,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
   function gH(x,z){let m=null;try{m=meshH(x,z);}catch(e){}return m!=null?m:NW.Hground(x,z);}
   function meshH(x,z){const T=tiles.get(tk(Math.floor(x/TS),Math.floor(z/TS)));if(!T||!T.terr)return null;const R=T.terr,fa=(x-R.x0)/R.st,fb=(z-R.z0)/R.st,a=Math.min(R.n-1,Math.max(0,Math.floor(fa))),b=Math.min(R.n-1,Math.max(0,Math.floor(fb))),fx=fa-a,fz=fb-b,N=R.n+1;
     const Y=R.Y,hp=Y[b*N+a],hq=Y[b*N+a+1],hr=Y[(b+1)*N+a],hs=Y[(b+1)*N+a+1];return (fx+fz<=1?hp+(hq-hp)*fx+(hr-hp)*fz:hs+(hr-hs)*(1-fx)+(hq-hs)*(1-fz))+0.04;}
-  return {cull:()=>cullTiles(),meshH,indAt:(x,z)=>smogK(x,z)<0.985||(NW.cityAt(x,z)||{}).st==='industria',malls:()=>VX.malls(),civic:()=>VX.civic(),rough,BUSPAX,NEON,nightLv:()=>Math.max(0,nightLv),VX,update,segQ,addDyn,remDyn,tiles,far,build,detail,drop,buildRoute,manText,drawRoads,spawn,dests,nearestNode,streets,TRF,setNight};
+  return {cull:()=>cullTiles(),meshH,indAt:(x,z)=>smogK(x,z)<0.985||(NW.cityAt(x,z)||{}).st==='industria',malls:()=>VX.malls(),civic:()=>VX.civic(),rough,BUSPAX,NEON,beginLoad,get loading(){return !!LOAD;},pending:()=>PEND+RQ.length+DQ.length+VX.busy(),nightLv:()=>Math.max(0,nightLv),VX,update,segQ,addDyn,remDyn,tiles,far,build,detail,drop,buildRoute,manText,drawRoads,spawn,dests,nearestNode,streets,TRF,setNight};
 })();
 
 
