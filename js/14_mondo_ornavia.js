@@ -2269,7 +2269,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
   function leafBS(c){if(c.isInstancedMesh||!c.geometry||c.isSprite)return null;const g=c.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere;if(!s||!isFinite(s.radius))return null;
     c.updateWorldMatrix(true,false);_bsV.copy(s.center).applyMatrix4(c.matrixWorld);const r=s.radius*c.matrixWorld.getMaxScaleOnAxis();return r<6?[_bsV.x,_bsV.z,r]:null;}
   function cullTiles(){camera.updateMatrixWorld();CPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);CF.setFromProjectionMatrix(CPM);
-    const rear=view==='cockpit'&&!roadV&&CFG.mir!==false&&started;if(rear){rearCam.updateMatrixWorld();CPM.multiplyMatrices(rearCam.projectionMatrix,rearCam.matrixWorldInverse);CF2.setFromProjectionMatrix(CPM);}
+    const rear=view==='cockpit'&&!roadV&&CFG.mir!==false&&!QG.noMir&&started;if(rear){rearCam.updateMatrixWorld();CPM.multiplyMatrices(rearCam.projectionMatrix,rearCam.matrixWorldInverse);CF2.setFromProjectionMatrix(CPM);}
     const M=40;tiles.forEach(T=>{const x0=T.i*TS,z0=T.j*TS;CBX.min.set(x0-M,T.y0??-200,z0-M);CBX.max.set(x0+TS+M,T.y1??3200,z0+TS+M);const vm=CF.intersectsBox(CBX),vr=rear&&CF2.intersectsBox(CBX),cx=camera.position.x,cz=camera.position.z,PD=QG.propD||380,ddx=Math.max(x0-cx,0,cx-x0-TS),ddz=Math.max(z0-cz,0,cz-z0-TS),nearT=ddx*ddx+ddz*ddz<PD*PD,SK=110*PD/380,near2=ddx*ddx+ddz*ddz<(6*SK)**2,st=(vm?1:0)|(vr?2:0)|(near2?4+(((cx/40)|0)*7919+((cz/40)|0))*8+PD*1e7:0);
       const n=T.objs.length*1000+(T.dobj?T.dobj.length:0);if(st===T.cv&&n===T.cn)return;T.cn=n;T.cv=st;
       if(T.leavesN!==n){T.lb=tileLeaves([],T.objs);T.ld=T.dobj?tileLeaves([],T.dobj):[];T.leavesN=n;}
