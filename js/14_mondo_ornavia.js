@@ -2268,15 +2268,42 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
   const _bsV=new THREE.Vector3();
   function leafBS(c){if(c.isInstancedMesh||!c.geometry||c.isSprite)return null;const g=c.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere;if(!s||!isFinite(s.radius))return null;
     c.updateWorldMatrix(true,false);_bsV.copy(s.center).applyMatrix4(c.matrixWorld);const r=s.radius*c.matrixWorld.getMaxScaleOnAxis();return r<6?[_bsV.x,_bsV.z,r]:null;}
-  function cullTiles(){camera.updateMatrixWorld();CPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);CF.setFromProjectionMatrix(CPM);
+  // (v196) zone nascoste dai palazzi: dalla posizione della telecamera si fa una «sagoma» a 360° dei palazzi vicini (per ogni mezzo grado:
+  // quanto in alto arriva il palazzo più coprente e a che distanza). Una zona intera che in ogni direzione in cui si estende sta dietro
+  // e sotto quella sagoma non si disegna. Prudente: solo palazzi di zone già costruite (quindi davvero a schermo), entro 280 m, alti
+  // almeno 3 m sopra gli occhi, pareti prese alla loro distanza maggiore, un grado e mezzo di margine ai lati. Mai la zona dove si è.
+  const OCC=(()=>{const N=720,K=N/(Math.PI*2),oT=new Float32Array(N),oD=new Float32Array(N),st={zone_nascoste:0,palazzi:0,ms:0};window.__occ=st;
+    let lx=1e9,lz=1e9,ly=1e9,ready=false;const _b=new THREE.Box3();
+    const bin=a=>{let k=Math.floor((a+Math.PI)*K);return k<0?k+N:k>=N?k-N:k;};
+    function build(cx,cy,cz){const t0=performance.now();oT.fill(-1e9);oD.fill(0);const ci=Math.floor(cx/TS),cj=Math.floor(cz/TS),R=280;let nb=0;
+      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const T=tiles.get(tk(ci+a,cj+b));if(!T||!T.det||T.dgen)continue;const bl=bldT.get(T.key);if(!bl)continue;
+        for(const bi of bl){const B=NW.J.blds[bi],top=B[2]+B[0],r=B[3];if(!r||r.length<6||top<cy+3)continue;const n=r.length/2;
+          let mx=1e9,Mx=-1e9,mz=1e9,Mz=-1e9;for(let q=0;q<n;q++){const x=r[q*2],z=r[q*2+1];if(x<mx)mx=x;if(x>Mx)Mx=x;if(z<mz)mz=z;if(z>Mz)Mz=z;}
+          if(cx>mx-1&&cx<Mx+1&&cz>mz-1&&cz<Mz+1)continue;const dd=Math.hypot(Math.max(mx-cx,0,cx-Mx),Math.max(mz-cz,0,cz-Mz));if(dd>R)continue;nb++;
+          for(let q=0;q<n;q++){const ax=r[q*2]-cx,az=r[q*2+1]-cz,bx=r[(q+1)%n*2]-cx,bz=r[(q+1)%n*2+1]-cz,da=Math.hypot(ax,az),db=Math.hypot(bx,bz);if(da<1||db<1)continue;
+            const dF=Math.max(da,db),tn=(top-cy)/dF;let A=Math.atan2(az,ax),Bn=Math.atan2(bz,bx),d=Bn-A;if(d>Math.PI)d-=Math.PI*2;else if(d<-Math.PI)d+=Math.PI*2;if(d<0){A=Bn;d=-d;}
+            // solo i mezzi gradi coperti per intero dalla parete
+            const k0=Math.ceil((A+Math.PI)*K),k1=Math.floor((A+d+Math.PI)*K)-1;for(let k=k0;k<=k1;k++){const j=((k%N)+N)%N;if(tn>oT[j]){oT[j]=tn;oD[j]=dF;}}}}}
+      st.palazzi=nb;st.ms=+(performance.now()-t0).toFixed(2);ready=true;}
+    function update(){const c=camera.position;if(Math.abs(c.x-lx)+Math.abs(c.z-lz)+Math.abs(c.y-ly)<1.5&&ready)return false;lx=c.x;lz=c.z;ly=c.y;
+      if(window.__noOcc||!NW.cityAt(c.x,c.z)){ready=false;return true;}build(c.x,c.y,c.z);return true;}
+    function top(T){const n=T.leavesN;if(T.occN===n)return T.occTop;let y=-1e9;for(const L of [T.lb||[],T.ld||[]])for(const o of L){const g=o.geometry;if(!g)continue;if(!g.boundingBox)g.computeBoundingBox();if(!g.boundingBox)continue;
+        _b.copy(g.boundingBox);o.updateWorldMatrix(true,false);_b.applyMatrix4(o.matrixWorld);let t=_b.max.y;if(o.isInstancedMesh){const a=o.instanceMatrix.array;let my=-1e9;for(let i=0;i<o.count;i++)my=Math.max(my,a[i*16+13]);t=Math.max(t,my+g.boundingBox.max.y*1.5);}if(t>y)y=t;}
+      T.occN=n;T.occTop=y;return y;}
+    function hidden(T){if(!ready||window.__noOcc)return false;const c=camera.position,x0=T.i*TS,z0=T.j*TS,x1=x0+TS,z1=z0+TS;if(c.x>=x0-5&&c.x<=x1+5&&c.z>=z0-5&&c.z<=z1+5)return false;
+      const dN=Math.hypot(Math.max(x0-c.x,0,c.x-x1),Math.max(z0-c.z,0,c.z-z1));if(dN<30)return false;const tn=(top(T)-c.y)/dN;
+      let A=1e9,Bx=-1e9;const a0=Math.atan2(z0-c.z,x0-c.x);for(const [x,z] of [[x0,z0],[x1,z0],[x0,z1],[x1,z1]]){let a=Math.atan2(z-c.z,x-c.x)-a0;if(a>Math.PI)a-=Math.PI*2;else if(a<-Math.PI)a+=Math.PI*2;if(a<A)A=a;if(a>Bx)Bx=a;}
+      const k0=Math.floor((a0+A+Math.PI)*K)-3,k1=Math.ceil((a0+Bx+Math.PI)*K)+3;for(let k=k0;k<=k1;k++){const j=((k%N)+N)%N;if(!(oD[j]>0&&dN>oD[j]&&tn<oT[j]))return false;}return true;}
+    return{update,hidden};})();
+  function cullTiles(){camera.updateMatrixWorld();const occM=OCC.update();let occN=0;CPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);CF.setFromProjectionMatrix(CPM);
     const rear=view==='cockpit'&&!roadV&&CFG.mir!==false&&!QG.noMir&&started;if(rear){rearCam.updateMatrixWorld();CPM.multiplyMatrices(rearCam.projectionMatrix,rearCam.matrixWorldInverse);CF2.setFromProjectionMatrix(CPM);}
-    const M=40;tiles.forEach(T=>{const x0=T.i*TS,z0=T.j*TS;CBX.min.set(x0-M,T.y0??-200,z0-M);CBX.max.set(x0+TS+M,T.y1??3200,z0+TS+M);const vm=CF.intersectsBox(CBX),vr=rear&&CF2.intersectsBox(CBX),cx=camera.position.x,cz=camera.position.z,PD=QG.propD||380,ddx=Math.max(x0-cx,0,cx-x0-TS),ddz=Math.max(z0-cz,0,cz-z0-TS),nearT=ddx*ddx+ddz*ddz<PD*PD,SK=110*PD/380,near2=ddx*ddx+ddz*ddz<(6*SK)**2,st=(vm?1:0)|(vr?2:0)|(near2?4+(((cx/40)|0)*7919+((cz/40)|0))*8+PD*1e7:0);
+    const M=40;tiles.forEach(T=>{const x0=T.i*TS,z0=T.j*TS;CBX.min.set(x0-M,T.y0??-200,z0-M);CBX.max.set(x0+TS+M,T.y1??3200,z0+TS+M);let vm=CF.intersectsBox(CBX);if(vm&&T.leavesN!==undefined&&OCC.hidden(T)){vm=false;occN++;}const vr=rear&&CF2.intersectsBox(CBX),cx=camera.position.x,cz=camera.position.z,PD=QG.propD||380,ddx=Math.max(x0-cx,0,cx-x0-TS),ddz=Math.max(z0-cz,0,cz-z0-TS),nearT=ddx*ddx+ddz*ddz<PD*PD,SK=110*PD/380,near2=ddx*ddx+ddz*ddz<(6*SK)**2,st=(vm?1:0)|(vr?2:0)|(near2?4+(((cx/40)|0)*7919+((cz/40)|0))*8+PD*1e7:0);
       const n=T.objs.length*1000+(T.dobj?T.dobj.length:0);if(st===T.cv&&n===T.cn)return;T.cn=n;T.cv=st;
       if(T.leavesN!==n){T.lb=tileLeaves([],T.objs);T.ld=T.dobj?tileLeaves([],T.dobj):[];T.leavesN=n;}
       const mb=(vm?8:0)|(vr?16:0),md=vm?8:0;
       const sm=(c,m)=>{if(!m)return 0;let b=c.userData._bs;if(b===undefined)b=c.userData._bs=leafBS(c);if(!b)return m;const d=Math.max(0,Math.hypot(b[0]-cx,b[1]-cz)-b[2]);return d<Math.max(40,b[2]*SK)?m:0;};
       for(const c of T.lb)if((c.layers.mask&~OURS)===0)c.layers.mask=sm(c,mb);
-      for(const c of T.ld)if((c.layers.mask&~OURS)===0){if(c.userData.small){let ok=vm&&nearT;if(ok&&c.geometry.boundingSphere){const s=c.geometry.boundingSphere,dx=c.position.x+s.center.x-cx,dz=c.position.z+s.center.z-cz,d=Math.max(0,Math.hypot(dx,dz)-s.radius);ok=d<PD;}c.layers.mask=ok?8:0;}else c.layers.mask=sm(c,md);}});}
+      for(const c of T.ld)if((c.layers.mask&~OURS)===0){if(c.userData.small){let ok=vm&&nearT;if(ok&&c.geometry.boundingSphere){const s=c.geometry.boundingSphere,dx=c.position.x+s.center.x-cx,dz=c.position.z+s.center.z-cz,d=Math.max(0,Math.hypot(dx,dz)-s.radius);ok=d<PD;}c.layers.mask=ok?8:0;}else c.layers.mask=sm(c,md);}});window.__occ.zone_nascoste=occN;}
   let lastBox=null,VXW=0;
   // ---------- fusione dei blocchi (v177): qualche secondo dopo la costruzione di una zona, tutto ciò che è rimasto fermo
   // si fonde in un pezzo per materiale. Si scattano le posizioni alla fine della costruzione: ciò che nel frattempo si è mosso,
@@ -2890,7 +2917,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
   function gH(x,z){let m=null;try{m=meshH(x,z);}catch(e){}return m!=null?m:NW.Hground(x,z);}
   function meshH(x,z){const T=tiles.get(tk(Math.floor(x/TS),Math.floor(z/TS)));if(!T||!T.terr)return null;const R=T.terr,fa=(x-R.x0)/R.st,fb=(z-R.z0)/R.st,a=Math.min(R.n-1,Math.max(0,Math.floor(fa))),b=Math.min(R.n-1,Math.max(0,Math.floor(fb))),fx=fa-a,fz=fb-b,N=R.n+1;
     const Y=R.Y,hp=Y[b*N+a],hq=Y[b*N+a+1],hr=Y[(b+1)*N+a],hs=Y[(b+1)*N+a+1];return (fx+fz<=1?hp+(hq-hp)*fx+(hr-hp)*fz:hs+(hr-hs)*(1-fx)+(hq-hs)*(1-fz))+0.04;}
-  return {cull:()=>cullTiles(),meshH,indAt:(x,z)=>smogK(x,z)<0.985||(NW.cityAt(x,z)||{}).st==='industria',malls:()=>VX.malls(),civic:()=>VX.civic(),rough,BUSPAX,NEON,beginLoad,get loading(){return !!LOAD;},pending:()=>PEND+RQ.length+DQ.length+VX.busy(),nightLv:()=>Math.max(0,nightLv),VX,update,segQ,addDyn,remDyn,tiles,far,build,detail,drop,buildRoute,manText,drawRoads,spawn,dests,nearestNode,streets,TRF,setNight};
+  return {cull:()=>cullTiles(),meshH,indAt:(x,z)=>smogK(x,z)<0.985||(NW.cityAt(x,z)||{}).st==='industria',malls:()=>VX.malls(),civic:()=>VX.civic(),rough,BUSPAX,NEON,beginLoad,cull:()=>cullTiles(),get loading(){return !!LOAD;},pending:()=>PEND+RQ.length+DQ.length+VX.busy(),nightLv:()=>Math.max(0,nightLv),VX,update,segQ,addDyn,remDyn,tiles,far,build,detail,drop,buildRoute,manText,drawRoads,spawn,dests,nearestNode,streets,TRF,setNight};
 })();
 
 
