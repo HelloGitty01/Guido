@@ -268,11 +268,32 @@ function carTierParts(k,which){const X=CARX[k],T=TYPES[k],o=which==='mid'?X.full
   if(which==='lod'){const tg=new THREE.CylinderGeometry(1,1,0.2,10).rotateX(Math.PI/2),tm=new THREE.Mesh(tg),tl=[];X.wheels.forEach(w=>{const M=new THREE.Matrix4().compose(w.c,new THREE.Quaternion(),new THREE.Vector3(w.r,w.r,1));tl.push(gBake(tm,M));});if(tl.length)by.set('tyre',{mat:CARLOD_TYRE,r:'wheel',list:tl});}
   o.traverse(m=>{if(!m.isMesh||!m.visible)return;const r=m.userData.role;if(which==='lod'&&r==='wheel')return;if(r==='cage'||r==='beaconL'||r==='beaconR'||r==='taxib'&&which==='lod')return;const key=m.material.uuid+'|'+r;if(!by.has(key))by.set(key,{mat:m.material,r,list:[]});by.get(key).list.push(gBake(m,m.matrixWorld));});
   {const bg=new THREE.PlaneGeometry(T.L+0.7,T.W+0.6).rotateX(-Math.PI/2).translate(0,0.035,0);by.set('blob',{mat:blobM,r:'blob',list:[gBake(new THREE.Mesh(bg),new THREE.Matrix4())]});}
+  if(which==='lod')return carLodCollapse([...by.values()],T);
   return[...by.values()].map(G=>{const mt=G.r==='blob'||G.mat===CARLOD_TYRE?G.mat:G.mat.clone();
     if(G.r==='paint'){mt.color.set(0xffffff);if(T.plain)mt.map=null;if(!mt.metalnessMap){mt.metalness=0.35;mt.roughness=which==='mid'?0.24:0.32;}mt.envMapIntensity=1.25;}
     if(G.r==='tail'||G.r==='head'){mt.color=new THREE.Color(G.r==='tail'?0xb01008:0xf4f4ee);if(G.r==='tail')mt.map=null;mt.emissive=new THREE.Color(G.r==='tail'?0xff1a0a:0xfff2d6);mt.emissiveMap=null;mt.emissiveIntensity=0.1;}
     if(G.r==='blinkL'||G.r==='blinkR'){mt.color=new THREE.Color(0xff9a10);mt.map=null;}
     return{geo:gMerge(G.list),mat:mt,r:G.r};});}
+// (v192) auto lontane (oltre ~90 m): invece di ~10 parti per modello (vetri, gomme, targa, fari, frecce, retromarcia…) solo 4:
+// carrozzeria (col suo colore per auto), ombra a terra, «tutto il resto» con i colori medi cotti nei vertici, fanali (accesi di notte).
+// A quella distanza non si distinguono, e ogni parte in meno è un comando di disegno in meno per ogni modello in vista.
+const _texAvgC=new Map();
+function texAvg(t){if(!t||!t.image)return null;let c=_texAvgC.get(t);if(c)return c;try{const cv=document.createElement('canvas');cv.width=cv.height=8;const g=cv.getContext('2d');g.drawImage(t.image,0,0,8,8);const d=g.getImageData(0,0,8,8).data;let r=0,gg=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];gg+=d[i+1];b+=d[i+2];}
+    c=new THREE.Color(r/64/255,gg/64/255,b/64/255);if(t.encoding===THREE.sRGBEncoding)c.convertSRGBToLinear();}catch(e){c=new THREE.Color(0.5,0.5,0.5);}_texAvgC.set(t,c);return c;}
+function gMergeCol(items){let nv=0,ni=0;items.forEach(it=>{nv+=it.b.n;ni+=it.b.idx.length;});const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=new Float32Array(nv*3),idx=new Uint32Array(ni);let ov=0,oi=0;
+  items.forEach(it=>{const b=it.b;pos.set(b.pos,ov*3);nor.set(b.nor,ov*3);for(let i=0;i<b.n;i++){col[(ov+i)*3]=it.c.r;col[(ov+i)*3+1]=it.c.g;col[(ov+i)*3+2]=it.c.b;}for(let i=0;i<b.idx.length;i++)idx[oi+i]=b.idx[i]+ov;ov+=b.n;oi+=b.idx.length;});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeBoundingBox();g.computeBoundingSphere();return g;}
+let CARLOD_REST=null,CARLOD_LIGHT=null;
+function carLodCollapse(groups,T){if(!CARLOD_REST){CARLOD_REST=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.5,metalness:0.2});CARLOD_REST.name='carlod_rest';
+    CARLOD_LIGHT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.4,emissive:0xffffff,emissiveIntensity:0.1});CARLOD_LIGHT.name='carlod_light';
+    CARLOD_LIGHT.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb;');};CARLOD_LIGHT.customProgramCacheKey=()=>'carlod_light';}
+  const out=[],rest=[],lights=[];
+  for(const G of groups){if(G.r==='paint'||G.r==='blob'){out.push(G);continue;}
+    if(G.r==='head'||G.r==='tail'){const c=new THREE.Color(G.r==='tail'?0xff1a0a:0xfff2d6);G.list.forEach(b=>lights.push({b,c}));continue;}
+    const m=G.mat,c=(m.color?m.color.clone():new THREE.Color(0.3,0.3,0.3));const a=texAvg(m.map);if(a)c.multiply(a);if(m.transparent||/glass/i.test(m.name||'')||G.r==='glass')c.lerp(new THREE.Color(0.05,0.07,0.09),0.6);
+    G.list.forEach(b=>rest.push({b,c}));}
+  const res=out.map(G=>{const mt=G.r==='blob'?G.mat:G.mat.clone();if(G.r==='paint'){mt.color.set(0xffffff);if(T.plain)mt.map=null;if(!mt.metalnessMap){mt.metalness=0.35;mt.roughness=0.32;}mt.envMapIntensity=1.25;}return{geo:gMerge(G.list),mat:mt,r:G.r};});
+  if(rest.length)res.push({geo:gMergeCol(rest),mat:CARLOD_REST,r:'rest'});if(lights.length)res.push({geo:gMergeCol(lights),mat:CARLOD_LIGHT,r:'lights'});return res;}
 function carTier(k,which,need){const key=k+'|'+which;let t=CARLOD.tiers[key];if(t===undefined){const parts=carTierParts(k,which);t=CARLOD.tiers[key]=parts?{parts,ims:null,cap:0}:null;}if(!t)return null;
   if(need>t.cap){const cap=Math.max(8,Math.ceil(need*1.5));if(t.ims)t.ims.forEach(im=>{scene.remove(im);im.dispose();});
     t.ims=t.parts.map(P=>{const im=new THREE.InstancedMesh(P.geo,P.mat,cap);im.frustumCulled=false;im.receiveShadow=P.r!=='blob';im.castShadow=false;im.userData.role=P.r;
@@ -291,7 +312,7 @@ const CARBEAM=(()=>{const c=document.createElement('canvas');c.width=128;c.heigh
     if(typeof pl!=='undefined'&&pl&&pl.lights&&pl.mesh&&pl.T&&n<CAP&&!pl.flip){const m=pl.mesh;m.updateMatrixWorld();const f=pl.flash?1.6:1;L.makeScale(22*f,1,11).setPosition(pl.T.L/2-0.3,0.07,0);M.multiplyMatrices(m.matrixWorld,L);im.setMatrixAt(n++,M);}
     im.count=n;im.instanceMatrix.needsUpdate=true;}};})();CARLOD.tier=(k,w,n)=>carTier(k,w,n);
 const _cfw=new THREE.Vector3();
-function updateCarLOD(){const cx=camera.position.x,cz=camera.position.z,RC2=(MOBILE?230:QG.hi?420:340)**2,fw=camera.getWorldDirection(_cfw),fl=Math.hypot(fw.x,fw.z)||1,fx=fw.x/fl,fz=fw.z/fl,R2=(MOBILE?40:QG.hi?130:90)**2,RS2=(MOBILE?10:14)**2,RT2=(MOBILE?25:45)**2,night=NIGHT||WX!=='clear',L=CARLOD.list;
+function updateCarLOD(){const cx=camera.position.x,cz=camera.position.z,RC2=(MOBILE?230:QG.hi?420:340)**2,fw=camera.getWorldDirection(_cfw),fl=Math.hypot(fw.x,fw.z)||1,fx=fw.x/fl,fz=fw.z/fl,R2=(window.__lodR!==undefined?window.__lodR:MOBILE?40:QG.hi?130:90)**2,RS2=(window.__lodR!==undefined?Math.min(14,window.__lodR):MOBILE?10:14)**2,RT2=(MOBILE?25:45)**2,night=NIGHT||WX!=='clear',L=CARLOD.list;
   // via le auto non più in scena (zone smontate)
   if((CARLOD.prT=(CARLOD.prT||0)+1)>120){CARLOD.prT=0;CARLOD.list=L.filter(e=>e.g.parent);}
   const want={},pick=[];
@@ -305,7 +326,7 @@ function updateCarLOD(){const cx=camera.position.x,cz=camera.position.z,RC2=(MOB
   for(const key in want){const[k,which]=key.split('|'),E=want[key],t=carTier(k,which,E.length);if(!t){E.forEach(e=>e.core.visible=true);continue;}used.add(t);
     for(let j=0;j<E.length;j++){const e=E[j],g=e.g;e.core.visible=false;g.updateMatrix();for(let q=0;q<t.ims.length;q++){const im=t.ims[q];im.instanceMatrix.array.set(g.matrix.elements,j*16);if(im.instanceColor)im.instanceColor.setXYZ(j,e.col.r,e.col.g,e.col.b);}}
     t.ims.forEach(im=>{im.count=E.length;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;
-      if(im.userData.role==='tail')im.material.emissiveIntensity=night?0.9:0.1;else if(im.userData.role==='head')im.material.emissiveIntensity=night?2.4:0.1;});}
+      if(im.userData.role==='tail')im.material.emissiveIntensity=night?0.9:0.1;else if(im.userData.role==='head')im.material.emissiveIntensity=night?2.4:0.1;else if(im.userData.role==='lights')im.material.emissiveIntensity=night?1.6:0.06;});}
   for(const key in CARLOD.tiers){const t=CARLOD.tiers[key];if(t&&t.ims&&!used.has(t))t.ims.forEach(im=>{if(im.count){im.count=0;}});}
   CARBEAM.update(L,NIGHT?0.55:(WX!=='clear'?0.12:0),cx,cz);}
 

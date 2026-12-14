@@ -206,6 +206,11 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Meno lavoro per fotogramma (v192).** Misura di riferimento: Valdorna, abitacolo, finestra piccola, profilatore di Chrome.
+  - Auto oltre ~90 m (`carLodCollapse` in `04`): da ~10 parti per modello a 4 (carrozzeria, ombra, «resto» con colori medi nei vertici, fanali con emissione per vertice). `window.__lodR=3` forza il livello lontano per controllarne l'aspetto.
+  - Persone animate ferme dei quartieri (pensiline): ~350 ossa ciascuna; oltre 110 m nascoste (`userData.away`), tra 45 e 110 m animazione a un terzo dei fotogrammi.
+  - Cartelli e pubblicità dei monumenti con texture propria (`FARC` in `01`): solo entro ~110 volte il raggio.
+  - Risultato: comandi di disegno da ~815 a ~655 per fotogramma; JavaScript da ~30 a ~22 ms per fotogramma (motore 3D da 22 a 13 ms).
 - **Sigla (v189).** Volume proprio (`CFG.mvol`, «Musica dei menu» in Audio), non più quello dell'autoradio; nei menu al 50%. Ogni tocco o tasto con filmato o menu a schermo la fa ripartire se è ferma (i browser bloccano l'audio prima del primo gesto); se il file dà errore si ricrea.
 - **Prestazioni su schede deboli (v188).**
   - Misuratore: riga «processore X ms su Y» (`PERF.begin/end` attorno al ciclo): se il fotogramma dura molto più del lavoro del processore, il limite è la scheda video.

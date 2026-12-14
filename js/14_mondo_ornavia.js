@@ -753,7 +753,7 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
         /* l'albero vero (tiglio) lo mette la tessera del terreno insieme agli altri alberi */
         for(let q=0;q<16;q++){const a=q/16*Math.PI*2,b=(q+1)/16*Math.PI*2;LMS.segs.push([x+Math.cos(a)*r,z+Math.sin(a)*r,x+Math.cos(b)*r,z+Math.sin(b)*r]);}}
     }catch(err){console.warn('ornavia',k,err);}});
-    try{const sk=new Set();anim.boats.forEach(b=>sk.add(b.G));const n=mergeStatic(grp,sk);console.log('monumenti uniti:',n);}catch(e){console.warn('unione monumenti',e);}
+    try{const sk=new Set();anim.boats.forEach(b=>sk.add(b.G));const n=mergeStatic(grp,sk);console.log('monumenti uniti:',n);FARC.reg(grp,sk);}catch(e){console.warn('unione monumenti',e);}
     // fumo delle ciminiere: un'unica mesh di pannelli rivolti alla telecamera (prima era una chiamata grafica per ogni sbuffo)
     const smT=canvasTex(64,(g,n)=>{const gr=g.createRadialGradient(32,32,2,32,32,30);gr.addColorStop(0,'rgba(58,54,52,.85)');gr.addColorStop(0.55,'rgba(70,66,62,.45)');gr.addColorStop(1,'rgba(80,76,72,0)');g.fillStyle=gr;g.fillRect(0,0,n,n);});
     const SMN=anim.smoke.length*14,smA=new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1,SMN)),1);smA.setUsage(THREE.DynamicDrawUsage);
@@ -2368,9 +2368,13 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     // lontano: terreno semplificato fino a 7 km
     if(!HIDE&&(n>0||force)){const fi=Math.floor(cx/FS),fj=Math.floor(cz/FS);for(let a=-FR;a<=FR;a++)for(let b=-FR;b<=FR;b++){const i=fi+a,j=fj+b;if(!okTile(i*FS,j*FS,FS))continue;if(!far.has(tk(i,j))){buildFar(i,j);if(!force)break;}}}
     far.forEach((F,k)=>{const fi=Math.floor(cx/FS),fj=Math.floor(cz/FS);if(Math.abs(F.i-fi)>FR+1||Math.abs(F.j-fj)>FR+1){scene.remove(F.m);F.m.geometry.dispose();far.delete(k);}});
-    cullTiles();if(GRASS&&started)GRASS.update(dt);
+    cullTiles();FARC.update(cx,cz,110*(QG.propD||380)/380);if(GRASS&&started)GRASS.update(dt);
     if(HDT)HDT.update(dt,force);if(!window.__noFuse)FUSE.step();WAVT.value+=dt;WIND.update(dt,camera.position.x,camera.position.y,camera.position.z);SEA.tick();
-    anims.forEach(a=>{const p=a.m.position;if(Math.abs(p.x-cx)+Math.abs(p.z-cz)<160)a.m.userData.mixer.update(dt);});LMX.update(dt);VXW=heavy&&!force?VXW+1:0;if(!heavy||force||VXW>4){VXW=0;VX.update(dt,force);}}
+    // (v192) persone animate ferme (pensiline, tavolini): ognuna ha ~350 ossa ricalcolate a ogni fotogramma. Oltre 110 m non si disegnano
+    // (sono alte una decina di pixel), tra 45 e 110 m l'animazione va a un terzo dei fotogrammi.
+    for(const a of anims){const m=a.m,p=m.position,d=Math.hypot(p.x-cx,p.z-cz),ud=m.userData;
+      if(d>110){if(m.visible){m.visible=false;ud.away=1;}continue;}if(ud.away){ud.away=0;m.visible=true;}if(!m.visible)continue;
+      if(d<45)ud.mixer.update(dt+(ud.acc||0)),ud.acc=0;else{ud.acc=(ud.acc||0)+dt;if(((ud.fc=(ud.fc||0)+1)%3)===0){ud.mixer.update(ud.acc);ud.acc=0;}}}LMX.update(dt);VXW=heavy&&!force?VXW+1:0;if(!heavy||force||VXW>4){VXW=0;VX.update(dt,force);}}
   function segQ(x,z){return bseg.get(tk(Math.floor(x/BC),Math.floor(z/BC)))||[];}
   function addDyn(list){const T={segs:[]};list.forEach(q=>addSeg(T,...q));return T;}
   function remDyn(T){T.segs.forEach(s=>{for(let a=Math.floor(Math.min(s[0],s[2])/BC);a<=Math.floor(Math.max(s[0],s[2])/BC);a++)for(let b=Math.floor(Math.min(s[1],s[3])/BC);b<=Math.floor(Math.max(s[1],s[3])/BC);b++){const l=bseg.get(tk(a,b));if(l){const p=l.indexOf(s);if(p>=0)l.splice(p,1);}}});T.segs=[];}

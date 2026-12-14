@@ -226,6 +226,10 @@ function mergeStatic(root,skip,addFn,byUuid){if(root.updateMatrixWorld)root.upda
   rm.forEach(o=>{if(!B.get(keyOf(o)).skip&&o.parent)o.parent.remove(o);});
   B.forEach(b=>{if(b.skip)return;const m=new THREE.Mesh(gMerge(b.list),b.mat);m.castShadow=b.cs;m.receiveShadow=b.rs;m.renderOrder=b.ro;m.updateMatrix();m.matrixAutoUpdate=false;(addFn||(x=>root.add(x)))(m);});
   return saved;}
+// (v192) oggetti piccoli fermi fuori dalle zone (cartelli, pubblicità, dettagli dei monumenti con una texture tutta loro, che non si
+// possono fondere): si disegnano solo entro ~110 volte il loro raggio, ricontrollati ogni 40 m di spostamento della telecamera
+const FARC={list:[],q:'',reg(root,skip){const v=new THREE.Vector3();root.updateMatrixWorld(true);const w=(o,sk)=>{if(skip&&skip.has(o))return;if(o.isMesh&&o.visible&&!o.isInstancedMesh&&!o.isSkinnedMesh&&o.geometry&&o.material&&o.material.map){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere;if(s&&isFinite(s.radius)){const r=s.radius*o.matrixWorld.getMaxScaleOnAxis();if(r<6){v.copy(s.center).applyMatrix4(o.matrixWorld);this.list.push([o,v.x,v.z,r]);}}}for(const c of o.children)w(c);};w(root);this.q='';},
+  update(cx,cz,K){const q=((cx/40)|0)+','+((cz/40)|0)+','+K;if(q===this.q)return;this.q=q;for(const e of this.list){const d=Math.max(0,Math.hypot(e[1]-cx,e[2]-cz)-e[3]);e[0].visible=d<Math.max(40,e[3]*K);}}};
 function gBox(list){const b=new THREE.Box3();list.forEach(x=>{for(let i=0;i<x.n;i++)b.expandByPoint(_gv.set(x.pos[i*3],x.pos[i*3+1],x.pos[i*3+2]));});return b;}
 function gShift(list,dx,dy,dz,s=1){list.forEach(x=>{for(let i=0;i<x.n;i++){x.pos[i*3]=(x.pos[i*3]+dx)*s;x.pos[i*3+1]=(x.pos[i*3+1]+dy)*s;x.pos[i*3+2]=(x.pos[i*3+2]+dz)*s;}});}
 // fa sì che i materiali dei modelli ricevano il cielo come riflesso e non siano troppo lucidi in assenza di mappe
