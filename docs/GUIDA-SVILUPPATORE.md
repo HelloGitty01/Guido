@@ -206,7 +206,7 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - Misuratore: riga «processore X ms su Y» (`PERF.begin/end` attorno al ciclo): se il fotogramma dura molto più del lavoro del processore, il limite è la scheda video.
   - Qualità automatica: scartava i fotogrammi oltre 250 ms, quindi a 2 fps non scendeva più; ora conta fino a 1,5 s. Gradini nuovi: arredo lontano (`QG.propD`, 380→160 m), ombre ricalcolate ogni 2→4 fotogrammi (`QG.shE`), specchietti più corti (`rearCam.far` 200→80 m); l'ultimo gradino spegne le ombre del sole.
   - Arredo (`PB` di VX) diviso in 9 riquadri per zona (`meshes()`, `userData.small`): ognuno si disegna solo entro `QG.propD` (`cullTiles`). In città: da 1,77 a 1,37 milioni di triangoli.
-  - Prova prestazioni (`BENCH` in `10`, Grafica → Prova prestazioni): aspetta che la zona sia caricata, tiene ferma l'auto e misura 7 configurazioni per 5 s ciascuna, poi mostra una tabella.
+  - Prova prestazioni (`BENCH` in `10`, Grafica → Prova prestazioni): aspetta che la zona sia caricata (al massimo 30 s, v190; un messaggio dice sempre a che punto è), tiene ferma l'auto e misura 7 configurazioni per 5 s ciascuna, poi mostra una tabella.
 - **Traffico.** L'altezza delle auto si cerca alla quota dell'auto stessa (`NW.yh` = quota della strada dell'auto), fino a 1,2 km dal giocatore; le ruote dei modelli completi girano entro 160 m.
 - **Sorgenti molto compatti.** Il codice è scritto fitto, spesso più istruzioni per riga. Per le modifiche puntuali conviene cercare con `grep -n` e usare sostituzioni precise piuttosto che riformattare: un riformattatore automatico cambierebbe migliaia di righe e renderebbe illeggibile la storia.
 

@@ -391,16 +391,21 @@ window.__bench=null;const BENCH={want:false,on:false,k:-1,t:0,ms:[],res:[],sv:nu
     ['Tutto ridotto insieme',()=>{CFG.mir=false;sun.castShadow=false;renderer.setPixelRatio(AUTOQ.base*AUTOQ.sc*0.5);renderer.setSize(innerWidth,innerHeight);camera.far=600;camera.updateProjectionMatrix();QG.propD=150;}]],
   restore(){const s=this.sv;CFG.mir=s.mir;sun.castShadow=s.sh;renderer.setPixelRatio(s.pr);renderer.setSize(innerWidth,innerHeight);camera.far=s.far;camera.updateProjectionMatrix();QG.propD=s.pd;if(view!==s.view){view=s.view;applyView();}if(typeof ckLayout==='function'&&CKO.on)ckLayout();},
   start(){this.wm=0;this.sv={mir:CFG.mir,sh:sun.castShadow,pr:renderer.getPixelRatio(),far:camera.far,pd:QG.propD,view,aq:CFG.autoQ};CFG.autoQ=false;this.on=true;this.want=false;this.k=-1;this.res=[];this.t=-3;this.ms=[];this.cpu=[];
-    pl.navMsg='Prova prestazioni: non toccare niente per circa 40 secondi';pl.navMsgT=6;},
-  frame(now){if(this.want&&started&&!paused&&!(NWT&&(NWT.loading||NWT.pending()))&&menu.style.display==='none')this.start();if(this.want&&started&&!paused){pl.vx=0;pl.vy=0;if(!this.wm){this.wm=1;pl.navMsg='Prova prestazioni: aspetto che la zona sia caricata…';pl.navMsgT=8;}}if(!this.on)return;
+    },
+  frame(now){
+    // (v190) attesa del caricamento in sottofondo al massimo 30 s (sui computer lenti poteva non finire mai: l'auto restava ferma senza spiegazioni)
+    if(this.want&&started&&!paused&&menu.style.display==='none'&&!(NWT&&NWT.loading)){pl.vx=0;pl.vy=0;if(!this.w0)this.w0=now;const el=(now-this.w0)/1000,pend=NWT?NWT.pending():0;
+      if(pend===0||el>30){this.w0=0;this.start();}else{pl.navMsg='Prova prestazioni: finisco di caricare la zona · parte tra al massimo '+Math.ceil(30-el)+' s · l\'auto resta ferma apposta';pl.navMsgT=1;}}
+    if(!this.on)return;
     pl.vx=0;pl.vy=0;pl.r=0;if(paused||!started){this.stop(true);return;}
     const d=this.last?now-this.last:0;this.last=now;if(!d)return;this.t+=d/1000;
+    pl.navMsg=this.k<0?'Prova prestazioni: si parte tra '+Math.max(1,Math.ceil(-this.t))+' s · l\'auto resta ferma apposta':'Prova prestazioni '+(this.k+1)+'/'+this.CF.length+' · '+this.CF[this.k][0]+' · ancora '+Math.max(1,Math.ceil(5*(this.CF.length-this.k)-this.t))+' s';pl.navMsgT=1;
     if(this.k>=0&&this.t>2){this.ms.push(d);if(PERF.cpu.length)this.cpu.push(PERF.cpu[PERF.cpu.length-1]);}
     if(this.t>=5||(this.k<0&&this.t>=0)){
       if(this.k>=0){const T=this.ms.slice().sort((a,b)=>a-b),med=T[T.length>>1]||0,c=this.cpu.reduce((a,b)=>a+b,0)/Math.max(1,this.cpu.length);this.res.push([this.CF[this.k][0],med?1000/med:0,c,med,renderer.info.render.calls,renderer.info.render.triangles]);this.restore();}
       this.k++;this.t=0;this.ms=[];this.cpu=[];if(this.k>=this.CF.length){this.stop(false);return;}
-      try{this.CF[this.k][1]();}catch(e){console.warn('prova',e);}pl.navMsg='Prova prestazioni: '+(this.k+1)+'/'+this.CF.length+' · '+this.CF[this.k][0];pl.navMsgT=5;}},
-  stop(abort){if(this.k>=0&&this.k<this.CF.length)this.restore();this.on=false;CFG.autoQ=this.sv.aq;this.last=0;if(abort)return;this.show();},
+      try{this.CF[this.k][1]();}catch(e){console.warn('prova',e);}}},
+  stop(abort){pl.navMsg=abort?'Prova prestazioni interrotta':'Prova prestazioni finita';pl.navMsgT=3;if(this.k>=0&&this.k<this.CF.length)this.restore();this.on=false;CFG.autoQ=this.sv.aq;this.last=0;if(abort)return;this.show();},
   show(){let o=document.getElementById('benchOv');if(!o){o=document.createElement('div');o.id='benchOv';document.body.appendChild(o);}
     let gpu='?';try{const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');gpu=(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)).replace(/ANGLE \(|\)$/g,'');}catch(e){}
     const b=this.res[0]||[0,1],rows=this.res.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1].toFixed(1)+'</b></td><td>'+(r[1]/Math.max(0.01,b[1])).toFixed(1)+'×</td><td>'+r[2].toFixed(1)+' ms</td><td>'+r[3].toFixed(0)+' ms</td><td>'+(r[3]>22&&r[2]<r[3]*0.6?'scheda video':r[3]>22?'processore':'ok')+'</td></tr>').join('');
