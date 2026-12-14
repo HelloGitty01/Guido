@@ -300,4 +300,4 @@ b.onclick=()=>{try{RESUME.t=0;RESUME.tick(0.001);}catch(e){}
 try{if(AC)AC.suspend();}catch(e){}document.querySelectorAll('audio,video').forEach(a=>{try{a.pause();}catch(e){}});
 try{speechSynthesis.cancel();}catch(e){}
 ov.style.display='flex';try{window.close();}catch(e){}};
-document.getElementById('byeBack').onclick=()=>{ov.style.display='none';try{if(AC)AC.resume();}catch(e){}};})();
+document.getElementById('byeBack').onclick=()=>{ov.style.display='none';try{if(AC)AC.resume();}catch(e){}if(window.SIGLA&&menu.style.display==='flex')SIGLA.play();};})();

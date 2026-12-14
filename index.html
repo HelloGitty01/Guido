@@ -475,6 +475,7 @@
     </section>
     <section class="card span"><h2>Musica</h2>
       <div class="row"><label>Volume autoradio <input type="range" id="cfgVol" min="0" max="1" step="0.05"></label></div>
+      <div class="row"><label>Musica dei menu <input type="range" id="cfgMVol" min="0" max="1" step="0.05"></label></div>
       <div class="row"><b>Stazioni radio</b><span class="note">(indirizzi di flussi audio MP3/AAC; funzionano nella versione su GitHub)</span></div><div id="radioList"></div><div class="row"><button id="radioAdd" class="sm">Aggiungi stazione</button><button id="radioDef" class="sm">Ripristina predefinite</button><span class="note" id="radioNote"></span></div>
     </section>
   </div>
@@ -547,7 +548,7 @@
 <ul style="padding-left:18px;margin:0"><li>Sigla dei menu: "Miles Under the Sun"</li><li>Guido Radio: "Promessa sull'asfalto" · "Compass on the Dash" · "Miles Under the Sun" · jingle "Valdovia Drive Time" e "Valdovia Calling" · "Broken Radio" – mangmaru · "Radio Active" – BearStockMusic · "Radio Jingle" – Alex Morgan · "Got a Space Shuttle Parked in My Yard" (cover) – Tim Kraaijvanger</li></ul>
 <p style="opacity:.7;margin:10px 0 0">Licenza CC BY 4.0: creativecommons.org/licenses/by/4.0 · Tutto il resto (mondo, fisica, audio, plancia) è generato dal programma.</p>
 </div></div></section><section class="card span sup supSm"><h2>♥ Supporta Guido !</h2><p>Guido è gratis e senza pubblicità. Se ti diverte, offrici da bere !</p><a class="supBtn" href="https://buy.stripe.com/eVqaEZanK0EKcA38ZcejK01" target="_blank" rel="noopener">🍹 Offrici da bere</a></section></div>
-  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v188 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
+  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v189 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
 </div></div>
 <div id="hud"></div>
 <canvas id="mini" width="200" height="200" style="position:fixed;right:12px;top:56px;width:170px;height:170px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:none;pointer-events:none;z-index:2"></canvas>
@@ -616,13 +617,13 @@ window.HDIMG={};
       LD.parse(u.buffer,'',g=>{MODELS[f]=g;prog[f]=1;upd();res();},fail);}).catch(fail);}))))
    .then(go,go);})();
 // sigla: "Driving" di nastelbom nel caricamento e nel menu (parte al primo tocco, come vogliono i browser)
-window.SIGLA=(()=>{let a=null,fd=null,want=false;const vol=()=>{try{const c=JSON.parse(localStorage.getItem('sim_cfg')||'{}');const bg=document.getElementById('splash')?1:0.28;return Math.min(1,(c.vol??0.6)*0.9*bg);}catch(e){return 0.3;}};   // nei menu la sigla è solo un sottofondo; piena solo durante l'intro
+window.SIGLA=(()=>{let a=null,fd=null,want=false;const vol=()=>{try{const c=JSON.parse(localStorage.getItem('sim_cfg')||'{}');const bg=document.getElementById('splash')?1:0.5;return Math.min(1,(c.mvol??0.7)*bg);}catch(e){return 0.35;}};   // (v189) volume suo, «Musica dei menu»: prima seguiva quello dell'autoradio, e con la radio abbassata la sigla spariva   // nei menu la sigla è solo un sottofondo; piena solo durante l'intro
   let fading=false;const to=(v,ms,end)=>{clearInterval(fd);fading=true;const s0=a.volume,t0=performance.now();fd=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/ms),e=Math.sqrt(k);a.volume=Math.max(0,Math.min(1,s0+(v-s0)*e));if(k>=1){clearInterval(fd);fading=false;if(end)end();}},40);};
-  const S={play(){want=true;if(!a){a=new Audio('music/sigla.mp3');a.loop=true;a.volume=0;}a.play().then(()=>{S.on=true;hint(false);if(want)to(vol(),700);}).catch(()=>{if(want&&!S.on)hint(true);});},stop(ms=1400){want=false;hint(false);if(a&&!a.paused)to(0,ms,()=>{if(!want)a.pause();});},vol(ms){if(a&&want){if(fading||ms)to(vol(),ms||300);else a.volume=vol();}},pos(){return a&&S.on&&!a.paused&&a.readyState>2?a.currentTime:null;}};   // pos: dove è la sigla (l'intro taglia a tempo)
+  const S={play(){want=true;if(!a){a=new Audio('music/sigla.mp3');a.loop=true;a.volume=0;a.addEventListener('error',()=>{const t=a;a=null;S.on=false;try{t.removeAttribute('src');}catch(e){}if(want)setTimeout(()=>{if(want)S.play();},1500);});}a.play().then(()=>{S.on=true;hint(false);if(want)to(vol(),700);}).catch(()=>{if(want&&!S.on)hint(true);});},stop(ms=1400){want=false;hint(false);if(a&&!a.paused)to(0,ms,()=>{if(!want)a.pause();});},vol(ms){if(a&&want){if(fading||ms)to(vol(),ms||300);else a.volume=vol();}},pos(){return a&&S.on&&!a.paused&&a.readyState>2?a.currentTime:null;}};   // pos: dove è la sigla (l'intro taglia a tempo)
   // Chrome non lascia partire l'audio prima di un tocco o un tasto (tranne che per l'app installata): si prova subito, e se è bloccato compare un invito discreto
   const hint=on=>{let h=document.getElementById('sigHint');if(!h&&on){h=document.createElement('button');h.id='sigHint';h.textContent='🔊 Tocca per la musica';h.style.cssText='position:fixed;right:18px;bottom:18px;z-index:60;padding:9px 16px;border-radius:20px;border:1px solid rgba(255,255,255,.35);background:rgba(10,12,16,.55);color:#f2f2f2;font:600 13px system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;backdrop-filter:blur(6px);animation:sigP 2.4s ease-in-out infinite';
     const st=document.createElement('style');st.textContent='@keyframes sigP{0%,100%{opacity:.75}50%{opacity:1}}';document.head.appendChild(st);(document.body||document.documentElement).appendChild(h);}if(h)h.style.display=on?'':'none';};
-  const first=()=>{if(!S.started||!S.on){S.started=true;if(!window.__running)S.play();}removeEventListener('pointerdown',first);removeEventListener('keydown',first);};addEventListener('pointerdown',first);addEventListener('keydown',first);
+  const first=()=>{if(window.__running)return;const m=document.getElementById('menu'),vis=!!document.getElementById('splash')||!!(m&&m.style.display==='flex');S.started=true;if(vis&&(!a||a.paused||!S.on))S.play();};addEventListener('pointerdown',first,true);addEventListener('keydown',first,true);
   addEventListener('DOMContentLoaded',()=>{if(!window.__running)S.play();});
   return S;})();
 function MAIN(){const P=['01_base','02_citta','03_mondo_dati','04_modelli_auto','05_traffico_pedoni','06_veicolo','07_audio','08_comandi','09_fisica_autoradio','10_camera_meteo','11_navigatore_menu','12_extra_carriera','13_casa_ciclo','13b_modelli_hd','14_mondo_ornavia'];
