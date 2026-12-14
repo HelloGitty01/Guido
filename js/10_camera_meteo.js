@@ -362,8 +362,8 @@ addEventListener('resize',()=>setTimeout(ckLayout,0));
 // scende sotto ~45 fps, risale solo sopra ~57 fps e dopo un'attesa: niente avanti e indietro. Durante la sigla misura in fretta e sceglie da sé il punto di partenza.
 const AUTOQ={base:QG.pr,lvl:0,sc:1,t:[],acc:0,cool:0,good:0,last:0,mir:QG.mir,shBase:sun.shadow.mapSize.x,
   // dal gradino 2 in giù, anche cose che pesano ma quasi non si vedono: arredo lontano (pd), ombre ricalcolate meno spesso (se), specchietti più corti (mf).
-  // L'ultimo gradino toglie le ombre del sole: solo se, con tutto il resto, si resta sotto i 30 fps.
-  STEPS:[{pr:1},{pr:0.92,pd:320},{pr:0.86,mir:2,mf:150},{pr:0.8,sh:1024,pd:260},{pr:0.76,tr:1,se:3},{pr:0.72,sh:768,shR:50,mf:110},{pr:0.68,tr:2,mir:4,pd:200},{pr:0.64,sh:512,shR:40,se:4},{pr:0.6,mir:6,mf:80,pd:160},{pr:0.55,so:1}],
+  // (v191) niente gradino «senza ombre»: spegnerle obbliga a ricompilare tutti i materiali, e sulle schede vecchie sono ~12 s di blocco.
+  STEPS:[{pr:1},{pr:0.92,pd:320},{pr:0.86,mir:2,mf:150},{pr:0.8,sh:1024,pd:260},{pr:0.76,tr:1,se:3},{pr:0.72,sh:768,shR:50,mf:110},{pr:0.68,tr:2,mir:4,pd:200},{pr:0.64,sh:512,shR:40,se:4},{pr:0.6,mir:6,mf:80,pd:160},{pr:0.55,pd:120}],
   apply(){const S=this.STEPS,L=this.lvl;let pr=1,mir=1,sh=this.shBase,shR=70,tr=0,pd=380,se=2,mf=200,so=0;for(let k=0;k<=L;k++){const s=S[k];if(s.pr)pr=s.pr;if(s.mir)mir=s.mir;if(s.sh)sh=Math.min(this.shBase,s.sh);if(s.shR)shR=s.shR;if(s.tr)tr=s.tr;if(s.pd)pd=s.pd;if(s.se)se=s.se;if(s.mf)mf=s.mf;if(s.so)so=1;}
     QG.propD=pd;QG.shE=se;if(rearCam.far!==mf){rearCam.far=mf;rearCam.updateProjectionMatrix();}
     if(this.so0===undefined)this.so0=sun.castShadow;const cs=this.so0&&!so;if(sun.castShadow!==cs)sun.castShadow=cs;
@@ -398,18 +398,18 @@ window.__bench=null;const BENCH={want:false,on:false,k:-1,t:0,ms:[],res:[],sv:nu
       if(pend===0||el>30){this.w0=0;this.start();}else{pl.navMsg='Prova prestazioni: finisco di caricare la zona · parte tra al massimo '+Math.ceil(30-el)+' s · l\'auto resta ferma apposta';pl.navMsgT=1;}}
     if(!this.on)return;
     pl.vx=0;pl.vy=0;pl.r=0;if(paused||!started){this.stop(true);return;}
-    const d=this.last?now-this.last:0;this.last=now;if(!d)return;this.t+=d/1000;
+    const d=this.last?now-this.last:0;this.last=now;if(!d)return;if(d>1500&&this.k>=0){this.t=0;this.ms=[];this.cpu=[];this.stall=(this.stall||0)+1;return;}this.t+=d/1000;
     pl.navMsg=this.k<0?'Prova prestazioni: si parte tra '+Math.max(1,Math.ceil(-this.t))+' s · l\'auto resta ferma apposta':'Prova prestazioni '+(this.k+1)+'/'+this.CF.length+' · '+this.CF[this.k][0]+' · ancora '+Math.max(1,Math.ceil(5*(this.CF.length-this.k)-this.t))+' s';pl.navMsgT=1;
     if(this.k>=0&&this.t>2){this.ms.push(d);if(PERF.cpu.length)this.cpu.push(PERF.cpu[PERF.cpu.length-1]);}
     if(this.t>=5||(this.k<0&&this.t>=0)){
-      if(this.k>=0){const T=this.ms.slice().sort((a,b)=>a-b),med=T[T.length>>1]||0,c=this.cpu.reduce((a,b)=>a+b,0)/Math.max(1,this.cpu.length);this.res.push([this.CF[this.k][0],med?1000/med:0,c,med,renderer.info.render.calls,renderer.info.render.triangles]);this.restore();}
-      this.k++;this.t=0;this.ms=[];this.cpu=[];if(this.k>=this.CF.length){this.stop(false);return;}
+      if(this.k>=0){const T=this.ms.slice().sort((a,b)=>a-b),med=T[T.length>>1]||0,c=this.cpu.reduce((a,b)=>a+b,0)/Math.max(1,this.cpu.length);this.res.push([this.CF[this.k][0]+(this.stall?' *':''),med?1000/med:0,c,med,renderer.info.render.calls,renderer.info.render.triangles]);this.restore();}
+      this.k++;this.t=0;this.ms=[];this.cpu=[];this.stall=0;if(this.k>=this.CF.length){this.stop(false);return;}
       try{this.CF[this.k][1]();}catch(e){console.warn('prova',e);}}},
   stop(abort){pl.navMsg=abort?'Prova prestazioni interrotta':'Prova prestazioni finita';pl.navMsgT=3;if(this.k>=0&&this.k<this.CF.length)this.restore();this.on=false;CFG.autoQ=this.sv.aq;this.last=0;if(abort)return;this.show();},
   show(){let o=document.getElementById('benchOv');if(!o){o=document.createElement('div');o.id='benchOv';document.body.appendChild(o);}
     let gpu='?';try{const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');gpu=(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)).replace(/ANGLE \(|\)$/g,'');}catch(e){}
     const b=this.res[0]||[0,1],rows=this.res.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1].toFixed(1)+'</b></td><td>'+(r[1]/Math.max(0.01,b[1])).toFixed(1)+'×</td><td>'+r[2].toFixed(1)+' ms</td><td>'+r[3].toFixed(0)+' ms</td><td>'+(r[3]>22&&r[2]<r[3]*0.6?'scheda video':r[3]>22?'processore':'ok')+'</td></tr>').join('');
-    const cv=renderer.domElement;o.innerHTML='<div class="bb"><h3>Prova prestazioni</h3><div class="bi">'+gpu+'<br>'+cv.width+'×'+cv.height+' · qualità '+QG.q+' · livello auto '+AUTOQ.lvl+' · stile '+(PAINT?'dipinto':'realistico')+' · '+(navigator.hardwareConcurrency||'?')+' processori · '+(navigator.deviceMemory?navigator.deviceMemory+' GB':'')+'</div><table><tr><th>Configurazione</th><th>fps</th><th>rispetto a ora</th><th>processore</th><th>fotogramma</th><th>limite</th></tr>'+rows+'</table><div class="bn">Fai uno screenshot di questa tabella e mandalo a chi sviluppa il gioco.</div><button id="benchX">Chiudi</button></div>';
+    const cv=renderer.domElement;o.innerHTML='<div class="bb"><h3>Prova prestazioni</h3><div class="bi">'+gpu+'<br>'+cv.width+'×'+cv.height+' · qualità '+QG.q+' · livello auto '+AUTOQ.lvl+' · stile '+(PAINT?'dipinto':'realistico')+' · '+(navigator.hardwareConcurrency||'?')+' processori · '+(navigator.deviceMemory?navigator.deviceMemory+' GB':'')+'</div><table><tr><th>Configurazione</th><th>fps</th><th>rispetto a ora</th><th>processore</th><th>fotogramma</th><th>limite</th></tr>'+rows+'</table><div class="bn">* = all\'avvio di questa prova il gioco si è bloccato per più di 1,5 s (di solito per preparare i materiali): quel blocco non è contato.<br>Fai uno screenshot di questa tabella e mandalo a chi sviluppa il gioco.</div><button id="benchX">Chiudi</button></div>';
     o.style.display='flex';document.getElementById('benchX').onclick=()=>{o.style.display='none';};}};
 window.__bench=BENCH;
 // pioggia sul parabrezza (abitacoli fotografici): gocce che si posano, scorrono col vento della corsa e il tergicristallo che le spazza.

@@ -2263,13 +2263,20 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
   // livelli: 0 = tutto ciò che non è di una zona; 3 = zona vista davanti; 4 = zona vista negli specchietti (solo strade, terreno ed edifici)
   camera.layers.enable(3);rearCam.layers.enable(4);const OURS=1|8|16;
   function tileLeaves(L,list){const add=o=>o.traverse(c=>{if(c.isMesh||c.isSprite||c.isPoints||c.isLine)L.push(c);});list.forEach(add);return L;}
+  // (v191) oggetti piccoli (raggio < 6 m: cartelli, cassette, panchine, insegne, cabine…) si disegnano solo entro ~110 volte il loro raggio:
+  // un cartello di 1 m fino a ~110 m, dove è già largo pochi pixel. Sui computer lenti il costo era il numero di oggetti da disegnare, non i pixel.
+  const _bsV=new THREE.Vector3();
+  function leafBS(c){if(c.isInstancedMesh||!c.geometry||c.isSprite)return null;const g=c.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere;if(!s||!isFinite(s.radius))return null;
+    c.updateWorldMatrix(true,false);_bsV.copy(s.center).applyMatrix4(c.matrixWorld);const r=s.radius*c.matrixWorld.getMaxScaleOnAxis();return r<6?[_bsV.x,_bsV.z,r]:null;}
   function cullTiles(){camera.updateMatrixWorld();CPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);CF.setFromProjectionMatrix(CPM);
     const rear=view==='cockpit'&&!roadV&&CFG.mir!==false&&started;if(rear){rearCam.updateMatrixWorld();CPM.multiplyMatrices(rearCam.projectionMatrix,rearCam.matrixWorldInverse);CF2.setFromProjectionMatrix(CPM);}
-    const M=40;tiles.forEach(T=>{const x0=T.i*TS,z0=T.j*TS;CBX.min.set(x0-M,T.y0??-200,z0-M);CBX.max.set(x0+TS+M,T.y1??3200,z0+TS+M);const vm=CF.intersectsBox(CBX),vr=rear&&CF2.intersectsBox(CBX),cx=camera.position.x,cz=camera.position.z,PD=QG.propD||380,ddx=Math.max(x0-cx,0,cx-x0-TS),ddz=Math.max(z0-cz,0,cz-z0-TS),nearT=ddx*ddx+ddz*ddz<PD*PD,st=(vm?1:0)|(vr?2:0)|(nearT?4+(((cx/40)|0)*7919+((cz/40)|0))*8+PD*1e7:0);
+    const M=40;tiles.forEach(T=>{const x0=T.i*TS,z0=T.j*TS;CBX.min.set(x0-M,T.y0??-200,z0-M);CBX.max.set(x0+TS+M,T.y1??3200,z0+TS+M);const vm=CF.intersectsBox(CBX),vr=rear&&CF2.intersectsBox(CBX),cx=camera.position.x,cz=camera.position.z,PD=QG.propD||380,ddx=Math.max(x0-cx,0,cx-x0-TS),ddz=Math.max(z0-cz,0,cz-z0-TS),nearT=ddx*ddx+ddz*ddz<PD*PD,SK=110*PD/380,near2=ddx*ddx+ddz*ddz<(6*SK)**2,st=(vm?1:0)|(vr?2:0)|(near2?4+(((cx/40)|0)*7919+((cz/40)|0))*8+PD*1e7:0);
       const n=T.objs.length*1000+(T.dobj?T.dobj.length:0);if(st===T.cv&&n===T.cn)return;T.cn=n;T.cv=st;
       if(T.leavesN!==n){T.lb=tileLeaves([],T.objs);T.ld=T.dobj?tileLeaves([],T.dobj):[];T.leavesN=n;}
-      const mb=(vm?8:0)|(vr?16:0),md=vm?8:0;for(const c of T.lb)if((c.layers.mask&~OURS)===0)c.layers.mask=mb;
-      for(const c of T.ld)if((c.layers.mask&~OURS)===0){if(c.userData.small){let ok=vm&&nearT;if(ok&&c.geometry.boundingSphere){const s=c.geometry.boundingSphere,dx=c.position.x+s.center.x-cx,dz=c.position.z+s.center.z-cz,d=Math.max(0,Math.hypot(dx,dz)-s.radius);ok=d<PD;}c.layers.mask=ok?8:0;}else c.layers.mask=md;}});}
+      const mb=(vm?8:0)|(vr?16:0),md=vm?8:0;
+      const sm=(c,m)=>{if(!m)return 0;let b=c.userData._bs;if(b===undefined)b=c.userData._bs=leafBS(c);if(!b)return m;const d=Math.max(0,Math.hypot(b[0]-cx,b[1]-cz)-b[2]);return d<Math.max(40,b[2]*SK)?m:0;};
+      for(const c of T.lb)if((c.layers.mask&~OURS)===0)c.layers.mask=sm(c,mb);
+      for(const c of T.ld)if((c.layers.mask&~OURS)===0){if(c.userData.small){let ok=vm&&nearT;if(ok&&c.geometry.boundingSphere){const s=c.geometry.boundingSphere,dx=c.position.x+s.center.x-cx,dz=c.position.z+s.center.z-cz,d=Math.max(0,Math.hypot(dx,dz)-s.radius);ok=d<PD;}c.layers.mask=ok?8:0;}else c.layers.mask=sm(c,md);}});}
   let lastBox=null,VXW=0;
   // ---------- fusione dei blocchi (v177): qualche secondo dopo la costruzione di una zona, tutto ciò che è rimasto fermo
   // si fonde in un pezzo per materiale. Si scattano le posizioni alla fine della costruzione: ciò che nel frattempo si è mosso,
