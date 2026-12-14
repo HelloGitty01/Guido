@@ -363,8 +363,10 @@ addEventListener('resize',()=>setTimeout(ckLayout,0));
 const AUTOQ={base:QG.pr,lvl:0,sc:1,t:[],acc:0,cool:0,good:0,last:0,mir:QG.mir,shBase:sun.shadow.mapSize.x,
   // dal gradino 2 in giù, anche cose che pesano ma quasi non si vedono: arredo lontano (pd), ombre ricalcolate meno spesso (se), specchietti più corti (mf).
   // (v191) niente gradino «senza ombre»: spegnerle obbliga a ricompilare tutti i materiali, e sulle schede vecchie sono ~12 s di blocco.
-  STEPS:[{pr:1},{pr:0.92,pd:320},{pr:0.86,mir:2,mf:150},{pr:0.8,sh:1024,pd:260},{pr:0.76,tr:1,se:3},{pr:0.72,sh:768,shR:50,mf:110},{pr:0.68,tr:2,mir:4,pd:200},{pr:0.64,sh:512,shR:40,se:4},{pr:0.6,mir:6,mf:80,pd:160},{pr:0.55,pd:120}],
-  apply(){const S=this.STEPS,L=this.lvl;let pr=1,mir=1,sh=this.shBase,shR=70,tr=0,pd=380,se=2,mf=200,so=0;for(let k=0;k<=L;k++){const s=S[k];if(s.pr)pr=s.pr;if(s.mir)mir=s.mir;if(s.sh)sh=Math.min(this.shBase,s.sh);if(s.shR)shR=s.shR;if(s.tr)tr=s.tr;if(s.pd)pd=s.pd;if(s.se)se=s.se;if(s.mf)mf=s.mf;if(s.so)so=1;}
+  // ck (v195): distanze entro cui le auto usano il modello completo (14 m) e quello intermedio (90 m), moltiplicate: nei parcheggi
+  // le auto vicine col modello completo (~15 pezzi col materiale più caro, a tutto schermo) sono il costo maggiore sulle schede lente
+  STEPS:[{pr:1},{pr:0.92,pd:320},{pr:0.86,mir:2,mf:150,ck:0.8},{pr:0.8,sh:1024,pd:260},{pr:0.76,tr:1,se:3,ck:0.6},{pr:0.72,sh:768,shR:50,mf:110},{pr:0.68,tr:2,mir:4,pd:200,ck:0.45},{pr:0.64,sh:512,shR:40,se:4},{pr:0.6,mir:6,mf:80,pd:160,ck:0.35},{pr:0.55,pd:120,ck:0.25}],
+  apply(){const S=this.STEPS,L=this.lvl;let pr=1,mir=1,sh=this.shBase,shR=70,tr=0,pd=380,se=2,mf=200,so=0,ck=1;for(let k=0;k<=L;k++){const s=S[k];if(s.pr)pr=s.pr;if(s.mir)mir=s.mir;if(s.sh)sh=Math.min(this.shBase,s.sh);if(s.shR)shR=s.shR;if(s.tr)tr=s.tr;if(s.pd)pd=s.pd;if(s.se)se=s.se;if(s.mf)mf=s.mf;if(s.so)so=1;if(s.ck)ck=s.ck;}QG.carK=ck;
     QG.propD=pd;QG.shE=se;if(rearCam.far!==mf){rearCam.far=mf;rearCam.updateProjectionMatrix();}
     if(pr!==this.sc){this.sc=pr;renderer.setPixelRatio(this.base*pr);renderer.setSize(innerWidth,innerHeight);if(typeof ckLayout==='function'&&CKO.on)ckLayout();}
     QG.mir=Math.max(this.mir,mir);
