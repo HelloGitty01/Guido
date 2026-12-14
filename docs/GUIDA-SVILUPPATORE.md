@@ -206,6 +206,12 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Programmi grafici (v194): la causa vera degli scatti in guida.** Ogni combinazione di impostazioni di un materiale è un programma da compilare, e ogni compilazione blocca per decine di ms (fino a secondi su schede vecchie). Erano ~455, con ~30 nuovi ogni 500 m di guida; le combinazioni vere di materiale erano 134. I doppioni venivano da tre impostazioni globali che cambiavano da un disegno all'altro:
+  - specchietti: `MIRROR_RT` in codifica lineare invece che sRGB → ogni materiale visto nello specchietto compilato due volte. Ora `sRGBEncoding`;
+  - faro (`headSpot`) figlio dell'auto: con l'auto nascosta (specchietti, abitacolo fotografico) spariva dal conto delle luci. Ora resta figlio della scena e si sposta a mano;
+  - ombre del sole: `SHSWEEP` (v174) le spegneva anche al sole, la qualità automatica (v188) le riaccendeva: tira e molla continuo. Ora il sole non fa ombra e `shadowMap.enabled=false`, com'è il gioco dalla v174; `SHSWEEP` salta le luci.
+  - Regola: niente che cambi numero di luci, codifica dell'uscita o ombre mentre si gioca. Per controllare: `renderer.info.programs.length` (ora ~150, quasi fermo guidando).
+  - Risultato (guida simulata in città, profilatore): compilazioni da ~3 s a ~0,07 s su 25 s; JavaScript per fotogramma da ~100 a ~25 ms.
 - **Meno lavoro per fotogramma (v192).** Misura di riferimento: Valdorna, abitacolo, finestra piccola, profilatore di Chrome.
   - Auto oltre ~90 m (`carLodCollapse` in `04`): da ~10 parti per modello a 4 (carrozzeria, ombra, «resto» con colori medi nei vertici, fanali con emissione per vertice). `window.__lodR=3` forza il livello lontano per controllarne l'aspetto.
   - Persone animate ferme dei quartieri (pensiline): ~350 ossa ciascuna; oltre 110 m nascoste (`userData.away`), tra 45 e 110 m animazione a un terzo dei fotogrammi.

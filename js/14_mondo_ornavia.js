@@ -2941,7 +2941,7 @@ vec2 gH(vec2 i){vec4 t=texture2D(uHt,(i+.5)/uHN);return vec2((floor(t.r*255.+.5)
 // ombre: le proiettano solo veicoli e persone (v174). Il resto del paesaggio le riceve: l'ombra dell'auto sulla strada resta, ma il passaggio delle ombre
 // non deve più ridisegnare case, alberi e lampioni di tutte le mattonelle
 const SHSWEEP=(()=>{let t=0;const keep=o=>{const u=o.userData||{};return u.veh||u.role!==undefined||u.glb||u.body||u.tailM||u.mixer||u.human||o===pl.g||o===pl.mesh;};
-  return dt=>{if((t-=dt)>0)return;t=1;for(const o of scene.children){if(!keep(o)){if(o.castShadow)o.castShadow=false;if(o.isGroup&&!o.userData.shs){o.userData.shs=1;o.traverse(c=>{c.castShadow=false;});}}}};})();
+  return dt=>{if((t-=dt)>0)return;t=1;for(const o of scene.children){if(o.isLight)continue;if(!keep(o)){if(o.castShadow)o.castShadow=false;if(o.isGroup&&!o.userData.shs){o.userData.shs=1;o.traverse(c=>{c.castShadow=false;});}}}};})();
 
 // paesaggio "a manifesto" (v176): case, strade, arredo e terreno lasciano il materiale fisico (PBR, il più caro da disegnare) per uno semplice e opaco.
 // I veicoli e le persone non si toccano. Il nuovo materiale legge le proprietà da quello vecchio (colore, trasparenza, luci notturne restano in sincronia);

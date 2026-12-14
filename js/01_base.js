@@ -235,7 +235,10 @@ function gShift(list,dx,dy,dz,s=1){list.forEach(x=>{for(let i=0;i<x.n;i++){x.pos
 // fa sì che i materiali dei modelli ricevano il cielo come riflesso e non siano troppo lucidi in assenza di mappe
 function gFixMat(m){if(!m||m.userData.fixed)return m;m.userData.fixed=true;m.aoMap=null;m.lightMap=null;if(m.vertexTangents){m.vertexTangents=false;if(m.normalScale)m.normalScale.y*=-1;}if(m.map)m.map.anisotropy=4;if(m.transparent&&m.opacity>0.95&&!m.alphaTest)m.transparent=false;return m;}
 
-sun.castShadow = !QG.lo; sun.shadow.mapSize.set(MOBILE||QG.mid?1024:2048,MOBILE||QG.mid?1024:2048);
+// (v194) niente ombre del sole, in modo stabile. Dalla v174 il «via le ombre dal paesaggio» (SHSWEEP) le spegneva anche al sole
+// dopo un secondo, e il gioco si è visto così da allora; dalla v188 la qualità automatica le riaccendeva a ogni regolazione:
+// accendi/spegni continuo, ogni materiale compilato due volte (con e senza ombre) e blocchi lunghi sulle schede lente.
+sun.castShadow = false; renderer.shadowMap.enabled = false; sun.shadow.mapSize.set(MOBILE||QG.mid?1024:2048,MOBILE||QG.mid?1024:2048);
 Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:10,far:260});
 sun.shadow.bias=-0.0005; scene.add(sun); scene.add(sun.target);
 

@@ -366,7 +366,6 @@ const AUTOQ={base:QG.pr,lvl:0,sc:1,t:[],acc:0,cool:0,good:0,last:0,mir:QG.mir,sh
   STEPS:[{pr:1},{pr:0.92,pd:320},{pr:0.86,mir:2,mf:150},{pr:0.8,sh:1024,pd:260},{pr:0.76,tr:1,se:3},{pr:0.72,sh:768,shR:50,mf:110},{pr:0.68,tr:2,mir:4,pd:200},{pr:0.64,sh:512,shR:40,se:4},{pr:0.6,mir:6,mf:80,pd:160},{pr:0.55,pd:120}],
   apply(){const S=this.STEPS,L=this.lvl;let pr=1,mir=1,sh=this.shBase,shR=70,tr=0,pd=380,se=2,mf=200,so=0;for(let k=0;k<=L;k++){const s=S[k];if(s.pr)pr=s.pr;if(s.mir)mir=s.mir;if(s.sh)sh=Math.min(this.shBase,s.sh);if(s.shR)shR=s.shR;if(s.tr)tr=s.tr;if(s.pd)pd=s.pd;if(s.se)se=s.se;if(s.mf)mf=s.mf;if(s.so)so=1;}
     QG.propD=pd;QG.shE=se;if(rearCam.far!==mf){rearCam.far=mf;rearCam.updateProjectionMatrix();}
-    if(this.so0===undefined)this.so0=sun.castShadow;const cs=this.so0&&!so;if(sun.castShadow!==cs)sun.castShadow=cs;
     if(pr!==this.sc){this.sc=pr;renderer.setPixelRatio(this.base*pr);renderer.setSize(innerWidth,innerHeight);if(typeof ckLayout==='function'&&CKO.on)ckLayout();}
     QG.mir=Math.max(this.mir,mir);
     if(sun.shadow.mapSize.x!==sh){sun.shadow.mapSize.set(sh,sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
@@ -386,10 +385,10 @@ AUTOQ.init();
 // prova prestazioni (Grafica → Prova prestazioni): a auto ferma misura per qualche secondo diverse configurazioni e mostra una tabella.
 // Per ognuna: fps (mediana) e lavoro del processore per fotogramma; se il fotogramma dura molto più del lavoro del processore, il limite è la scheda video.
 window.__bench=null;const BENCH={want:false,on:false,k:-1,t:0,ms:[],res:[],sv:null,
-  CF:[['Com\'è ora',()=>{}],['Senza specchietti',()=>{QG.noMir=1;}],['Senza ombre',()=>{sun.castShadow=false;}],['Risoluzione al 50%',()=>{renderer.setPixelRatio(AUTOQ.base*AUTOQ.sc*0.5);renderer.setSize(innerWidth,innerHeight);}],
+  CF:[['Com\'è ora',()=>{}],['Senza specchietti',()=>{QG.noMir=1;}],['Risoluzione al 50%',()=>{renderer.setPixelRatio(AUTOQ.base*AUTOQ.sc*0.5);renderer.setSize(innerWidth,innerHeight);}],
     ['Vista a 600 m',()=>{camera.far=600;camera.updateProjectionMatrix();QG.propD=150;}],['Vista esterna',()=>{view=BENCH.sv.view==='cockpit'?'chase':'cockpit';applyView();}],
-    ['Tutto ridotto insieme',()=>{QG.noMir=1;sun.castShadow=false;renderer.setPixelRatio(AUTOQ.base*AUTOQ.sc*0.5);renderer.setSize(innerWidth,innerHeight);camera.far=600;camera.updateProjectionMatrix();QG.propD=150;}]],
-  restore(){const s=this.sv;QG.noMir=0;sun.castShadow=s.sh;renderer.setPixelRatio(s.pr);renderer.setSize(innerWidth,innerHeight);camera.far=s.far;camera.updateProjectionMatrix();QG.propD=s.pd;if(view!==s.view){view=s.view;applyView();}if(typeof ckLayout==='function'&&CKO.on)ckLayout();},
+    ['Tutto ridotto insieme',()=>{QG.noMir=1;renderer.setPixelRatio(AUTOQ.base*AUTOQ.sc*0.5);renderer.setSize(innerWidth,innerHeight);camera.far=600;camera.updateProjectionMatrix();QG.propD=150;}]],
+  restore(){const s=this.sv;QG.noMir=0;renderer.setPixelRatio(s.pr);renderer.setSize(innerWidth,innerHeight);camera.far=s.far;camera.updateProjectionMatrix();QG.propD=s.pd;if(view!==s.view){view=s.view;applyView();}if(typeof ckLayout==='function'&&CKO.on)ckLayout();},
   start(){this.wm=0;this.sv={sh:sun.castShadow,pr:renderer.getPixelRatio(),far:camera.far,pd:QG.propD,view};this.on=true;this.want=false;this.k=-1;this.res=[];this.t=-3;this.ms=[];this.cpu=[];
     },
   frame(now){
@@ -511,7 +510,9 @@ function updateCamera(dt){
   speedFx(dt);
   const ud=m.userData;ud.tailM.emissiveIntensity=pl.brkIn>0.08?2.2:(pl.lights?0.7:0.12);ud.revM.emissiveIntensity=pl.sel==='R'?2.6:0;ud.headM.emissiveIntensity=pl.flash?7:pl.lights?2.5:0.15;if(pl.flash&&!headSpot){toggleLights();toggleLights();}if(headSpot){headSpot.intensity=pl.flash?7:pl.lights?3.4:0;headSpot.distance=pl.flash?170:80;headSpot.angle=pl.flash?0.36:0.62;headSpot.penumbra=0.55;}
   if(headSpot){const ch=Math.cos(pl.h),sh=Math.sin(pl.h);{// faro agganciato all'auto: segue sempre muso, beccheggio e rollio
-    const m=pl.mesh;if(m&&headSpot.parent!==m){m.add(headSpot);m.add(headSpot.target);}const fl=pl.flash?40:16;headSpot.position.set(pl.T.L/2-0.4,1.9,0);headSpot.target.position.set(fl,-1.2,0);}}
+    // (v194) il faro resta figlio della scena e si sposta a mano: se stava dentro l'auto, quando l'auto viene nascosta (specchietti,
+    // abitacolo fotografico) spariva dal conto delle luci, e ogni materiale in vista veniva ricompilato in una seconda versione
+    const m=pl.mesh;if(headSpot.parent!==scene){scene.add(headSpot);scene.add(headSpot.target);}const fl=pl.flash?40:16;if(m){m.updateMatrixWorld();headSpot.position.set(pl.T.L/2-0.4,1.9,0).applyMatrix4(m.matrixWorld);headSpot.target.position.set(fl,-1.2,0).applyMatrix4(m.matrixWorld);}}}
   if(CINE.intro)CINE.introCam(dt);else if(POL.sc){POL.cam(dt);CINE.used=true;}else if(CINE.used){CINE.used=false;if(view!=='cockpit')camera.position.copy(tmpV);}
   if(window.__camFix){const f=window.__camFix;camera.position.set(pl.x+f[0],pl.terrH+f[1],pl.z+f[2]);camera.lookAt(pl.x,pl.terrH+0.7,pl.z);}
   sun.position.set(pl.x+SUNOFF.x,pl.terrH+SUNOFF.y,pl.z+SUNOFF.z);sun.target.position.set(pl.x,pl.terrH,pl.z);

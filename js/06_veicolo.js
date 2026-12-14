@@ -40,6 +40,9 @@ function torque(P,rpm){const d=Math.max(0,Math.abs(rpm-P.rpk)-P.pl);let t=P.Tmax
 
 // ---- specchietti: una telecamera posteriore grandangolare renderizza su texture, ripartita fra i 3 specchi ----
 const MIRROR_RT=new THREE.WebGLRenderTarget(MOBILE?320:640,MOBILE?96:192);
+// (v194) stessa codifica dei colori dello schermo: con quella lineare ogni materiale visto negli specchietti aveva un secondo
+// programma grafico da compilare (metà dei ~450 programmi del gioco erano doppioni, e ogni compilazione blocca per decine di ms)
+MIRROR_RT.texture.encoding=THREE.sRGBEncoding;
 const rearCam=new THREE.PerspectiveCamera(30,(MOBILE?320:640)/(MOBILE?96:192),0.3,200);rearCam.rotation.y=Math.PI/2;
 function mirrorGeo(w,h,u0,u1,v0,v1){const g=new THREE.PlaneGeometry(w,h),uv=g.attributes.uv;for(let i=0;i<uv.count;i++){const u=uv.getX(i),v=uv.getY(i);uv.setXY(i,u1-(u1-u0)*u,v0+(v1-v0)*v);}return g;}
 const mirrorM=new THREE.MeshBasicMaterial({map:MIRROR_RT.texture});
