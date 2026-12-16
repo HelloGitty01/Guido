@@ -274,7 +274,7 @@ function loop(now){PERF.begin();
   if(PHOTO.on)photoUpdate(dt);envTick(dt);chTick(dt);recTick();SMOKE.update(dt);CAR.tick(dt);JOB.tick(dt);POL.tick(dt);POL.scTick(dt);EVT.tick(dt);
   sky.position.copy(camera.position);skyMat.uniforms.uT.value=simT;clouds.forEach(c=>{c.position.x+=dt*3;if(NWT){const cx=camera.position.x,cz=camera.position.z;if(c.position.x-cx>2800)c.position.x-=5600;if(c.position.x-cx<-2800)c.position.x+=5600;if(c.position.z-cz>2800)c.position.z-=5600;if(c.position.z-cz<-2800)c.position.z+=5600;}else if(c.position.x>3400)c.position.x-=5600;});
   if(pl.ck&&pl.ck.mirrors)pl.ck.mirrors.forEach(m=>m.visible=CFG.mir!==false&&!QG.noMir);
-  if(started&&!paused&&view==='cockpit'&&!roadV&&pl.ck&&CFG.mir!==false&&!QG.noMir&&(frameN%(QG.mir*2)===0)){pl.ck.g.visible=false;const shU=renderer.shadowMap.needsUpdate;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;sky.position.setFromMatrixPosition(rearCam.matrixWorld);
+  if(started&&!paused&&view==='cockpit'&&!roadV&&pl.ck&&CFG.mir!==false&&!QG.noMir&&(frameN%(QG.mir*3)===0)){pl.ck.g.visible=false;const shU=renderer.shadowMap.needsUpdate;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;sky.position.setFromMatrixPosition(rearCam.matrixWorld);
     ATM.frame(rearCam);scene.autoUpdate=false;renderer.setRenderTarget(MIRROR_RT);renderer.render(scene,rearCam);scene.autoUpdate=true;renderer.setRenderTarget(null);pl.ck.g.visible=!CKO.on;renderer.shadowMap.needsUpdate=shU;sky.position.copy(camera.position);}
   frameN++;updateMaples();updateCarLOD();if(NWT){NWT.update(dt);if(NWT.NEON)NWT.NEON.tick(dt,NWT.nightLv());if(NWT.BUSPAX)NWT.BUSPAX.tick(dt);}
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=(frameN%(QG.shE||2))===0||!started;

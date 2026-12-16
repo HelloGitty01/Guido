@@ -229,6 +229,7 @@ document.getElementById('tuneReset').onclick=()=>{delete TUNES[selKey];applyTune
   draw();document.getElementById('radioAdd').onclick=()=>{const L=RADIO.user();L.push({n:'Nuova stazione',u:''});save(L);draw();};document.getElementById('radioDef').onclick=()=>{save(RADIO.DEF.slice());draw();};}
 {const e=document.getElementById('cfgTouch');e.value=CFG.touchCtl||'arco';e.onchange=()=>{CFG.touchCtl=e.value;savePrefs();mobCtl();if(e.value==='tilt')tiltAsk();};}
 {const e=document.getElementById('cfgPhotoFac');if(e){e.checked=!!CFG.photoFac;e.onchange=()=>{CFG.photoFac=e.checked;savePrefs();if(confirm('Le facciate cambiano ricaricando la pagina. Ricaricare adesso?'))location.reload();};}}
+{const e=document.getElementById('cfgLight');if(e){e.checked=LIGHT;e.onchange=()=>{CFG.light=e.checked;savePrefs();if(confirm('La modalità leggera si applica ricaricando la pagina. Ricaricare adesso?'))location.reload();};}}
 {const e=document.getElementById('cfgPaint');if(e){e.checked=PAINT;e.onchange=()=>{CFG.paint=e.checked;savePrefs();if(confirm('Lo stile si applica ricaricando la pagina. Ricaricare adesso?'))location.reload();};}}
 {const e=document.getElementById('cfgHd');if(e){e.checked=!!window.HDON;e.onchange=()=>{CFG.hd=e.checked;savePrefs();if(confirm('I modelli dettagliati si applicano ricaricando la pagina. Ricaricare adesso?'))location.reload();};}}
 {const e=document.getElementById('cfgQ');e.value=QG.q;e.onchange=()=>{CFG.q=e.value;savePrefs();if(confirm('La qualità grafica si applica ricaricando la pagina. Ricaricare adesso?'))location.reload();};}

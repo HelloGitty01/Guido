@@ -40,12 +40,18 @@ const _rnd=Math.random;Math.random=RNG;
 const rr=(a,b)=>a+Math.random()*(b-a);
 // ================= RENDERER / SCENA =================
 // qualità grafica scelta nel menu (bassa/media/alta): risoluzione, ombre, distanza di visibilità, dettagli
-const QG=(()=>{const mob=navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<900,q=CFG.q||'media';return{q,lo:q==='bassa',mid:q==='media',hi:q==='alta',pr:q==='bassa'?Math.min(devicePixelRatio,1)*0.8:q==='media'?Math.min(devicePixelRatio,mob?1.1:2):Math.min(devicePixelRatio,mob?1.25:2),fog:q==='bassa'?0.6:q==='media'?0.82:1,mir:q==='bassa'?4:q==='media'?2:1};})();
+// (v197) «Modalità leggera» per computer lenti: meno zone attorno (nebbia un po' più vicina), metà auto parcheggiate, meno traffico e passanti.
+// Risoluzione e materiali restano quelli della qualità scelta: sui computer lenti il limite è il processore, non i pixel.
+const LIGHT=CFG.light===true,LIGK=LIGHT?0.5:1;
+const QG=(()=>{const mob=navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<900,q=CFG.q||'media';return{q,lo:q==='bassa',mid:q==='media',hi:q==='alta',pr:q==='bassa'?Math.min(devicePixelRatio,1)*0.8:q==='media'?Math.min(devicePixelRatio,mob?1.1:2):Math.min(devicePixelRatio,mob?1.25:2),fog:Math.min(LIGHT?0.66:1,q==='bassa'?0.6:q==='media'?0.82:1),mir:q==='bassa'?4:q==='media'?2:1};})();
 // scheda video: le integrate (Intel, ecc.) soffrono la profondità logaritmica e l'alta risoluzione, quindi lì si alleggerisce
 const GPUI=(()=>{try{const c=document.createElement('canvas').getContext('webgl'),x=c&&c.getExtension('WEBGL_debug_renderer_info'),n=x?c.getParameter(x.UNMASKED_RENDERER_WEBGL):'';const r={name:n,igpu:/intel|iris|uhd|mali|adreno|powervr/i.test(n)&&!/nvidia|geforce|radeon rx/i.test(n)};const l=c&&c.getExtension('WEBGL_lose_context');if(l)l.loseContext();return r;}catch(e){return{name:'',igpu:false};}})();
 if(GPUI.igpu&&!QG.lo)QG.pr=Math.min(QG.pr,QG.hi?1.1:1);
 const LOGZ=QG.hi&&!GPUI.igpu;
 const renderer = new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:LOGZ});
+// (v197) gruppi senza elementi (count 0: specie d'albero assenti nella zona, scorte vuote…) partivano comunque come comandi di disegno;
+// nello specchietto non si disegnano i gruppi marcati mirOff (prato, passanti lontani, auto parcheggiate oltre ~90 m): in 640×192 non si vedono
+{const _rbd=renderer.renderBufferDirect.bind(renderer);renderer.renderBufferDirect=function(cam,sc,g,m,ob,gr){if(ob.isInstancedMesh){if(ob.count===0)return;if(ob.userData.mirOff&&typeof rearCam!=='undefined'&&cam===rearCam)return;}return _rbd(cam,sc,g,m,ob,gr);};}
 renderer.setPixelRatio(QG.pr);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = !QG.lo;

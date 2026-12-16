@@ -179,7 +179,7 @@ const PG={cyl:new THREE.CylinderGeometry(1,1,1,8).translate(0,-0.5,0),sph:new TH
 // ---- passanti e cani disegnati tutti insieme (v174): sono fatti di quattro forme (cilindro, sfera, scatola, cono); invece di un disegno per pezzo
 // (oltre 500 in città) ogni fotogramma copiamo la posizione di ogni pezzo in quattro gruppi istanziati: 4 disegni in tutto, stesso aspetto e stesse animazioni
 const PGI=(()=>{const G=[PG.cyl,PG.sph,PG.box,PG.cone],CAP=8000,list=[];let ims=null;const _c=new THREE.Color();
-  function init(){ims=G.map(g=>{const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial(),CAP);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.setColorAt(0,_c);
+  function init(){ims=G.map(g=>{const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial(),CAP);m.userData.mirOff=1;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.setColorAt(0,_c);
     m.instanceColor.setUsage(THREE.DynamicDrawUsage);m.count=0;m.frustumCulled=false;m.castShadow=true;m.userData.veh=1;scene.add(m);return m;});}
   function reg(g){if(!g.userData.pgi){const parts=[];g.traverse(o=>{if(o.isMesh){const k=G.indexOf(o.geometry);if(k>=0){parts.push([o,k]);o.visible=false;}}});g.userData.pgi=parts;}
     if(!g.userData.pgiIn){g.userData.pgiIn=1;list.push(g);}return g;}

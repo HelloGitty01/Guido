@@ -2,7 +2,7 @@
 // ================= NORD-OVEST: costruzione a mattonelle, laghi, navigatore =================
 const BASE0=scene.children.slice();
 NWT=(()=>{if(!NW)return null;const HIDE=false;
-  const TS=400,RAD=QG.lo?2:(MOBILE||QG.mid)?3:4,DET=(MOBILE||!QG.hi)?1:2,FS=2000,FR=MOBILE?2:3,tiles=new Map(),far=new Map(),anims=[];
+  const TS=400,RAD=QG.lo||LIGHT?2:(MOBILE||QG.mid)?3:4,DET=(MOBILE||!QG.hi)?1:2,FS=2000,FR=MOBILE?2:3,tiles=new Map(),far=new Map(),anims=[];
   const tk=(i,j)=>i*100003+j;
   const hsh=(i,j)=>{let h=(i*374761393+j*668265263)|0;h=(h^(h>>>13))*1274126177|0;return ((h^(h>>>16))>>>0)/4294967295;};
   const vn=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j,su=u*u*(3-2*u),sv=v*v*(3-2*v);return (hsh(i,j)*(1-su)+hsh(i+1,j)*su)*(1-sv)+(hsh(i,j+1)*(1-su)+hsh(i+1,j+1)*su)*sv;};
@@ -1339,14 +1339,14 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
             const yel=(((s-a-14)/5.6|0)%10===4||((s-a-14)/5.6|0)%10===5)&&hsh(l[q],i+503)<0.7,col=yel?0xf2c21b:0x1f5fd0;
             {const r=Math.atan2(-tz,tx),hx=nx*sd*1.05,hz=nz*sd*1.05;pb.add(GB,col,x+hx,h+0.03,z+hz,r,5.4,0.012,0.12);pb.add(GB,col,x-hx,h+0.03,z-hz,r,5.4,0.012,0.12);pb.add(GB,col,x+tx*2.7,h+0.03,z+tz*2.7,r,0.12,0.012,2.1);
               if(yel){for(let d=-1.8;d<=1.8;d+=0.9)pb.add(GB,col,x+tx*d,h+0.03,z+tz*d,r+0.8,1.9,0.012,0.1);}}
-            if(yel?hsh((s*3)|0,l[q]+9)<0.3:hsh((s*3)|0,l[q])<0.6){const k=yel?'daily':hsh((s*5)|0,l[q]+1)<0.12?'daily':randType(),c=makeCar(k,randColor(),false);c.position.set(x,h,z);c.rotation.y=Math.atan2(-tz,tx)+(hsh((s*7)|0,3)<0.5?0:Math.PI);scene.add(c);T.dobj.push(c);
+            if(yel?hsh((s*3)|0,l[q]+9)<0.3*LIGK:hsh((s*3)|0,l[q])<0.6*LIGK){const k=yel?'daily':hsh((s*5)|0,l[q]+1)<0.12?'daily':randType(),c=makeCar(k,randColor(),false);c.position.set(x,h,z);c.rotation.y=Math.atan2(-tz,tx)+(hsh((s*7)|0,3)<0.5?0:Math.PI);scene.add(c);T.dobj.push(c);
               const TT=TYPES[k],ex=tx*TT.L/2,ez=tz*TT.L/2;addSeg(T,x-ex,z-ez,x+ex,z+ez);}}
           {const s=a+L/2,x=R.X[i]+tx*(s-a)+nx*sd*(R.w/2+0.5),z=R.Z[i]+tz*(s-a)+nz*sd*(R.w/2+0.5),hb=R.Hh[i]+NW.SWH,r=Math.atan2(-tz,tx);pb.add(GB,0x8a8d90,x,hb+1.2,z,r,0.07,2.4,0.07);pb.add(GB,0x1f5fd0,x,hb+2.3,z,r,0.05,0.6,0.6);pb.add(GB,0xffffff,x+nx*sd*0.03,hb+2.3,z+nz*sd*0.03,r,0.04,0.36,0.08);}}
         // controviali: parcheggi a pettine (spina a 60°) sul lato destro, auto col muso verso il marciapiede
         if(R.ref==='CV'&&!R.t&&!R.b){const ca=0.5,sa=0.866,dx=tx*ca+nx*sa,dz=tz*ca+nz*sa,ryC=Math.atan2(-dz,dx),dep=4.6,ofs=R.w/2-dep/2;
           for(let s=Math.ceil(a/2.9)*2.9;s<b;s+=2.9){const t=(s-a)/L,x=R.X[i]+tx*(s-a)+nx*ofs,z=R.Z[i]+tz*(s-a)+nz*ofs,h=R.Hh[i]+(R.Hh[i+1]-R.Hh[i])*t;if(NW.nearJ(x,z,13))continue;
             {const lx=x-tx*1.45,lz=z-tz*1.45;pb.add(GB,0x1f5fd0,lx,h+0.03,lz,ryC,dep/sa,0.012,0.12);}   // stalli a pettine a pagamento: strisce blu
-            if(hsh((s*3)|0,l[q]+7)<0.68){const k=hsh((s*5)|0,l[q]+2)<0.1?'daily':randType();if(/bus|zil|camion/.test(k))continue;const c=makeCar(k,randColor(),false);c.position.set(x,h,z);c.rotation.y=ryC;scene.add(c);T.dobj.push(c);
+            if(hsh((s*3)|0,l[q]+7)<0.68*LIGK){const k=hsh((s*5)|0,l[q]+2)<0.1?'daily':randType();if(/bus|zil|camion/.test(k))continue;const c=makeCar(k,randColor(),false);c.position.set(x,h,z);c.rotation.y=ryC;scene.add(c);T.dobj.push(c);
               const TT=TYPES[k],ex=dx*TT.L/2,ez=dz*TT.L/2;addSeg(T,x-ex,z-ez,x+ex,z+ez);}}}
         // motorini parcheggiati e fioriere
         if(false){const s=a+L*0.5,x=R.X[i]+tx*(s-a),z=R.Z[i]+tz*(s-a),h=R.Hh[i]+(R.Hh[i+1]-R.Hh[i])*0.5+NW.SWH,sd=hsh(i,l[q])<0.5?1:-1,off=R.w/2+0.9;if(!NW.nearJ(x,z,12))
@@ -1908,7 +1908,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       const mine=S.reduce((b,q,k)=>{const d=Math.min(...NW.J.starts.map(t=>Math.hypot(t[1]-q.x,t[2]-q.z)));return d<b[0]?[d,k]:b;},[1e9,-1])[1];
       S.forEach((q,k)=>{const h=gH(q.x,q.z)+0.07;pb.add(GB,0xe8e8e2,q.x-q.tx*1.3,h,q.z-q.tz*1.3,q.ry,0.1,0.012,4.8);
         if(k===mine&&Math.min(...NW.J.starts.map(t=>Math.hypot(t[1]-q.x,t[2]-q.z)))<40)return;
-        if(rnd(k)<0.62&&nc<44){const ty=randType();if(/bus|zil|camion/.test(ty))return;const c=makeCar(ty,randColor(),false);seatCar(c,q.x,q.z,Math.atan2(-q.fz,q.fx)+(rnd(k+5)<0.25?Math.PI:0),TYPES[ty],0.06);scene.add(c);T.dobj.push(c);nc++;
+        if(rnd(k)<0.62*LIGK&&nc<44*LIGK){const ty=randType();if(/bus|zil|camion/.test(ty))return;const c=makeCar(ty,randColor(),false);seatCar(c,q.x,q.z,Math.atan2(-q.fz,q.fx)+(rnd(k+5)<0.25?Math.PI:0),TYPES[ty],0.06);scene.add(c);T.dobj.push(c);nc++;
           const TT=TYPES[ty];addSeg(T,q.x-q.fx*TT.L/2,q.z-q.fz*TT.L/2,q.x+q.fx*TT.L/2,q.z+q.fz*TT.L/2);}});
       // recinto (v180): muretto in città, guard rail fuori; resta aperto dove arriva la strada d'accesso (e dove passa qualunque strada)
       {const n=ring.length/2;let ar=0;for(let q=0;q<n;q++){const p2=(q+1)%n;ar+=ring[q*2]*ring[p2*2+1]-ring[p2*2]*ring[q*2+1];}const sg=ar>0?1:-1,city=!!NW.cityAt(ring[0],ring[1]);
@@ -2233,7 +2233,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       ['position','uv'].forEach(k=>{const n=parts.reduce((a,p)=>a+p.attributes[k].array.length,0),arr=new Float32Array(n);let o=0;parts.forEach(p=>{arr.set(p.attributes[k].array,o);o+=p.attributes[k].array.length;});all.setAttribute(k,new THREE.BufferAttribute(arr,parts[0].attributes[k].itemSize));});
       const nv=all.attributes.position.count,nor=new Float32Array(nv*3);for(let i=0;i<nv;i++)nor[i*3+1]=1;all.setAttribute('normal',new THREE.BufferAttribute(nor,3));
       const idx=[];let b=0;parts.forEach(p=>{p.index.array.forEach(v=>idx.push(v+b));b+=p.attributes.position.count;});all.setIndex(idx);return all;})();
-    const im=new THREE.InstancedMesh(geo,m,CAP);im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.castShadow=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(im);
+    const im=new THREE.InstancedMesh(geo,m,CAP);im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.castShadow=false;im.userData.mirOff=1;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(im);
     // case per riquadro (per non far crescere erba dentro i muri)
     const BB=new Map();const bbOf=(i,j)=>{const k=tk(i,j);let L=BB.get(k);if(L)return L;L=[];for(const bi of(bldT.get(k)||[])){const r=NW.J.blds[bi][3];let a=1e9,c=-1e9,d=1e9,e=-1e9;for(let q=0;q<r.length;q+=2){a=Math.min(a,r[q]);c=Math.max(c,r[q]);d=Math.min(d,r[q+1]);e=Math.max(e,r[q+1]);}L.push([a-1.5,c+1.5,d-1.5,e+1.5]);}BB.set(k,L);return L;};
     const inB=(x,z)=>{const i=Math.floor(x/TS),j=Math.floor(z/TS);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const q of bbOf(i+a,j+b))if(x>q[0]&&x<q[1]&&z>q[2]&&z<q[3])return true;return false;};
@@ -2515,7 +2515,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       if(C&&C.r1>=400&&!EMN.some(c=>c.emk==='amb')&&Math.random()<0.55){const c=spawnNear(false,'amb',90,240);if(c)emKit(c,'amb');}
       else if(C&&!EMN.some(c=>c.emk==='cop')&&Math.random()<0.08){const c=spawnNear(false,'cop',140,380);if(c)emKit(c,'cop');}}
     function fireCall(x,z){if(EMN.some(c=>c.emk==='fire'))return;const c=spawnNear(false,'fire',150,420);if(c)emKit(c,'fire');}
-    function target(){const k=CFG.traf??1,z=zone(pl.x,pl.z);const q=NW.roadAt(pl.x,pl.z,4);if(q&&q.R.c<=1)return Math.round((MOBILE?16:26)*k);return Math.round([MOBILE?26:44,MOBILE?12:18,MOBILE?5:8][z]*k);}
+    function target(){const k=(CFG.traf??1)*(LIGHT?0.6:1),z=zone(pl.x,pl.z);const q=NW.roadAt(pl.x,pl.z,4);if(q&&q.R.c<=1)return Math.round((MOBILE?16:26)*k);return Math.round([MOBILE?26:44,MOBILE?12:18,MOBILE?5:8][z]*k);}
     const lock=new Map();
     // ---- semafori: due fasi (assi della griglia), 37 s di ciclo ----
     const TLS=(NW.J.lms||[]).filter(e=>e[0]==='tl').map(e=>({x:e[1],z:e[2],ax:Math.cos(e[3]),az:Math.sin(e[3]),off:hsh(e[1]|0,e[2]|0)*37,heads:[[],[]],st:['',''],in:false}));
@@ -2856,7 +2856,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       despQ.forEach(c=>{if(list.includes(c))despawn(c);});while(crashQ.length){const[a,b]=crashQ.pop();crash(a,b);}
       tlUpdate();
       // pedoni sui marciapiedi delle città e dei paesi: uomini, donne, anziani, bambini per mano, cani al guinzaglio
-      pT-=dt;const inTown=NW.cityAt(pl.x,pl.z),pTarget=inTown?Math.round((MOBILE?22:40)*Math.min(1.4,CFG.traf??1)):0;
+      pT-=dt;const inTown=NW.cityAt(pl.x,pl.z),pTarget=inTown?Math.round((MOBILE?22:40)*Math.min(1.4,CFG.traf??1)*LIGK):0;
       const getM=kind=>{const L=pedPools[kind]||(pedPools[kind]=[]);let m=L.pop();if(!m){m=kind==='man'?makePed():kind==='dog'?makeDog():makeHuman(kind);m.userData.kind=kind;attachHi(m,kind);scene.add(m);}m.visible=true;m.rotation.set(0,0,0);return m;};
       const putM=m=>{m.visible=false;(pedPools[m.userData.kind]||(pedPools[m.userData.kind]=[])).push(m);};
       if(pT<=0){pT=0.25;for(let pn=0;pn<(pTarget-peds2.length>10?6:1);pn++)if(peds2.length<pTarget){const q=NW.near(pl.x+(Math.random()-0.5)*360,pl.z+(Math.random()-0.5)*360,40);const c2=q.filter(o=>o.R.c>=4&&o.R.c<=7&&!o.R.b&&!o.R.t);
