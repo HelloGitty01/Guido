@@ -233,7 +233,7 @@ window.__x={setView:v=>{view=v;applyView();},switchCar,JOB,AMB,HZN,pedHit,penalt
 const hud=document.getElementById('hud'),navBox=document.getElementById('navBox'),endBtn=document.getElementById('endBtn');endBtn.onclick=()=>endRun('fine');
 let lastDraw=0;
 function loop(now){PERF.begin();
-  if(paused&&started&&!PHOTO.on&&menu.style.display==='none'&&now-lastDraw<45){requestAnimationFrame(loop);return;}lastDraw=now;
+  if(paused&&started&&!PHOTO.on&&menu.style.display==='none'&&now-lastDraw<45){requestAnimationFrame(loop);return;}lastDraw=now;PT.s();
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   if(!paused&&started&&HOME.mode){simT+=dt;updateLights(simT);HOME.tick(dt);HOME.camera(dt);if(NWT)NWT.TRF.step(dt);drawMini(dt);if(pl.navMsgT>0)pl.navMsgT-=dt;
     if(HOME.mode==='return'&&eng&&AC)eng.master.gain.setTargetAtTime(0,AC.currentTime,0.05);
@@ -241,12 +241,12 @@ function loop(now){PERF.begin();
   else if(!paused){
     simT+=dt;updateLights(simT);if(started)HOME.tick(dt);
     // passo di integrazione fisso a 240 Hz: guida uguale a qualsiasi frame rate
-    try{HAPT.tick(dt);}catch(e){}physAcc=Math.min(physAcc+dt,PH*16);let ns=0;while(physAcc>=PH&&ns<16){readInput(PH);stepPhysics(PH);physAcc-=PH;ns++;}   // niente arretrato da recuperare dopo un rallentamento (eviterebbe scatti a catena)
+    try{HAPT.tick(dt);}catch(e){}physAcc=Math.min(physAcc+dt,PH*16);let ns=0;while(physAcc>=PH&&ns<16){readInput(PH);stepPhysics(PH);physAcc-=PH;ns++;}PT.m('fisica dell\'auto');   // niente arretrato da recuperare dopo un rallentamento (eviterebbe scatti a catena)
     if(pl.P&&pl.P.truck){const v=Math.abs(pl.vx);if(v>2)hissArm=true;if(hissArm&&v<0.15&&(pl.brkIn||0)>0.2){hissArm=false;airHiss();}}
     updateDust(dt);updateSkids();updateRain(dt);
     if(raceT<0&&!CINE.intro){const before=Math.ceil(-raceT);raceT+=dt;const now=Math.ceil(-raceT);if(now!==before&&now>0){ding(1);pl.navMsg=String(now);pl.navMsgT=1;}if(raceT>=0){pl.navMsg='VIA!';pl.navMsgT=1.5;ding(1);}
       pl.vx=Math.min(pl.vx,0);}
-    if(NWT)NWT.TRF.step(dt);else{updateTraffic(dt);updatePeds(dt);updateAnimals(dt);}looseUpdate(dt);updateNav(dt);updateOpp(dt);updateGhost();checkInfractions();pl.vmax=Math.max(pl.vmax||0,Math.abs(pl.vx));if(pl.navMsgT>0)pl.navMsgT-=dt;if(pl.infrT>0)pl.infrT-=dt;
+    PT.m('polvere, frenate, pioggia');if(NWT)NWT.TRF.step(dt);else{updateTraffic(dt);updatePeds(dt);updateAnimals(dt);}PT.m('traffico e passanti');looseUpdate(dt);updateNav(dt);updateOpp(dt);updateGhost();checkInfractions();pl.vmax=Math.max(pl.vmax||0,Math.abs(pl.vx));if(pl.navMsgT>0)pl.navMsgT-=dt;if(pl.infrT>0)pl.infrT-=dt;
     const kmh=Math.abs(pl.vx)*3.6,limit=limitAt(pl.x,pl.z),over=kmh>limit+0.5;if(limit!==pl.lastLimit){pl.lastLimit=limit;if(!over)pl.overArmed=true;}
     if(over&&pl.overArmed){dong();pl.overArmed=false;pl.overN=(pl.overN||0)+1;} if(kmh<limit-3)pl.overArmed=true;
     // tachimetro e cartello del limite colorati: arancio oltre il limite, rosso oltre i 20 in più (con un secondo avviso)
@@ -259,7 +259,7 @@ function loop(now){PERF.begin();
     const st={dmg:dmgTot,rpm:pl.rpm,kmh,limit,over,gearTxt,km:pl.km,load:pl.load,slip:pl.slip};
     clusterT-=dt;if(clusterT<=0&&view==='cockpit'&&!roadV){drawCluster(pl.ck,pl.P,st);clusterT=MOBILE?1/12:1/30;}
     screenT-=dt;if(screenT<=0&&view==='cockpit'&&!roadV){screenT=route?0.15:0.5;if(route)drawNavScreen(pl.ck);else drawScreen(pl.ck,st);}
-    RESUME.tick(dt);HZN.tick();try{BIRDS.tick(dt);}catch(e){}AUTOQ.tick(dt);AMB.tick(dt);RAINW.tick(dt);PCARD.tick(dt);fuelTick(dt);updateBlinker(dt);updateAudio(st);tunnelUpdate(dt);updateCamera(dt);if(DRV)DRV.tick(dt);drawMini(dt);
+    PT.m('regole, cruscotto, schermo auto');RESUME.tick(dt);HZN.tick();try{BIRDS.tick(dt);}catch(e){}AUTOQ.tick(dt);AMB.tick(dt);RAINW.tick(dt);PCARD.tick(dt);fuelTick(dt);updateBlinker(dt);updateAudio(st);tunnelUpdate(dt);updateCamera(dt);if(DRV)DRV.tick(dt);drawMini(dt);PT.m('camera, audio, minimappa');
     lodT-=dt;if(lodT<=0){lodT=0.5;parked.forEach(c=>c.visible=Math.abs(c.position.x-camera.position.x)+Math.abs(c.position.z-camera.position.z)<420);}
     dashW(limit);document.getElementById('tGear').textContent=pl.sel==='R'?'D':'R';document.getElementById('extSpd').textContent=Math.round(kmh);document.getElementById('extGear').textContent=gearTxt+(over?' · ⚠ limite '+limit:'')+fuelTxt();
     {pl.flipT=pl.flip?(pl.flipT||0)+dt:0;const fx=document.getElementById('tFix'),need=!!((pl.flip&&((pl.flip.done&&Math.hypot(pl.vx,pl.vy)<0.5)||pl.flipT>3))||(pl.wat&&pl.wat.sunk));fx.style.display=need?'inline-block':'none';if(need){fx.style.position='fixed';fx.style.left='50%';fx.style.top='45%';fx.style.transform='translate(-50%,-50%)';fx.style.fontSize='18px';fx.style.padding='12px 20px';fx.style.zIndex=4;fx.textContent=isTouch?'Rimetti in strada':'Rimetti in strada (Invio)';}}
@@ -270,17 +270,17 @@ function loop(now){PERF.begin();
     simT+=dt;updateLights(simT);if(!NWT){updateTraffic(dt);updatePeds(dt);updateAnimals(dt);}
     if(NW&&NWT){}else{const a=simT*0.05;camera.position.set(Math.cos(a)*70,40,Math.sin(a)*70);camera.lookAt(0,0,0);sun.position.set(-60,90,40);sun.target.position.set(0,0,0);}
   }
-  {const fe=document.getElementById('cineFade');if(fe){const on=menu.style.display!=='none'||!!document.getElementById('splash');if(fe.style.display!==(on?'block':'none'))fe.style.display=on?'block':'none';}}
-  if(PHOTO.on)photoUpdate(dt);envTick(dt);chTick(dt);recTick();SMOKE.update(dt);CAR.tick(dt);JOB.tick(dt);POL.tick(dt);POL.scTick(dt);EVT.tick(dt);
+  PT.m('testi a schermo');{const fe=document.getElementById('cineFade');if(fe){const on=menu.style.display!=='none'||!!document.getElementById('splash');if(fe.style.display!==(on?'block':'none'))fe.style.display=on?'block':'none';}}
+  if(PHOTO.on)photoUpdate(dt);envTick(dt);chTick(dt);recTick();SMOKE.update(dt);CAR.tick(dt);JOB.tick(dt);POL.tick(dt);POL.scTick(dt);EVT.tick(dt);PT.m('ambiente, missioni, polizia');
   sky.position.copy(camera.position);skyMat.uniforms.uT.value=simT;clouds.forEach(c=>{c.position.x+=dt*3;if(NWT){const cx=camera.position.x,cz=camera.position.z;if(c.position.x-cx>2800)c.position.x-=5600;if(c.position.x-cx<-2800)c.position.x+=5600;if(c.position.z-cz>2800)c.position.z-=5600;if(c.position.z-cz<-2800)c.position.z+=5600;}else if(c.position.x>3400)c.position.x-=5600;});
-  if(pl.ck&&pl.ck.mirrors)pl.ck.mirrors.forEach(m=>m.visible=CFG.mir!==false&&!QG.noMir);
+  PT.m('cielo e nuvole');if(pl.ck&&pl.ck.mirrors)pl.ck.mirrors.forEach(m=>m.visible=CFG.mir!==false&&!QG.noMir);
   if(started&&!paused&&view==='cockpit'&&!roadV&&pl.ck&&CFG.mir!==false&&!QG.noMir&&(frameN%(QG.mir*3)===0)){pl.ck.g.visible=false;const shU=renderer.shadowMap.needsUpdate;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;sky.position.setFromMatrixPosition(rearCam.matrixWorld);
     ATM.frame(rearCam);scene.autoUpdate=false;renderer.setRenderTarget(MIRROR_RT);renderer.render(scene,rearCam);scene.autoUpdate=true;renderer.setRenderTarget(null);pl.ck.g.visible=!CKO.on;renderer.shadowMap.needsUpdate=shU;sky.position.copy(camera.position);}
-  frameN++;updateMaples();updateCarLOD();if(NWT){NWT.update(dt);if(NWT.NEON)NWT.NEON.tick(dt,NWT.nightLv());if(NWT.BUSPAX)NWT.BUSPAX.tick(dt);}
+  PT.m('specchietti');frameN++;updateMaples();updateCarLOD();PT.m('auto parcheggiate (livelli)');if(NWT){NWT.update(dt);if(NWT.NEON)NWT.NEON.tick(dt,NWT.nightLv());if(NWT.BUSPAX)NWT.BUSPAX.tick(dt);}PT.m('mappa: caricamento e zone visibili');
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=(frameN%(QG.shE||2))===0||!started;
-  PGI.frame(camera);if(WGRASS)WGRASS.frame(camera,dt);SHSWEEP(dt);if(MANIF)MANIF.frame(dt);ATM.frame(camera);const STILL=menu.style.display!=='none'||!!document.getElementById('splash')||!!(NWT&&NWT.loading);if(!STILL)renderer.render(scene,camera);PERF.frame(now);AUTOQ.frame(now);BENCH.frame(now);if(PCARD.want)PCARD.snap();if(SHOT.want)SHOT.snap();
+  PGI.frame(camera);if(WGRASS)WGRASS.frame(camera,dt);SHSWEEP(dt);if(MANIF)MANIF.frame(dt);ATM.frame(camera);PT.m('passanti lontani, erba, materiali');const STILL=menu.style.display!=='none'||!!document.getElementById('splash')||!!(NWT&&NWT.loading);if(!STILL)renderer.render(scene,camera);PT.m('disegno della scena');PERF.frame(now);AUTOQ.frame(now);BENCH.frame(now);if(PCARD.want)PCARD.snap();if(SHOT.want)SHOT.snap();
   if(CKO.on){renderer.autoClear=false;renderer.clearDepth();renderer.render(CKO.hud,CKO.cam);renderer.autoClear=true;}
-  PERF.end();requestAnimationFrame(loop);
+  PT.m('abitacolo e misure');if(PT.on)PT.n++;PERF.end();requestAnimationFrame(loop);
 }
 // ---- webapp installabile: icona sul telefono, schermo intero, funziona anche offline ----
 {const ib=document.getElementById('instBtn');let dp=null;const standalone=matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches||navigator.standalone;

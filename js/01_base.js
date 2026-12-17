@@ -250,6 +250,8 @@ sun.shadow.bias=-0.0005; scene.add(sun); scene.add(sun.target);
 
 function mat(c,o={}){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.85,metalness:0},o));}
 // pannello prestazioni (Grafica → Mostra prestazioni): fps, tempi, chiamate grafiche e cosa ha causato gli scatti
+// (v198) tempi per parte del ciclo di gioco, misurati sul computer di chi gioca (li usa la prova prestazioni)
+const PT={on:false,t:0,n:0,acc:{},s(){if(this.on)this.t=performance.now();},m(k){if(!this.on)return;const t=performance.now();this.acc[k]=(this.acc[k]||0)+t-this.t;this.t=t;},start(){this.acc={};this.n=0;this.on=true;},stop(){this.on=false;const o=[];for(const k in this.acc)o.push([k,this.acc[k]/Math.max(1,this.n)]);return o.sort((a,b)=>b[1]-a[1]);}};
 const PERF={on:false,el:null,t:[],last:0,acc:0,tags:[],hitch:[],calls:0,tris:0,cpu:[],t0:0,
   // lavoro del processore in un fotogramma (dall'inizio del ciclo alla fine dei comandi di disegno): se il fotogramma dura molto di più, aspetta la scheda video
   begin(){this.t0=performance.now();},end(){if(this.t0){this.cpu.push(performance.now()-this.t0);if(this.cpu.length>120)this.cpu.shift();}},
