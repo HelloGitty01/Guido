@@ -241,7 +241,8 @@ function loop(now){PERF.begin();
   else if(!paused){
     simT+=dt;updateLights(simT);if(started)HOME.tick(dt);
     // passo di integrazione fisso a 240 Hz: guida uguale a qualsiasi frame rate
-    try{HAPT.tick(dt);}catch(e){}physAcc=Math.min(physAcc+dt,PH*16);let ns=0;while(physAcc>=PH&&ns<16){readInput(PH);stepPhysics(PH);physAcc-=PH;ns++;}PT.m('fisica dell\'auto');   // niente arretrato da recuperare dopo un rallentamento (eviterebbe scatti a catena)
+    try{HAPT.tick(dt);}catch(e){}// (v199) sotto i 25 fps la fisica va a 120 Hz invece di 240: un computer lento non deve fare il doppio dei passi proprio quando è già in affanno
+    {const ph=dt>0.04?PH*2:PH;physAcc=Math.min(physAcc+dt,ph*16);let ns=0;while(physAcc>=ph&&ns<16){readInput(ph);stepPhysics(ph);physAcc-=ph;ns++;}}PT.m('fisica dell\'auto');   // niente arretrato da recuperare dopo un rallentamento (eviterebbe scatti a catena)
     if(pl.P&&pl.P.truck){const v=Math.abs(pl.vx);if(v>2)hissArm=true;if(hissArm&&v<0.15&&(pl.brkIn||0)>0.2){hissArm=false;airHiss();}}
     updateDust(dt);updateSkids();updateRain(dt);
     if(raceT<0&&!CINE.intro){const before=Math.ceil(-raceT);raceT+=dt;const now=Math.ceil(-raceT);if(now!==before&&now>0){ding(1);pl.navMsg=String(now);pl.navMsgT=1;}if(raceT>=0){pl.navMsg='VIA!';pl.navMsgT=1.5;ding(1);}
@@ -278,7 +279,7 @@ function loop(now){PERF.begin();
     ATM.frame(rearCam);scene.autoUpdate=false;renderer.setRenderTarget(MIRROR_RT);renderer.render(scene,rearCam);scene.autoUpdate=true;renderer.setRenderTarget(null);pl.ck.g.visible=!CKO.on;renderer.shadowMap.needsUpdate=shU;sky.position.copy(camera.position);}
   PT.m('specchietti');frameN++;updateMaples();updateCarLOD();PT.m('auto parcheggiate (livelli)');if(NWT){NWT.update(dt);if(NWT.NEON)NWT.NEON.tick(dt,NWT.nightLv());if(NWT.BUSPAX)NWT.BUSPAX.tick(dt);}PT.m('mappa: caricamento e zone visibili');
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=(frameN%(QG.shE||2))===0||!started;
-  PGI.frame(camera);if(WGRASS)WGRASS.frame(camera,dt);SHSWEEP(dt);if(MANIF)MANIF.frame(dt);ATM.frame(camera);PT.m('passanti lontani, erba, materiali');const STILL=menu.style.display!=='none'||!!document.getElementById('splash')||!!(NWT&&NWT.loading);if(!STILL)renderer.render(scene,camera);PT.m('disegno della scena');PERF.frame(now);AUTOQ.frame(now);BENCH.frame(now);if(PCARD.want)PCARD.snap();if(SHOT.want)SHOT.snap();
+  PGI.frame(camera);if(WGRASS)WGRASS.frame(camera,dt);SHSWEEP(dt);if(MANIF)MANIF.frame(dt);ATM.frame(camera);PT.m('passanti lontani, erba, materiali');const STILL=menu.style.display!=='none'||!!document.getElementById('splash')||!!(NWT&&NWT.loading);if(!STILL)renderer.render(scene,camera);PT.m('disegno della scena');PERF.frame(now);AUTOQ.frame(now);BENCH.frame(now);try{WQ.tick(now);}catch(e){}if(PCARD.want)PCARD.snap();if(SHOT.want)SHOT.snap();
   if(CKO.on){renderer.autoClear=false;renderer.clearDepth();renderer.render(CKO.hud,CKO.cam);renderer.autoClear=true;}
   PT.m('abitacolo e misure');if(PT.on)PT.n++;PERF.end();requestAnimationFrame(loop);
 }

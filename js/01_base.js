@@ -42,7 +42,9 @@ const rr=(a,b)=>a+Math.random()*(b-a);
 // qualità grafica scelta nel menu (bassa/media/alta): risoluzione, ombre, distanza di visibilità, dettagli
 // (v197) «Modalità leggera» per computer lenti: meno zone attorno (nebbia un po' più vicina), metà auto parcheggiate, meno traffico e passanti.
 // Risoluzione e materiali restano quelli della qualità scelta: sui computer lenti il limite è il processore, non i pixel.
-const LIGHT=CFG.light===true,LIGK=LIGHT?0.5:1;
+// (v199) «Ultraleggera»: in più niente traffico, passanti, auto parcheggiate o abbandonate, polizia, incidenti e missioni con altre auto,
+// niente arredo minuto (panchine, cestini, tavolini, panni stesi, pali). Alberi ed erba restano dettagliati.
+const ULTRA=CFG.ultra===true,LIGHT=CFG.light===true||ULTRA,LIGK=ULTRA?0:LIGHT?0.5:1;
 const QG=(()=>{const mob=navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<900,q=CFG.q||'media';return{q,lo:q==='bassa',mid:q==='media',hi:q==='alta',pr:q==='bassa'?Math.min(devicePixelRatio,1)*0.8:q==='media'?Math.min(devicePixelRatio,mob?1.1:2):Math.min(devicePixelRatio,mob?1.25:2),fog:Math.min(LIGHT?0.66:1,q==='bassa'?0.6:q==='media'?0.82:1),mir:q==='bassa'?4:q==='media'?2:1};})();
 // scheda video: le integrate (Intel, ecc.) soffrono la profondità logaritmica e l'alta risoluzione, quindi lì si alleggerisce
 const GPUI=(()=>{try{const c=document.createElement('canvas').getContext('webgl'),x=c&&c.getExtension('WEBGL_debug_renderer_info'),n=x?c.getParameter(x.UNMASKED_RENDERER_WEBGL):'';const r={name:n,igpu:/intel|iris|uhd|mali|adreno|powervr/i.test(n)&&!/nvidia|geforce|radeon rx/i.test(n)};const l=c&&c.getExtension('WEBGL_lose_context');if(l)l.loseContext();return r;}catch(e){return{name:'',igpu:false};}})();

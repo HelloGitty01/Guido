@@ -168,6 +168,8 @@ let started=false,paused=true,simT=0;
 const menu=document.getElementById('menu');
 // ---- modalità di gioco a riquadri (il select nascosto resta la fonte del valore) ----
 function syncModes(){const v=document.getElementById('selMode').value;try{destCards();}catch(e){}{const vl=document.getElementById('vehList');if(vl){let n=document.getElementById('vehMissNote');if(!n){n=document.createElement('p');n.id='vehMissNote';n.className='note';vl.parentNode.insertBefore(n,vl);}const m=v==='taxi'||v==='deliv';vl.style.display=m?'none':'';n.style.display=m?'':'none';n.textContent=v==='taxi'?'Col turno di taxi si parte sul taxi (Canyon \'75).':'Con le consegne si parte sul furgone delle consegne (LCT 3000 \'07).';}}document.querySelectorAll('#modeGrid .mode').forEach(b=>b.classList.toggle('sel',b.dataset.m===v));}
+// (v199) in Ultraleggera niente Gara (c'è un avversario) né Taxi (i clienti sono passanti)
+if(ULTRA){document.querySelectorAll('#modeGrid .mode').forEach(b=>{if(b.dataset.m==='race'||b.dataset.m==='taxi')b.style.display='none';});const sm=document.getElementById('selMode');if(sm&&(sm.value==='race'||sm.value==='taxi')){sm.value='free';}}
 document.querySelectorAll('#modeGrid .mode').forEach(b=>b.onclick=()=>{const sm=document.getElementById('selMode');sm.value=b.dataset.m;if(sm.onchange)sm.onchange();savePrefs&&savePrefs();syncModes();});
 setTimeout(syncModes,0);
 // ---- menu a schede ----
@@ -229,7 +231,7 @@ document.getElementById('tuneReset').onclick=()=>{delete TUNES[selKey];applyTune
   draw();document.getElementById('radioAdd').onclick=()=>{const L=RADIO.user();L.push({n:'Nuova stazione',u:''});save(L);draw();};document.getElementById('radioDef').onclick=()=>{save(RADIO.DEF.slice());draw();};}
 {const e=document.getElementById('cfgTouch');e.value=CFG.touchCtl||'arco';e.onchange=()=>{CFG.touchCtl=e.value;savePrefs();mobCtl();if(e.value==='tilt')tiltAsk();};}
 {const e=document.getElementById('cfgPhotoFac');if(e){e.checked=!!CFG.photoFac;e.onchange=()=>{CFG.photoFac=e.checked;savePrefs();if(confirm('Le facciate cambiano ricaricando la pagina. Ricaricare adesso?'))location.reload();};}}
-{const e=document.getElementById('cfgLight');if(e){e.checked=LIGHT;e.onchange=()=>{CFG.light=e.checked;savePrefs();if(confirm('La modalità leggera si applica ricaricando la pagina. Ricaricare adesso?'))location.reload();};}}
+{const e=document.getElementById('selWeight');if(e){e.value=ULTRA?'ultra':LIGHT?'light':'full';e.onchange=()=>{CFG.light=e.value==='light';CFG.ultra=e.value==='ultra';CFG.weightAsked=1;savePrefs();if(confirm('Si applica ricaricando la pagina. Ricaricare adesso?'))location.reload();};}}
 {const e=document.getElementById('cfgPaint');if(e){e.checked=PAINT;e.onchange=()=>{CFG.paint=e.checked;savePrefs();if(confirm('Lo stile si applica ricaricando la pagina. Ricaricare adesso?'))location.reload();};}}
 {const e=document.getElementById('cfgHd');if(e){e.checked=!!window.HDON;e.onchange=()=>{CFG.hd=e.checked;savePrefs();if(confirm('I modelli dettagliati si applicano ricaricando la pagina. Ricaricare adesso?'))location.reload();};}}
 {const e=document.getElementById('cfgQ');e.value=QG.q;e.onchange=()=>{CFG.q=e.value;savePrefs();if(confirm('La qualità grafica si applica ricaricando la pagina. Ricaricare adesso?'))location.reload();};}
@@ -383,3 +385,37 @@ function locCards(){const ss=document.getElementById('selStart'),box=document.ge
   [...ss.options].forEach(o=>{const n=o.value||o.textContent,I=LOCINFO[n]||['',''],b=document.createElement('button');b.dataset.n=n;b.innerHTML=`<img loading="lazy" src="img/loc/${locSlug(n)}.webp" alt=""><b>${n}</b><span>${I[0]}${I[1]?' · '+I[1].split(' · ')[0]:''}</span>`;
     b.onclick=()=>{ss.value=n;if(ss.onchange)ss.onchange();show();};box.appendChild(b);});show();}
 setTimeout(locCards,0);setTimeout(locCards,1500);
+// ---------- (v199) proposta del «peso del mondo» in base al computer.
+// Tre segnali: nome della scheda video (alcune sono riconoscibilmente deboli), una prova di disegno di ~1 s fatta di nascosto
+// (500 oggetti in un riquadro invisibile: misura proprio il costo dei comandi di disegno, che sui computer vecchi è il limite)
+// e come è andata la guida nelle sessioni precedenti. Al primo avvio, se serve, Guido propone Leggero o Ultraleggero.
+// Durante la guida, se si resta sotto i 12 fps per un minuto, lo propone una volta con un avviso.
+const WQ={
+  gpu(){try{const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');return String(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER));}catch(e){return '';}},
+  weakGpu(n){return /HD Graphics( [2-6]\d{3})?(\s|\)|,|$)|GMA|Mali|Adreno[^0-9]*[1-5]\d\d\b|PowerVR|SwiftShader|llvmpipe|Software|Microsoft Basic/i.test(n)&&!/UHD|Iris|Arc/i.test(n);},
+  bench(){const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,0.1,100);cam.position.set(0,0,32);sc.add(new THREE.AmbientLight(0xffffff,0.6));const dl=new THREE.DirectionalLight(0xffffff,0.8);sc.add(dl);
+    const g=new THREE.BoxGeometry(0.8,0.8,0.8),mats=[];for(let i=0;i<500;i++){const m=new THREE.MeshLambertMaterial({color:new THREE.Color().setHSL(i/500,0.5,0.5)});mats.push(m);const o=new THREE.Mesh(g,m);o.position.set((i%25)-12,((i/25)|0)-10,(i%3)-1);sc.add(o);}
+    const rt=new THREE.WebGLRenderTarget(160,160),px=new Uint8Array(4),prev=renderer.getRenderTarget();const t=[];
+    try{renderer.setRenderTarget(rt);renderer.render(sc,cam);renderer.readRenderTargetPixels(rt,0,0,1,1,px);
+      for(let k=0;k<12;k++){sc.children.forEach((o,i)=>{if(o.isMesh)o.rotation.set(k*0.1+i,k*0.07,0);});const t0=performance.now();renderer.render(sc,cam);renderer.readRenderTargetPixels(rt,0,0,1,1,px);t.push(performance.now()-t0);}}
+    finally{renderer.setRenderTarget(prev);rt.dispose();g.dispose();mats.forEach(m=>m.dispose());}
+    t.sort((a,b)=>a-b);return t[t.length>>1];},
+  lastFps(){try{return +localStorage.getItem('sim_fps')||0;}catch(e){return 0;}},
+  advice(){const n=this.gpu(),weak=this.weakGpu(n),b=this.bench(),lf=this.lastFps(),cores=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||8;
+    let rec=null;if(b>40||(weak&&b>25)||(lf&&lf<10))rec='ultra';else if(b>20||weak||(lf&&lf<20)||cores<=2||mem<=4)rec='light';
+    this.info={gpu:n,weak,bench:+b.toFixed(1),lastFps:lf,cores,mem,rec};window.__wq=this.info;return rec;},
+  ask(rec){const cur=ULTRA?'ultra':LIGHT?'light':'full',rank={full:0,light:1,ultra:2};if(!rec||rank[cur]>=rank[rec])return;
+    const o=document.createElement('div');o.id='wqOv';const name={light:'Leggero',ultra:'Ultraleggero'};
+    o.innerHTML='<div class="wq"><h2>Questo computer sembra poco potente</h2><p>Per guidare in modo più fluido Guido ti consiglia il mondo <b>'+name[rec]+'</b>.</p>'
+      +'<p class="note">'+(rec==='ultra'?'Ultraleggero: niente traffico, passanti, auto parcheggiate, polizia, incidenti e missioni con altre auto (Gara e Taxi non ci sono); alberi ed erba restano.':'Leggero: meno zone caricate attorno (nebbia più vicina), metà delle auto parcheggiate, meno traffico e passanti.')+'</p>'
+      +'<div class="wqb"><button data-w="'+rec+'" class="rec">'+name[rec]+' (consigliato)</button>'+(rec==='ultra'?'<button data-w="light">Leggero</button>':'')+'<button data-w="full">Completo</button></div>'
+      +'<p class="note">Puoi cambiarlo quando vuoi in Grafica → Peso del mondo.</p></div>';
+    document.body.appendChild(o);o.querySelectorAll('button').forEach(b=>b.onclick=()=>{const w=b.dataset.w;CFG.weightAsked=1;CFG.light=w==='light';CFG.ultra=w==='ultra';savePrefs();o.remove();if(w!==cur)location.reload();});},
+  start(){const go=()=>{if(document.getElementById('splash')||menu.style.display==='none'){setTimeout(go,700);return;}
+      setTimeout(()=>{let rec=null;try{rec=this.advice();}catch(e){console.warn('peso del mondo',e);}if(!CFG.weightAsked)this.ask(rec);},400);};go();},
+  // durante la guida: media degli fps per minuto; si ricorda l'ultima per il prossimo avvio
+  t0:0,n:0,nagged:false,
+  tick(now){if(!started||paused||menu.style.display!=='none'||(NWT&&NWT.loading)){this.t0=0;return;}if(!this.t0){this.t0=now;this.n=0;return;}this.n++;if(now-this.t0<60000)return;const fps=this.n*1000/(now-this.t0);this.t0=now;this.n=0;try{localStorage.setItem('sim_fps',fps.toFixed(1));}catch(e){}
+    if(fps<12&&!ULTRA&&!this.nagged){this.nagged=true;const t=document.createElement('div');t.id='wqNag';t.innerHTML='Guido va a '+fps.toFixed(0)+' fps su questo computer. <button data-w="ultra">Passa a Ultraleggero</button> <button data-w="no">No, grazie</button>';
+      document.body.appendChild(t);t.querySelectorAll('button').forEach(b=>b.onclick=()=>{t.remove();if(b.dataset.w==='ultra'){CFG.ultra=true;CFG.light=false;CFG.weightAsked=1;savePrefs();if(confirm('Si applica ricaricando la pagina (il viaggio riparte da dove sei con «Riprendi»). Ricaricare adesso?'))location.reload();}});setTimeout(()=>{if(t.parentNode)t.remove();},20000);}}};
+WQ.start();

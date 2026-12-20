@@ -212,7 +212,7 @@ const JOB={cur:null,offers:[],pax:null,
   make(){const O=[],near=this.places(400,2500),far=this.places(2500,9000);
     if(near.length&&far.length){const a=this.rnd(near),b=this.rnd(this.places(1800,8000,a.p));if(b){const d=Math.hypot(a.p.x-b.p.x,a.p.z-b.p.z);O.push({k:'cons',t:'Consegna: '+this.rnd(CARGO),from:a,to:b,pay:Math.round(50+d*0.035),need:null,d});}}
     {const C=NW.cities.filter(c=>Math.hypot(c.wx-pl.x,c.wz-pl.z)<7000);const a=this.rnd(near.length?near:far),b=far.length?this.rnd(far):null;if(a&&b){const d=Math.hypot(a.p.x-b.p.x,a.p.z-b.p.z)+1500;O.push({k:'merci',t:'Trasporto merci: '+this.rnd(['bancali di piastrelle','sacchi di cemento','tondini di ferro','casse di vino','legname','fieno']),from:a,to:b,pay:Math.round(180+d*0.06),need:'zil',d});}}
-    O.push({k:'taxi',t:'Turno di taxi: clienti che fanno segno sul marciapiede',pay:null,need:'taxi'});
+    if(!ULTRA)O.push({k:'taxi',t:'Turno di taxi: clienti che fanno segno sul marciapiede',pay:null,need:'taxi'});
     {const M=NW.roads.filter(R=>R.c===6&&R.n&&!R.b&&!R.t&&R.cum[R.N-1]>900);const byN=new Map();M.forEach(R=>{const e=byN.get(R.n);if(!e||R.cum[R.N-1]>e.cum[e.N-1])byN.set(R.n,R);});
      const L=[...byN.values()].map(R=>{const h0=R.Hh[0],h1=R.Hh[R.N-1];return{R,up:Math.abs(h1-h0),rev:h1<h0};}).filter(o=>o.up>40).sort((a,b)=>b.up-a.up);
      if(L.length){const o=L[(Math.random()*Math.min(3,L.length))|0],len=o.R.cum[o.R.N-1];O.push({k:'crono',t:'Cronoscalata: '+o.R.n+' ('+(len/1000).toFixed(1)+' km, +'+Math.round(o.up)+' m)',R:o.R,rev:o.rev,pay:Math.round(120+len*0.05),target:len/(17.5),need:null});}}
@@ -306,8 +306,8 @@ function fmtT(x){return Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2
 
 // ================= PATTUGLIA: più punti persi, più è probabile che arrivi =================
 const POL={c:null,trail:[],tT:0,
-  onInfr(kind){const mode=CFG.pol||'tutto';if(!NW||this.c||this.sc||!started||mode==='multe'||mode==='no')return;const lic=pl.lic??20,p=(kind==='pedone'?0.9:Math.min(0.9,0.22+(20-lic)*0.035))*(mode==='rara'?0.3:1);if(Math.random()<p)setTimeout(()=>this.spawn(kind),2500);},
-  spawn(kind){if(this.c||pl.ended||!started)return;const m=makeCar('cop',0xf4f4f2,true,false);const bar=new THREE.Group();const T=TYPES.cop;
+  onInfr(kind){const mode=CFG.pol||'tutto';if(ULTRA||!NW||this.c||this.sc||!started||mode==='multe'||mode==='no')return;const lic=pl.lic??20,p=(kind==='pedone'?0.9:Math.min(0.9,0.22+(20-lic)*0.035))*(mode==='rara'?0.3:1);if(Math.random()<p)setTimeout(()=>this.spawn(kind),2500);},
+  spawn(kind){if(ULTRA||this.c||pl.ended||!started)return;const m=makeCar('cop',0xf4f4f2,true,false);const bar=new THREE.Group();const T=TYPES.cop;
     const bM=new THREE.MeshBasicMaterial({color:0x1a4dff}),rM=new THREE.MeshBasicMaterial({color:0x0a1030});const l1=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.1,0.5),bM),l2=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.1,0.5),rM);l1.position.z=-0.3;l2.position.z=0.3;bar.add(l1,l2);bar.position.set(-0.2,(T.roofY||T.H)+0.06,0);m.add(bar);
     {const s=new THREE.Mesh(new THREE.BoxGeometry(T.L*0.62,0.12,T.W+0.01),new THREE.MeshStandardMaterial({color:0x1f3f9a}));s.position.set(0,0.62,0);m.add(s);}
     scene.add(m);const tr=this.trail;let i=Math.max(0,tr.length-1);let back=0;while(i>0&&back<230){back+=Math.hypot(tr[i][0]-tr[i-1][0],tr[i][1]-tr[i-1][1]);i--;}
@@ -350,7 +350,7 @@ function initSiren(){if(!AC)return null;const o=AC.createOscillator();o.type='sq
 // ================= EVENTI NEL MONDO: mercato, incidente con coda, nebbia serale in montagna =================
 const EVT={t:40,list:[],acc:null,
   hour(){return TIME==='cycle'?CLOCK:TIME==='night'?0:TIME==='sunset'?19:11;},
-  tick(dt){if(!NW||!started||pl.ended)return;this.t-=dt;
+  tick(dt){if(ULTRA||!NW||!started||pl.ended)return;this.t-=dt;
     this.list=this.list.filter(e=>{const far=Math.hypot(e.x-pl.x,e.z-pl.z)>2200&&simT-e.t0>60;if(far||simT-e.t0>600){this.remove(e);return false;}return true;});
     if(this.t>0)return;this.t=70+Math.random()*80;if(this.list.length>=2)return;
     const h=this.hour();if(h>7&&h<14&&Math.random()<0.55&&this.market())return;this.accident();},
