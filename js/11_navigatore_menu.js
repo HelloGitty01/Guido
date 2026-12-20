@@ -336,7 +336,7 @@ function startDrive(){runStart=simT;if(MA.reset)MA.reset();
   startGhost();if(ghost)setTimeout(()=>{pl.navMsg='Auto fantasma: il tuo record';pl.navMsgT=3;},2500);
 }
 document.getElementById('go').onclick=()=>{if(MOB&&CFG.touchCtl==='tilt'){tiltAsk();TL.z=null;}startRun();
-  if(isTouch){[['pauseBtn',12],['carBtn',104],['radioBtn',242],['navMuteBtn',392]].forEach(([id,x])=>{const b=document.getElementById(id);b.style.left=x+'px';b.style.top='58px';});document.getElementById('tbtn').style.display='flex';const h=document.getElementById('hint');h.style.display='block';setTimeout(()=>h.style.display='none',5000);}};
+  if(isTouch){[['pauseBtn',12],['carBtn',104],['radioBtn',242],['navMuteBtn',392]].forEach(([id,x])=>{const b=document.getElementById(id);b.style.left='calc('+x+'px + var(--sl))';b.style.top='58px';});document.getElementById('tbtn').style.display='flex';const h=document.getElementById('hint');h.style.display='block';setTimeout(()=>h.style.display='none',5000);}};
 
 let last=performance.now(),clusterT=0,physAcc=0,frameN=0,screenT=0;const PH=1/240;
 // polvere su sterrato ed erba

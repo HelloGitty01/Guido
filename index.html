@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Guido</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1c1c20"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Guido"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -10,9 +10,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&family=Oswald:wght@600&family=Playfair+Display:wght@600&family=Pacifico&family=Bebas+Neue&family=Righteous&family=Monoton&display=swap" rel="stylesheet">
 <style>
+  /* (v201) schermo intero anche sotto la fotocamera dei telefoni (viewport-fit=cover); i comandi vicini ai bordi si scostano di quanto serve */
+  :root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+  #menu{padding-left:var(--sl);padding-right:var(--sr);box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#eee}
   canvas{display:block;touch-action:none}
-  #tbtn{position:fixed;top:10px;right:10px;display:none;gap:8px;z-index:3}
+  #tbtn{position:fixed;top:10px;right:calc(10px + var(--sr));display:none;gap:8px;z-index:3}
   @media (pointer:coarse){#pauseBtn{left:12px!important;top:58px!important}#carBtn{left:104px!important;top:58px!important}#radioBtn{left:242px!important;top:58px!important}#navMuteBtn{left:392px!important;top:58px!important}}
   #tbtn button{background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:8px 13px;font-size:14px}
   #stick{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border:2px solid rgba(255,255,255,.35);border-radius:50%;display:none;pointer-events:none;z-index:2}
@@ -34,14 +37,14 @@
   #go{margin-top:16px;background:#e8eef5;color:#111;border:0;border-radius:24px;padding:12px 26px;font-size:16px;cursor:pointer}
   .keys{margin-top:18px;font-size:13px;opacity:.8;line-height:1.6}
   kbd{background:#2a3340;border-radius:4px;padding:1px 6px;font-family:inherit}
-  #hud{position:fixed;left:12px;bottom:12px;font-size:13px;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:8px;pointer-events:none}
-  #sideBtns{position:fixed;right:12px;top:236px;display:none;flex-direction:column;gap:6px;z-index:3}#sideBtns button{background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:6px 10px;font-size:13px;text-align:left}
+  #hud{position:fixed;left:calc(12px + var(--sl));bottom:12px;font-size:13px;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:8px;pointer-events:none}
+  #sideBtns{position:fixed;right:calc(12px + var(--sr));top:236px;display:none;flex-direction:column;gap:6px;z-index:3}#sideBtns button{background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:6px 10px;font-size:13px;text-align:left}
   #fadeOv{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:15}
   #homeUI{position:fixed;left:50%;bottom:60px;transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:8px;z-index:5}
   #homeCard{display:none;flex-direction:column;align-items:center;gap:4px;background:rgba(20,20,30,.78);color:#fff;padding:10px 18px;border-radius:14px;text-align:center;max-width:80vw}#homeCard span{font-size:13px;opacity:.85}
   #homeCard button{margin-top:6px;background:#c8202a;color:#fff;border:0;border-radius:10px;padding:9px 18px;font-weight:700;font-size:16px}#homeSkip{background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:6px 12px;font-size:13px}
   #chBox{position:fixed;top:58px;left:50%;transform:translateX(-50%);background:rgba(20,20,30,.72);color:#fff;padding:7px 16px;border-radius:12px;font-size:15px;text-align:center;display:none;pointer-events:none;z-index:3;font-variant-numeric:tabular-nums}
-  #clockHud{position:fixed;right:12px;top:14px;background:rgba(0,0,0,.45);color:#fff;padding:4px 10px;border-radius:10px;font-size:14px;display:none;pointer-events:none;z-index:3;font-variant-numeric:tabular-nums}
+  #clockHud{position:fixed;right:calc(12px + var(--sr));top:14px;background:rgba(0,0,0,.45);color:#fff;padding:4px 10px;border-radius:10px;font-size:14px;display:none;pointer-events:none;z-index:3;font-variant-numeric:tabular-nums}
   #recInd{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:rgba(160,0,0,.78);color:#fff;padding:4px 12px;border-radius:10px;font-weight:700;display:none;pointer-events:none;z-index:6}
   #mapOv{position:fixed;inset:0;z-index:20;display:none;background:#4a6f99}#mapOv canvas{width:100%;height:100%;display:block;touch-action:none}#mapBar{position:absolute;right:12px;top:12px;display:flex;gap:6px}#mapBar button{background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:12px;padding:7px 12px;font-size:15px}
   #mapTitle{position:absolute;left:12px;top:12px;background:rgba(0,0,0,.55);color:#fff;padding:6px 12px;border-radius:10px;font-weight:700}
@@ -49,13 +52,13 @@
   #photoFlash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s;z-index:19}
   body.photo #hud,body.photo #ext,body.photo #mini,body.photo #navBox,body.photo #chBox,body.photo #sideBtns,body.photo #endBtn,body.photo #pauseBtn,body.photo #carBtn,body.photo #radioBtn,body.photo #navMuteBtn,body.photo #tbtn,body.photo #clockHud,body.photo #pauseOv,body.photo #homeUI{display:none!important}
   #lbView ol{margin:4px 0 0 18px;padding:0;font-size:13px}#lbView{font-size:13px;display:block}
-  #dashW{position:fixed;right:14px;bottom:58px;display:none;align-items:center;gap:10px;pointer-events:none;z-index:2}
+  #dashW{position:fixed;right:calc(14px + var(--sr));bottom:58px;display:none;align-items:center;gap:10px;pointer-events:none;z-index:2}
   #limSign{width:46px;height:46px;border-radius:50%;background:#fff;border:6px solid #c8161d;box-sizing:border-box;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.5)}#limSign b{font:800 17px Nunito,system-ui,sans-serif;color:#111;letter-spacing:-.5px}
   #fuelW{display:flex;align-items:center;gap:5px;background:rgba(12,14,18,.62);padding:6px 9px;border-radius:8px;font:600 11px system-ui;color:#c9ccd1}#fuelW em{font-style:normal;opacity:.7}#fuelW em:first-of-type{order:1}#fuelW em:last-of-type{order:3}#fuelBar{order:2;width:70px;height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}#fuelBar i{display:block;height:100%;width:60%;background:linear-gradient(90deg,#d8a32a,#e8d06a)}#fuelW span{order:0;font-size:14px}
   #fuelW.low #fuelBar i{background:#e0402e}#fuelW.low{animation:fuelBlink 1s steps(2) infinite}@keyframes fuelBlink{50%{color:#ff6a50}}
-  body.mob #dashW{bottom:auto;top:96px;right:8px;transform:scale(.85);transform-origin:top right}
+  body.mob #dashW{bottom:auto;top:96px;right:calc(8px + var(--sr));transform:scale(.85);transform-origin:top right}
   body.photo #dashW,body.cine #dashW{display:none!important}
-  #ext{position:fixed;right:12px;bottom:12px;background:rgba(0,0,0,.5);padding:8px 12px;border-radius:10px;font-variant-numeric:tabular-nums;display:none;pointer-events:none}
+  #ext{position:fixed;right:calc(12px + var(--sr));bottom:12px;background:rgba(0,0,0,.5);padding:8px 12px;border-radius:10px;font-variant-numeric:tabular-nums;display:none;pointer-events:none}
   #ext b{font-size:26px}
 .optNote{margin:2px 0 10px!important;line-height:1.45;max-width:760px}
   .devSel{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.devSel button{flex:1 1 140px;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:inherit;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
@@ -72,17 +75,17 @@
   /* comandi "velocità e arco": pallino della velocità che resta dove lo lasci, freno a pulsante, sterzo ad arco */
   #mobA{display:none}
   body.mob.run.c-arco #mobA{display:block}
-  #maThr{position:fixed;left:3.5vw;bottom:9vh;width:64px;height:min(56vh,300px);z-index:3;touch-action:none}
+  #maThr{position:fixed;left:calc(3.5vw + var(--sl));bottom:9vh;width:64px;height:min(56vh,300px);z-index:3;touch-action:none}
   #maThr .trk{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.35);border-radius:2px}
   #maThr .trk::after{content:'';position:absolute;left:-9px;bottom:0;width:20px;height:2px;background:rgba(255,255,255,.5)}
   #maThr .kn{position:absolute;left:50%;width:52px;height:52px;margin:0 0 -26px -26px;bottom:0;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font:600 13px Inter,system-ui;color:#fff;text-shadow:0 1px 3px #000}
   #maThr.act .kn{background:rgba(255,255,255,.25)}
-  #maBrk{position:fixed;left:calc(3.5vw + 84px);bottom:7vh;width:min(19vh,110px);height:min(19vh,110px);border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(0,0,0,.12);color:#fff;display:flex;align-items:center;justify-content:center;font:600 14px Inter,system-ui;letter-spacing:.08em;z-index:3;touch-action:none;user-select:none}
+  #maBrk{position:fixed;left:calc(3.5vw + 84px + var(--sl));bottom:7vh;width:min(19vh,110px);height:min(19vh,110px);border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(0,0,0,.12);color:#fff;display:flex;align-items:center;justify-content:center;font:600 14px Inter,system-ui;letter-spacing:.08em;z-index:3;touch-action:none;user-select:none}
   #maBrk.act{background:rgba(200,40,40,.45);border-color:#fff}
-  #maGear{position:fixed;left:calc(3.5vw + 84px);bottom:calc(9vh + min(19vh,110px) + 12px);display:flex;gap:6px;z-index:3}
+  #maGear{position:fixed;left:calc(3.5vw + 84px + var(--sl));bottom:calc(9vh + min(19vh,110px) + 12px);display:flex;gap:6px;z-index:3}
   #maGear button{width:38px;height:32px;border-radius:8px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.25);color:#fff;font:600 13px Inter}
   #maGear button.on{background:rgba(255,255,255,.85);color:#111}
-  #maArc{position:fixed;right:0;bottom:-6vh;width:min(52vw,90vh);height:min(40vw,62vh);z-index:3;touch-action:none}
+  #maArc{position:fixed;right:var(--sr);bottom:-6vh;width:min(52vw,90vh);height:min(40vw,62vh);z-index:3;touch-action:none}
   #maArc svg{width:100%;height:100%;overflow:visible}
   .loc{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
   .loc button{text-align:left;background:#fbf8f5;color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:0 0 10px;overflow:hidden;font-family:inherit;cursor:pointer;transition:transform .12s,border-color .12s}
@@ -557,7 +560,7 @@
 <ul style="padding-left:18px;margin:0"><li>Sigla dei menu: "Miles Under the Sun"</li><li>Guido Radio: "Promessa sull'asfalto" · "Compass on the Dash" · "Miles Under the Sun" · jingle "Valdovia Drive Time" e "Valdovia Calling" · "Broken Radio" – mangmaru · "Radio Active" – BearStockMusic · "Radio Jingle" – Alex Morgan · "Got a Space Shuttle Parked in My Yard" (cover) – Tim Kraaijvanger</li></ul>
 <p style="opacity:.7;margin:10px 0 0">Licenza CC BY 4.0: creativecommons.org/licenses/by/4.0 · Tutto il resto (mondo, fisica, audio, plancia) è generato dal programma.</p>
 </div></div></section><section class="card span sup supSm"><h2>♥ Supporta Guido !</h2><p>Guido è gratis e senza pubblicità. Se ti diverte, offrici da bere !</p><a class="supBtn" href="https://buy.stripe.com/eVqaEZanK0EKcA38ZcejK01" target="_blank" rel="noopener">🍹 Offrici da bere</a></section></div>
-  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v200 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
+  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v201 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
 </div></div>
 <div id="hud"></div>
 <canvas id="mini" width="200" height="200" style="position:fixed;right:12px;top:56px;width:170px;height:170px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:none;pointer-events:none;z-index:2"></canvas>
@@ -641,5 +644,7 @@ function MAIN(){const P=['01_base','02_citta','03_mondo_dati','04_modelli_auto',
     s.textContent='(function MAIN(){\n'+T.join('\n')+'\n})();\n//# sourceURL=guido.js';document.body.appendChild(s);});}
 </script>
 <div id="byeOv" style="position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:99;color:#c9ccd1;font:14px Inter,system-ui;text-align:center;gap:18px"><img src="img/logo_plate.webp" style="width:min(300px,60vw)"><div>Partita salvata. Puoi chiudere l'app.</div><button id="byeBack" class="sm" style="padding:8px 16px">Torna al gioco</button></div>
+<script>/* (v201) stili scritti negli elementi: left/right in px dei comandi fissi si spostano fuori dalla zona della fotocamera */
+document.querySelectorAll('[style*="position:fixed"]').forEach(e=>{const L=e.style.left,R=e.style.right;if(/^\d+(\.\d+)?px$/.test(L))e.style.left='calc('+L+' + var(--sl))';if(/^\d+(\.\d+)?px$/.test(R))e.style.right='calc('+R+' + var(--sr))';});</script>
 </body>
 </html>
