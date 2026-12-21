@@ -206,6 +206,7 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Prova prestazioni (v203).** Riga «Qualità automatica al minimo» (porta `AUTOQ.lvl` all'ultimo gradino, `restore` lo rimette). L'intestazione mostra versione, peso del mondo e livello auto `n/max`. Nota: su schede con vsync gli fps escono a gradini (15 / 20 / 30 = 60/4, 60/3, 60/2): un miglioramento si vede solo quando supera il gradino.
 - **Laptop con HD 4000 in Ultraleggero (v202).** Prova reale: 15 fps, processore 38 ms su 67 → ora il limite è la scheda video; risoluzione 50% o vista 600 m +33% ciascuna, tutto ridotto 30 fps. Seconda tabella: disegno 27 ms, fisica 8 ms.
   - Fisica: `collide` scorreva a ogni passo i ~1200 ostacoli della vecchia mappa (4 volte, una per cerchio dell'auto). Ora c'è il riquadro che li contiene (`obsBox`): fuori da lì si saltano.
   - Qualità automatica: tre gradini in più per schede lente: risoluzione 0,5 → 0,44 e `QG.viewK` 0,8 → 0,5 (nebbia più vicina in `applyEnv`; oltre `fog.far` zone e terreno lontano `far` non si disegnano, in `cullTiles`). Cambiando `viewK` si richiama `applyEnv(true)`.
