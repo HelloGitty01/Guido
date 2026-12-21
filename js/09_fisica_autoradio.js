@@ -481,6 +481,10 @@ function parkedHit(c,rad){const L=CARLOD.list;for(let i=0;i<L.length;i++){const 
 function parkedStep(dt){PARKMOV.forEach(e=>{const K=e.kv,g=e.g;if(!K||!g.parent){PARKMOV.delete(e);return;}const v=Math.hypot(K.vx,K.vz);if(v>0.01){const k=Math.max(0,v-7.5*dt)/v;K.vx*=k;K.vz*=k;}else{K.vx=K.vz=0;}
     K.r*=Math.max(0,1-dt*3.5);g.position.x+=K.vx*dt;g.position.z+=K.vz*dt;g.rotation.y+=K.r*dt;if(NW){const h=NW.H(g.position.x,g.position.z);if(isFinite(h))g.position.y+=(h+0.04-g.position.y)*Math.min(1,dt*8);}
     g.updateMatrix();g.updateMatrixWorld(true);if(v<0.01&&Math.abs(K.r)<0.01)PARKMOV.delete(e);});}
+window.__obs=()=>[obstaclesBox.length,obstaclesCirc.length];
+// (v202) riquadro che contiene tutti gli ostacoli della vecchia mappa: se l'auto ne è fuori, a ogni passo di fisica non si scorrono più
+// i ~1200 ostacoli uno per uno (4 volte, una per cerchio dell'auto)
+let OBX=null;function obsBox(){if(OBX&&OBX.n===obstaclesBox.length+obstaclesCirc.length)return OBX;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const o of obstaclesBox){a=Math.min(a,o.x0);b=Math.max(b,o.x1);c=Math.min(c,o.z0);d=Math.max(d,o.z1);}for(const o of obstaclesCirc){a=Math.min(a,o.x-o.r);b=Math.max(b,o.x+o.r);c=Math.min(c,o.z-o.r);d=Math.max(d,o.z+o.r);}return OBX={x0:a-5,x1:b+5,z0:c-5,z1:d+5,n:obstaclesBox.length+obstaclesCirc.length};}
 function collide(dt){if(window.__nocol)return;parkedStep(dt);
   pl.hitCd-=dt;const T=pl.T,ch=Math.cos(pl.h),sh=Math.sin(pl.h),rad=T.W/2+0.03;
   const circ=[-1,-0.33,0.33,1].map(t=>({x:pl.x+ch*t*(T.L/2-rad),z:pl.z-sh*t*(T.L/2-rad)}));
@@ -502,11 +506,12 @@ function collide(dt){if(window.__nocol)return;parkedStep(dt);
     if(vn<0){impact(-vn,c.x-nx*rad,c.z-nz*rad,nx,nz);const sp=Math.hypot(wx,wz)||1,gl=Math.min(1,-vn/sp),soft=0;
       const e=gl<0.35?1.08:1.18,kt=gl<0.35?(0.975-0.05*gl):(0.9-0.1*gl),kr=gl<0.35?0.85:0.65;wx-=e*vn*nx;wz-=e*vn*nz;
       const tx=wx-(wx*nx+wz*nz)*nx,tz=wz-(wx*nx+wz*nz)*nz,nnx=wx-tx,nnz=wz-tz;wx=tx*kt+nnx*0.9;wz=tz*kt+nnz*0.9;setWorldVel(wx,wz);pl.r*=kr-0.05*(1-soft);}}
+  const OB=obsBox(),farOld=pl.x<OB.x0-10||pl.x>OB.x1+10||pl.z<OB.z0-10||pl.z>OB.z1+10;
   for(const c of circ){
-    for(const o of obstaclesBox){if(c.x<o.x0-3||c.x>o.x1+3||c.z<o.z0-3||c.z>o.z1+3)continue;
+    if(!farOld)for(const o of obstaclesBox){if(c.x<o.x0-3||c.x>o.x1+3||c.z<o.z0-3||c.z>o.z1+3)continue;
       const qx=Math.max(o.x0,Math.min(c.x,o.x1)),qz=Math.max(o.z0,Math.min(c.z,o.z1));let dx=c.x-qx,dz=c.z-qz,dd=Math.hypot(dx,dz);
       if(dd<rad){if(dd<1e-4){dx=0;dz=1;dd=0;}resolve(dx/(dd||1),dz/(dd||1),rad-dd,c);}}
-    for(const o of obstaclesCirc){const dx=c.x-o.x,dz=c.z-o.z,dd=Math.hypot(dx,dz);if(dd<rad+o.r&&dd>1e-4)resolve(dx/dd,dz/dd,rad+o.r-dd,c);}
+    if(!farOld)for(const o of obstaclesCirc){const dx=c.x-o.x,dz=c.z-o.z,dd=Math.hypot(dx,dz);if(dd<rad+o.r&&dd>1e-4)resolve(dx/dd,dz/dd,rad+o.r-dd,c);}
     for(const o of gridQ(c.x,c.z)){
       if(o.seg){const ex=o.x2-o.x1,ez=o.z2-o.z1,l2=ex*ex+ez*ez||1;let t=((c.x-o.x1)*ex+(c.z-o.z1)*ez)/l2;t=Math.max(0,Math.min(1,t));
         const qx=o.x1+ex*t,qz=o.z1+ez*t,dx=c.x-qx,dz=c.z-qz,dd=Math.hypot(dx,dz);if(dd<rad+o.r&&dd>1e-4)resolve(dx/dd,dz/dd,rad+o.r-dd,c);}

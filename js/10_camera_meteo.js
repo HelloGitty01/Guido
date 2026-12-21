@@ -365,8 +365,10 @@ const AUTOQ={base:QG.pr,lvl:0,sc:1,t:[],acc:0,cool:0,good:0,last:0,mir:QG.mir,sh
   // (v191) niente gradino «senza ombre»: spegnerle obbliga a ricompilare tutti i materiali, e sulle schede vecchie sono ~12 s di blocco.
   // ck (v195): distanze entro cui le auto usano il modello completo (14 m) e quello intermedio (90 m), moltiplicate: nei parcheggi
   // le auto vicine col modello completo (~15 pezzi col materiale più caro, a tutto schermo) sono il costo maggiore sulle schede lente
-  STEPS:[{pr:1},{pr:0.92,pd:320},{pr:0.86,mir:2,mf:150,ck:0.8},{pr:0.8,sh:1024,pd:260},{pr:0.76,tr:1,se:3,ck:0.6},{pr:0.72,sh:768,shR:50,mf:110},{pr:0.68,tr:2,mir:4,pd:200,ck:0.45},{pr:0.64,sh:512,shR:40,se:4},{pr:0.6,mir:6,mf:80,pd:160,ck:0.35},{pr:0.55,pd:120,ck:0.25}],
-  apply(){const S=this.STEPS,L=this.lvl;let pr=1,mir=1,sh=this.shBase,shR=70,tr=0,pd=380,se=2,mf=200,so=0,ck=1;for(let k=0;k<=L;k++){const s=S[k];if(s.pr)pr=s.pr;if(s.mir)mir=s.mir;if(s.sh)sh=Math.min(this.shBase,s.sh);if(s.shR)shR=s.shR;if(s.tr)tr=s.tr;if(s.pd)pd=s.pd;if(s.se)se=s.se;if(s.mf)mf=s.mf;if(s.so)so=1;if(s.ck)ck=s.ck;}QG.carK=ck;
+  STEPS:[{pr:1},{pr:0.92,pd:320},{pr:0.86,mir:2,mf:150,ck:0.8},{pr:0.8,sh:1024,pd:260},{pr:0.76,tr:1,se:3,ck:0.6},{pr:0.72,sh:768,shR:50,mf:110},{pr:0.68,tr:2,mir:4,pd:200,ck:0.45},{pr:0.64,sh:512,shR:40,se:4},{pr:0.6,mir:6,mf:80,pd:160,ck:0.35},{pr:0.55,pd:120,ck:0.25},
+    // (v202) gradini per schede video lente: risoluzione più bassa e nebbia più vicina (oltre la nebbia zone e terreno lontano non si disegnano)
+    {pr:0.5,vk:0.8},{pr:0.47,vk:0.65},{pr:0.44,vk:0.5}],
+  apply(){const S=this.STEPS,L=this.lvl;let pr=1,mir=1,sh=this.shBase,shR=70,tr=0,pd=380,se=2,mf=200,so=0,ck=1,vk=1;for(let k=0;k<=L;k++){const s=S[k];if(s.pr)pr=s.pr;if(s.mir)mir=s.mir;if(s.sh)sh=Math.min(this.shBase,s.sh);if(s.shR)shR=s.shR;if(s.tr)tr=s.tr;if(s.pd)pd=s.pd;if(s.se)se=s.se;if(s.mf)mf=s.mf;if(s.so)so=1;if(s.ck)ck=s.ck;if(s.vk)vk=s.vk;}QG.carK=ck;if(QG.viewK!==vk){QG.viewK=vk;try{if(typeof applyEnv==='function')applyEnv(true);}catch(e){}}
     QG.propD=pd;QG.shE=se;if(rearCam.far!==mf){rearCam.far=mf;rearCam.updateProjectionMatrix();}
     if(pr!==this.sc){this.sc=pr;renderer.setPixelRatio(this.base*pr);renderer.setSize(innerWidth,innerHeight);if(typeof ckLayout==='function'&&CKO.on)ckLayout();}
     QG.mir=Math.max(this.mir,mir);
@@ -633,7 +635,7 @@ function applyEnv(tick){
   {if(H<3.5)window.__mistP=1;if(window.__mistD==null||(H>=3.5&&window.__mistP)){window.__mistD=Math.random()<({inverno:0.85,autunno:0.7,primavera:0.5,estate:0.3}[window.__SEASON]||0.55)?1:0;window.__mistP=0;}
    const wN=window.__SEASON==='inverno',mw=(H>4.4&&H<(wN?11.5:9.8))?Math.min(1,(H-4.4)/0.7,((wN?11.5:9.8)-H)/1.6):0,low=(NW&&pl.P)?1-sstep(110,240,pl.terrH||0):0,k=mw*low*window.__mistD*(WX==='clear'?1:WX==='rain'?0.4:0);
    if(k>0.02){fogN=fogN*(1-k)+18*k;fogF=fogF*(1-k)+320*k;fogC=new THREE.Color(fogC).lerp(new THREE.Color(0xd6d9da).multiplyScalar(0.35+0.65*(K.day||0)),0.8*k);sunI*=1-0.35*k;}}
-  sun.intensity=sunI;sun.color.set(sunC);hemiL.intensity=hemiI;U.uSun.value.copy(SUNOFF).normalize();U.uSunC.value.set(sunC).multiplyScalar(WX==='clear'?1:0.35);if(!NIGHT&&ENVGEN&&(!tick||(frameN%600===0))){const t=ENVGEN.make(!tick);if(t&&scene.environment!==t)scene.environment=t;}ENVB.sun=sunI;ENVB.hemi=hemiI;ENVB.exp=exp;fog.color.set(fogC);fog.near=fogN*QG.fog;fog.far=fogF*QG.fog;scene.background.set(fogC);renderer.toneMappingExposure=exp;
+  sun.intensity=sunI;sun.color.set(sunC);hemiL.intensity=hemiI;U.uSun.value.copy(SUNOFF).normalize();U.uSunC.value.set(sunC).multiplyScalar(WX==='clear'?1:0.35);if(!NIGHT&&ENVGEN&&(!tick||(frameN%600===0))){const t=ENVGEN.make(!tick);if(t&&scene.environment!==t)scene.environment=t;}ENVB.sun=sunI;ENVB.hemi=hemiI;ENVB.exp=exp;fog.color.set(fogC);fog.near=fogN*QG.fog*(QG.viewK||1);fog.far=fogF*QG.fog*(QG.viewK||1);scene.background.set(fogC);renderer.toneMappingExposure=exp;
   clouds.forEach(c=>{c.material.color.set(clouds_c);c.visible=WX!=='fog';});
   HZN.color(fog.color,K.day||0);
   const night=NIGHT;if(chg)facadeMats.forEach(m=>{m.emissive.set(0xffffff);m.emissiveMap=night?litTex:null;m.emissiveIntensity=night?0.85:0;m.needsUpdate=true;});

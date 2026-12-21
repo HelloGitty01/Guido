@@ -206,6 +206,10 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Laptop con HD 4000 in Ultraleggero (v202).** Prova reale: 15 fps, processore 38 ms su 67 → ora il limite è la scheda video; risoluzione 50% o vista 600 m +33% ciascuna, tutto ridotto 30 fps. Seconda tabella: disegno 27 ms, fisica 8 ms.
+  - Fisica: `collide` scorreva a ogni passo i ~1200 ostacoli della vecchia mappa (4 volte, una per cerchio dell'auto). Ora c'è il riquadro che li contiene (`obsBox`): fuori da lì si saltano.
+  - Qualità automatica: tre gradini in più per schede lente: risoluzione 0,5 → 0,44 e `QG.viewK` 0,8 → 0,5 (nebbia più vicina in `applyEnv`; oltre `fog.far` zone e terreno lontano `far` non si disegnano, in `cullTiles`). Cambiando `viewK` si richiama `applyEnv(true)`.
+  - `PT`: il primo tratto non conta (il cronometro partiva da zero: ~2900 ms falsi su «abitacolo e misure»).
 - **Peso del mondo (v199): Completo, Leggero, Ultraleggero.** Grafica → «Peso del mondo» (`CFG.light`, `CFG.ultra`; `LIGHT`, `ULTRA`, `LIGK` in `01`), si applica ricaricando.
   - Ultraleggero: `LIGK=0` (niente auto parcheggiate in strada e nei parcheggi), niente carcasse, auto in panne o di traverso, ambulanze e pompieri di sosta, niente persone ferme alle fermate o che scendono dal bus, traffico spento (`target()` 0, `spawnNear`/`spawnAt` escono), passanti 0, polizia (`POL.onInfr/spawn`) e incidenti/mercati (`EVT.tick`) spenti, niente offerta Taxi nei lavori, modi Gara e Taxi nascosti; passi di arredo `city`, `infill`, `dehors`, `life` tolti da `VXS`. Alberi ed erba restano. Parcheggio di partenza: comandi −28%, triangoli −61%; guida in città: JavaScript per fotogramma −30/50%.
   - Fisica: sotto i 25 fps passo a 120 Hz invece di 240 (vale per tutti).
