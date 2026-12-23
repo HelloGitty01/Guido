@@ -77,6 +77,29 @@ function recToggle(){const ind=document.getElementById('recInd');
 function recTick(){if(!REC.on)return;const s=(performance.now()-REC.t0)/1000;document.getElementById('recInd').textContent='● REC '+Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')+' · '+REC.ext.toUpperCase();if(s>=REC.MAX)recToggle();}
 // ---- mappa grande di Valdovia ----
 const MAP={on:false,base:null,S:2048,cx:0,cz:0,sc:1,drag:null,pinch:null};
+// ---- (v208) Valdovia da scoprire: la mappa si svela dove sei passato (quadrati di 250 m), e in ogni comune si raccoglie la sua bandiera ----
+const EXP={C:250,g:null,nx:0,nz:0,x0:0,z0:0,t:0,st:0,n:0,cv:null,dirty:true,
+  init(){if(this.g||!NW)return;const[GX0,GZ0,GS,GNX,GNZ]=NW.J.meta.grid;this.x0=GX0;this.z0=GZ0;this.nx=Math.ceil((GNX-1)*GS/this.C);this.nz=Math.ceil((GNZ-1)*GS/this.C);this.g=new Uint8Array(this.nx*this.nz);
+    try{const s=localStorage.getItem('sim_exp_'+SEED);if(s){const b=atob(s);for(let i=0;i<b.length*8&&i<this.g.length;i++)this.g[i]=(b.charCodeAt(i>>3)>>(i&7))&1;}}catch(e){}this.n=this.g.reduce((a,b)=>a+b,0);},
+  save(){try{let s='';for(let i=0;i<this.g.length;i+=8){let c=0;for(let k=0;k<8;k++)if(this.g[i+k])c|=1<<k;s+=String.fromCharCode(c);}localStorage.setItem('sim_exp_'+SEED,btoa(s));}catch(e){}},
+  tick(dt){if(!started||paused||!NW||HOME.mode)return;this.init();this.t-=dt;if(this.t>0)return;this.t=1;const ci=Math.floor((pl.x-this.x0)/this.C),cj=Math.floor((pl.z-this.z0)/this.C);let add=0;
+    for(let j=cj-1;j<=cj+1;j++)for(let i=ci-1;i<=ci+1;i++){if(i<0||j<0||i>=this.nx||j>=this.nz)continue;const k=j*this.nx+i;if(!this.g[k]){this.g[k]=1;add++;}}
+    if(add){this.n+=add;this.dirty=true;}if((this.st+=1)>=20){this.st=0;if(add||this.dirty)this.save();}FLAGS.tick();},
+  pct(){return this.g?this.n/this.g.length*100:0;},
+  // velo color carta sulle zone mai viste, con bordi morbidi
+  draw(g,tp,sc){if(!this.g)return;if(!this.cv||this.dirty){const c=this.cv||(this.cv=document.createElement('canvas'));c.width=this.nx;c.height=this.nz;const x=c.getContext('2d'),im=x.createImageData(this.nx,this.nz);
+      for(let k=0;k<this.g.length;k++){const o=k*4;im.data[o]=250;im.data[o+1]=247;im.data[o+2]=240;im.data[o+3]=this.g[k]?0:215;}x.putImageData(im,0,0);this.dirty=false;}
+    const[a,b]=tp(this.x0,this.z0);g.save();g.imageSmoothingEnabled=true;g.drawImage(this.cv,a,b,this.nx*this.C*sc,this.nz*this.C*sc);g.restore();}};
+const FLAGS={got:null,t:0,
+  load(){if(this.got)return;try{this.got=JSON.parse(localStorage.getItem('sim_flags')||'{}')||{};}catch(e){this.got={};}},
+  list(){return (window.__PIAZ||[]).filter(P=>P.n);},
+  tick(){this.load();for(const P of this.list()){if(this.got[P.n])continue;if(Math.abs(P.x-pl.x)<160&&Math.abs(P.z-pl.z)<160&&Math.hypot(P.x-pl.x,P.z-pl.z)<140){this.got[P.n]=Date.now();try{localStorage.setItem('sim_flags',JSON.stringify(this.got));}catch(e){}
+      const n=Object.keys(this.got).length,N=this.list().length;pl.navMsg='🚩 Bandiera di '+P.n+' ('+n+'/'+N+')';pl.navMsgT=4;try{ding(1);}catch(e){}if(typeof DJ!=='undefined')DJ.say('',false,'Benvenuti a '+P.n+'! Una bandiera in più nella collezione di Guido.');}}},
+  img(P){try{const m=window.__FLAG&&window.__FLAG.comune(P.n,P.emb);return m&&m.map&&m.map.image?m.map.image.toDataURL('image/png'):null;}catch(e){return null;}},
+  album(){const box=document.getElementById('flagAlbum');if(!box)return;this.load();const L=this.list().slice().sort((a,b)=>a.n.localeCompare(b.n));const n=L.filter(P=>this.got[P.n]).length;
+    const c=document.getElementById('flagCount');if(c)c.textContent=n+' / '+L.length+(EXP.g||NW?' · Valdovia esplorata al '+(EXP.init(),EXP.pct().toFixed(1)).replace('.',',')+'%':'');
+    box.innerHTML=L.map(P=>{const g=this.got[P.n],u=g?this.img(P):null;return '<figure class="flag'+(g?' got':'')+'">'+(u?'<img src="'+u+'" alt="">':'<div class="fq">?</div>')+'<figcaption>'+P.n+'</figcaption></figure>';}).join('');}};
+
 function mapBase(){if(MAP.base||!NW)return MAP.base;const S=MAP.S,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
   const W0=NW.J.meta.OX||8000,SZ=22000;MAP.x0=W0;MAP.z0=W0;MAP.sz=SZ;const k=S/SZ,N=256,cell=S/N,img=g.createImageData(N,N);
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=W0+(i+0.5)/N*SZ,z=W0+(j+0.5)/N*SZ,h=NW.Hg(x,z),o=(j*N+i)*4;let c3;
@@ -103,6 +126,7 @@ function mapDraw(){if(!MAP.on)return;const cv=document.getElementById('mapCv'),W
     vis.sort((a,b)=>b.c-a.c);g.lineCap='round';g.lineJoin='round';
     for(let pass=0;pass<2;pass++)vis.forEach(R=>{const w=Math.max(1.2*dp,R.w*sc*(R.c===0?1.1:1));g.lineWidth=pass?w:w+2*dp;g.strokeStyle=pass?(R.c===0?'#f2b632':R.c===1?'#ecd78a':R.c>8?'#e4dfd4':'#ffffff'):'rgba(70,70,70,.7)';
       g.beginPath();for(let i=0;i<R.N;i++){const[x,z]=tp(R.X[i],R.Z[i]);i?g.lineTo(x,z):g.moveTo(x,z);}g.stroke();});}
+  EXP.init();EXP.draw(g,tp,sc);
   if(route&&route.P){g.strokeStyle='#2f8cff';g.lineWidth=5*dp;g.lineCap='round';g.beginPath();route.P.pts.forEach((p,i)=>{const[a,b]=tp(p[0],p[1]);i?g.lineTo(a,b):g.moveTo(a,b);});g.stroke();const[dx,dz]=tp(route.dest.x,route.dest.z);g.fillStyle='#e23c3c';g.beginPath();g.arc(dx,dz,8*dp,0,7);g.fill();}
   if(CH.ring&&MODE==='ring'){CH.ring.forEach((p,i)=>{const[a,b]=tp(p[0],p[1]);g.fillStyle=i<CH.next?'#4cd964':i===CH.next?'#ffcc00':'rgba(255,255,255,.6)';g.beginPath();g.arc(a,b,(i===CH.next?7:4)*dp,0,7);g.fill();});}
   FUEL.st.forEach(f=>{const[a,b]=tp(f.x,f.z);g.font=(15*dp)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.beginPath();g.arc(a,b,10*dp,0,7);g.fill();g.fillText('⛽',a,b+1);});
@@ -110,7 +134,8 @@ function mapDraw(){if(!MAP.on)return;const cv=document.getElementById('mapCv'),W
   g.textAlign='center';g.textBaseline='middle';NW.cities.forEach(C=>{const[a,b]=tp(C.wx,C.wz);if(C.v&&MAP.sc<0.09)return;g.font=(C.v?'600 '+12*dp:'800 '+16*dp)+'px sans-serif';g.lineWidth=4*dp;g.strokeStyle='rgba(0,0,0,.6)';g.strokeText(C.n,a,b);g.fillStyle=C.v?'#f3efe6':'#fff';g.fillText(C.n,a,b);});
   {const[a,b]=tp(pl.x,pl.z),h=pl.h;g.save();g.translate(a,b);g.rotate(-h+Math.PI/2);g.fillStyle='#ff3b30';g.strokeStyle='#fff';g.lineWidth=2*dp;g.beginPath();g.moveTo(0,-13*dp);g.lineTo(8*dp,9*dp);g.lineTo(0,4*dp);g.lineTo(-8*dp,9*dp);g.closePath();g.fill();g.stroke();g.restore();}
   g.fillStyle='rgba(0,0,0,.55)';g.fillRect(12*dp,H-44*dp,250*dp,32*dp);g.fillStyle='#fff';g.font=(13*dp)+'px sans-serif';g.textAlign='left';const km=Math.max(0.5,Math.round(160/MAP.sc/1000*2)/2);
-  g.fillRect(22*dp,H-24*dp,km*1000*sc,3*dp);g.fillText(km+' km  ·  trascina per spostare, rotella o pizzico per lo zoom',22*dp,H-34*dp);}
+  g.fillRect(22*dp,H-24*dp,km*1000*sc,3*dp);g.fillText(km+' km  ·  trascina per spostare, rotella o pizzico per lo zoom',22*dp,H-34*dp);
+  {const t='Valdovia esplorata: '+EXP.pct().toFixed(1).replace('.',',')+'%  ·  bandiere '+(FLAGS.load(),Object.keys(FLAGS.got).length)+'/'+FLAGS.list().length;g.font=(13*dp)+'px sans-serif';const w=g.measureText(t).width;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(12*dp,H-80*dp,w+20*dp,28*dp);g.fillStyle='#fff';g.fillText(t,22*dp,H-61*dp);}}
 {const cv=()=>document.getElementById('mapCv');setTimeout(()=>{const c=cv();if(!c)return;
   // tocco/clic senza trascinare = destinazione in quel punto (anche in gioco libero, anche lontano dai paesi)
   const tapAt=(sx,sy)=>{const x=(sx-innerWidth/2)/MAP.sc+MAP.cx,z=(sy-innerHeight/2)/MAP.sc+MAP.cz;mapDest(x,z);};

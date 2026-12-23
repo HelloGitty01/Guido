@@ -1797,7 +1797,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           g.strokeStyle=pal[0];g.lineWidth=u*0.35;g.beginPath();for(let x=-2.2;x<=2.2;x+=0.1){const y=cy+u*1.9+Math.sin(x*2.6)*u*0.25;x>-2.2?g.lineTo(cx+x*u,y):g.moveTo(cx+x*u,y);}g.stroke();}
         else if(emb==='ruota'){g.beginPath();g.arc(cx,cy,u*1.6,0,7);g.fill();for(let k=0;k<8;k++){g.save();g.translate(cx,cy);g.rotate(k*Math.PI/4);g.fillRect(-u*0.35,-u*2.3,u*0.7,u*0.9);g.restore();}g.fillStyle=pal[1];g.beginPath();g.arc(cx,cy,u*0.6,0,7);g.fill();}
         else{for(const sd of[-1,1]){g.save();g.translate(cx+sd*u*0.5,cy+u*2);g.rotate(sd*0.35);g.fillRect(-u*0.12,-u*4,u*0.24,u*4);for(let k=0;k<5;k++)for(const s2 of[-1,1]){g.beginPath();g.ellipse(s2*u*0.35,-u*1.2-k*u*0.6,u*0.22,u*0.42,s2*0.5,0,7);g.fill();}g.restore();}}},384,256);};
-      return {valdovia,comune};})();
+      return window.__FLAG={valdovia,comune};})();
     function piazza(T,pb){const x0=T.i*TS,z0=T.j*TS;for(const P of PIAZ){if(P.x<x0||P.x>=x0+TS||P.z<z0||P.z>=z0+TS)continue;
       const S=P.S,ux=P.ux,uz=P.uz,nx=-uz,nz=ux,g=P.g,ry=Math.atan2(-uz,ux),at=(a,b)=>[P.x+ux*a+nx*b,P.z+uz*a+nz*b],r0=hsh(P.x|0,P.z|0);
       const box=(a,b,y,la,lb,h,col,geo=GB)=>{const[x,z]=at(a,b);pb.add(geo,col,x,g+y,z,ry,la,h,lb);};
