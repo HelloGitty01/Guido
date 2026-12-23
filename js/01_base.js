@@ -21,7 +21,8 @@ if(CFG.dv!==48){CFG.dv=48;CFG.q='media';CFG.autoQ=true;CFG.hd=true;CFG.blur=true
 if(!CFG.weakV1){CFG.weakV1=1;if(window.WEAKDEV){CFG.q='bassa';CFG.hd=false;CFG.autoQ=true;}try{localStorage.setItem('sim_cfg',JSON.stringify(CFG));}catch(e){}}
 // stile dipinto (v182): cieli saturi con cumuli netti, ombre blu-viola e luce calda sul paesaggio, terreno a pennellate, facciate dipinte.
 // Auto e alberi restano come sono. Si spegne dal menu Grafica (CFG.paint=false)
-const PAINT=CFG.paint!==false,PAINTU={value:PAINT?1:0};
+// (v213) lo stile dipinto è l'unico: la scelta nel menu è stata tolta
+const PAINT=true,PAINTU={value:PAINT?1:0};
 const PAINT_GLSL=`{vec3 c_=gl_FragColor.rgb;float l_=dot(c_,vec3(0.299,0.587,0.114));
   vec3 t_=mix(c_*vec3(0.85,0.89,1.13),c_*vec3(1.06,1.02,0.94),smoothstep(0.05,0.42,l_));
   t_=mix(vec3(dot(t_,vec3(0.299,0.587,0.114))),t_,1.18);gl_FragColor.rgb=mix(c_,t_,uPaint);}`;
