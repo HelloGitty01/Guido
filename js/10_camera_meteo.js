@@ -575,7 +575,7 @@ const ck=view==='cockpit';if(ck){view='chase';applyView();}
 const _cl=new THREE.Vector3();
 ['keydown','pointerdown','touchstart'].forEach(ev=>addEventListener(ev,()=>{if(CINE.intro&&CINE.intro.t>0.5)CINE.endIntro();},{passive:true}));
 // ================= ORA DEL GIORNO E METEO =================
-let TIME='day',WX='clear',WET=1;
+let TIME='day',WX='clear',WET=1,RK=0;
 const litTex=canvasTex(256,(g,n)=>{g.fillStyle='#000';g.fillRect(0,0,n,n);for(let r=0;r<4;r++)for(let k=0;k<4;k++){if(Math.random()<0.45){g.fillStyle=Math.random()<0.5?'#ffd58a':'#ffe9c0';g.fillRect(k*64+20,r*64+12,24,38);}}});
 const poolTex=canvasTex(64,(g,n)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,214,150,0.55)');gr.addColorStop(1,'rgba(255,214,150,0)');g.fillStyle=gr;g.fillRect(0,0,n,n);});
 const poolM=new THREE.MeshBasicMaterial({map:poolTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-4});
@@ -608,7 +608,13 @@ let DAYLV=1,CLOCK=7,NIGHT=false,DUSK=false,envAcc=0,lastNight=null;const SUNOFF=
 function envAt(h){h=((h%24)+24)%24;let i=0;while(i<ENVSEQ.length-2&&ENVSEQ[i+1][0]<=h)i++;const[a0,ka]=ENVSEQ[i],[a1,kb]=ENVSEQ[i+1],A=ENVK[ka],B=ENVK[kb];let t=(h-a0)/(a1-a0);t=t*t*(3-2*t);
   const o={};for(const k in A){o[k]=(k==='top'||k==='mid'||k==='bot'||k==='sunC'||k==='fogC'||k==='cl')?new THREE.Color(A[k]).lerp(new THREE.Color(B[k]),t):A[k]+(B[k]-A[k])*t;}return o;}
 function sunFor(h){const ang=Math.PI*(h-5.8)/14.2;if(ang<0.05||ang>Math.PI-0.05){SUNOFF.set(-40,85,-50);return;}SUNOFF.set(115*Math.cos(ang),Math.max(26,8+92*Math.sin(ang)),45);}
-function envTick(dt){const cl=document.getElementById('clockHud');if(TIME!=='cycle'||!started){if(cl)cl.style.display='none';return;}if(!paused)CLOCK=(CLOCK+dt*(CFG.cycSp||1)/60)%24;envAcc+=dt;
+// (v207) meteo variabile: lunghi tratti di sereno, ogni tanto il cielo si chiude e piove qualche minuto, poi torna il sole (passaggi di un minuto e mezzo)
+const WXV={on:false,rk:0,t:0,ph:'clear',
+  start(){this.on=true;this.ph=Math.random()<0.8?'clear':'rain';this.rk=this.ph==='rain'?1:0;this.t=this.ph==='clear'?300+Math.random()*480:150+Math.random()*200;RK=this.rk;WX=this.rk>0.35?'rain':'clear';},
+  tick(dt){if(!this.on||!started||paused)return;this.t-=dt;if(this.t<=0){if(this.ph==='clear'){this.ph='rain';this.t=200+Math.random()*280;if(typeof DJ!=='undefined')DJ.say('',true,'Guido Radio, previsioni lampo: nuvole in arrivo, fra poco pioverà. Rallentate e accendete i tergicristalli.');}else{this.ph='clear';this.t=420+Math.random()*720;}}
+    const tg=this.ph==='rain'?1:0,sp=dt/90;this.rk+=Math.max(-sp,Math.min(sp,tg-this.rk));RK=this.rk;WX=RK>0.35?'rain':'clear';}};
+window.__wxv=WXV;window.__wxs=()=>({WX,RK,on:WXV.on,ph:WXV.ph});
+function envTick(dt){WXV.tick(dt);const cl=document.getElementById('clockHud');if(TIME!=='cycle'||!started){if(cl)cl.style.display='none';if(WXV.on&&started){envAcc+=dt;if(envAcc>0.4){envAcc=0;applyEnv(true);}}return;}if(!paused)CLOCK=(CLOCK+dt*(CFG.cycSp||1)/60)%24;envAcc+=dt;
   if(cl){cl.style.display='block';const hh=Math.floor(CLOCK),mm=Math.floor((CLOCK-hh)*60);cl.textContent=(NIGHT?'🌙 ':'☀️ ')+String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');}
   if(envAcc>0.4){envAcc=0;applyEnv(true);}}
 const ENVB={sun:1.75,hemi:0.45,exp:0.88},TUNL={k:0,auto:false,t:0};
@@ -617,36 +623,39 @@ function tunnelUpdate(dt){if(!NW||!pl.P)return;TUNL.t-=dt;if(TUNL.t<=0){TUNL.t=0
     if(inT&&!pl.lights){toggleLights();TUNL.auto=true;}else if(!inT&&TUNL.auto&&TUNL.k<0.2){if(pl.lights)toggleLights();TUNL.auto=false;}}
   TUNL.k+=((TUNL.in?1:0)-TUNL.k)*Math.min(1,dt*2.5);const k=TUNL.k;if(k<0.002&&!TUNL.in)return;sun.intensity=ENVB.sun*(1-0.93*k);hemiL.intensity=ENVB.hemi*(1-0.7*k);renderer.toneMappingExposure=ENVB.exp*(1+0.35*k);
   if(eng&&eng.rvg)eng.rvg.gain.setTargetAtTime(0.55*k,AC.currentTime,0.1);}
-function applyEnv(tick){
+function applyEnv(tick){if(WX==='var')WXV.start();if(!WXV.on)RK=WX==='rain'?1:0;const rk=WX==='fog'?0:RK;
   const H=TIME==='cycle'?CLOCK:TIME==='night'?0:TIME==='sunset'?19:12,K=envAt(H);
   NIGHT=TIME==='night'||(TIME==='cycle'&&(CLOCK<5.8||CLOCK>19.95));DUSK=TIME==='sunset'||(TIME==='cycle'&&((CLOCK>18.4&&CLOCK<20.4)||(CLOCK>5&&CLOCK<6.6)));
   if(TIME==='cycle')sunFor(CLOCK);else if(TIME==='sunset')SUNOFF.set(-110,30,30);else SUNOFF.set(-60,90,40);
-  skyMat.uniforms.uCov.value=WX==='rain'?0.3:WX==='fog'?0.35:0.56;skyMat.uniforms.uDay.value=K.day;DAYLV=K.day;const chg=!tick||lastNight!==NIGHT;if(NWT&&NWT.setNight){const lv=TIME==='night'?1:TIME==='cycle'?Math.max(0,Math.min(1,(0.45-(K.day||0))/0.35)):0;NWT.setNight(NIGHT,lv);}
+  skyMat.uniforms.uCov.value=WX==='fog'?0.35:0.56-0.26*rk;skyMat.uniforms.uDay.value=K.day;DAYLV=K.day;const chg=!tick||lastNight!==NIGHT;if(NWT&&NWT.setNight){const lv=TIME==='night'?1:TIME==='cycle'?Math.max(0,Math.min(1,(0.45-(K.day||0))/0.35)):0;NWT.setNight(NIGHT,lv);}
   const U=skyMat.uniforms,fog=scene.fog;let sunI=K.sunI,sunC=K.sunC,hemiI=K.hemiI,fogC=K.fogC,fogN=260,fogF=K.fogF,exp=K.exp,clouds_c=K.cl;
   U.top.value.copy(K.top);U.mid.value.copy(K.mid);U.bot.value.copy(K.bot);if(NIGHT||!ENVGEN){const en=NIGHT?nightEnv:dayEnv;if(scene.environment!==en)scene.environment=en;}
-  if(WX==='rain'){U.top.value.multiplyScalar(0.55).add(new THREE.Color(0x30353c));U.mid.value.lerp(new THREE.Color(0x6f7782),0.7);U.bot.value.lerp(new THREE.Color(0x8a9199),0.7);sunI*=0.4;hemiI*=1.1;fogC=new THREE.Color(0x0c1016).lerp(new THREE.Color(0x8a9199),Math.min(1,K.day*1.15));fogN=60;fogF=650;clouds_c=new THREE.Color(0x222831).lerp(new THREE.Color(0x8f969e),Math.min(1,K.day*1.15));}
+  // (v207) pioggia dosata da RK (0…1): col meteo variabile il cielo si chiude e si riapre piano, invece di cambiare di colpo
+  if(rk>0){const t0=U.top.value.clone().multiplyScalar(0.55).add(new THREE.Color(0x30353c));U.top.value.lerp(t0,rk);U.mid.value.lerp(new THREE.Color(0x6f7782),0.7*rk);U.bot.value.lerp(new THREE.Color(0x8a9199),0.7*rk);sunI*=1-0.6*rk;hemiI*=1+0.1*rk;fogC=new THREE.Color(fogC).lerp(new THREE.Color(0x0c1016).lerp(new THREE.Color(0x8a9199),Math.min(1,K.day*1.15)),rk);fogN+=(60-fogN)*rk;fogF+=(650-fogF)*rk;clouds_c=new THREE.Color(clouds_c).lerp(new THREE.Color(0x222831).lerp(new THREE.Color(0x8f969e),Math.min(1,K.day*1.15)),rk);}
   if(WX==='fog'){U.mid.value.lerp(new THREE.Color(0xc3c8cc),0.8);U.bot.value.lerp(new THREE.Color(0xc3c8cc),0.9);sunI*=0.5;fogC=new THREE.Color(0x10151d).lerp(new THREE.Color(0xc3c8cc),Math.min(1,K.day*1.15));fogN=8;fogF=170;}
-  /* prospettiva aerea: in lontananza i monti virano al grigio-azzurro, non al bianco */if(WX==='clear'){const a=0.25*(K.day||0);fogC=new THREE.Color(fogC).lerp(new THREE.Color(0x92a9c0),a);U.bot.value.lerp(new THREE.Color(0x92a9c0),a*0.85);}
-  if(NW&&WX!=='fog'){if(WX==='rain'){fogN*=2.5;fogF*=2.5;}else{fogN=30;fogF*=3.1+0.5*(1-(K.day||0));}}
+  /* prospettiva aerea: in lontananza i monti virano al grigio-azzurro, non al bianco */if(WX!=='fog'&&rk<1){const a=0.25*(K.day||0)*(1-rk);fogC=new THREE.Color(fogC).lerp(new THREE.Color(0x92a9c0),a);U.bot.value.lerp(new THREE.Color(0x92a9c0),a*0.85);}
+  if(NW&&WX!=='fog'){const cN=30,cF=fogF*(3.1+0.5*(1-(K.day||0)));fogN=cN+(fogN*2.5-cN)*rk;fogF=cF+(fogF*2.5-cF)*rk;}
   // nebbia serale (e del primo mattino) che sale in montagna
   {const eve=(H>17.2&&H<22)?Math.min(1,(H-17.2)/0.9,(22-H)/0.9):(H>4.6&&H<8.2)?Math.min(1,(H-4.6)/0.6,(8.2-H)/0.9)*0.85:0,alt=(NW&&pl.P)?sstep(150,330,pl.terrH||0):0,k=eve*alt*(WX==='fog'?0:1);
    if(k>0.02){fogN=fogN*(1-k)+10*k;fogF=fogF*(1-k)+140*k;fogC=new THREE.Color(fogC).lerp(new THREE.Color(K.bot).lerp(new THREE.Color(0xa4abb3),0.3).multiplyScalar(0.3+0.7*(K.day||0)),0.75*k);sunI*=1-0.5*k;}}
   // foschia del mattino in pianura: non tutti i giorni, si dirada verso le 9:30
   {if(H<3.5)window.__mistP=1;if(window.__mistD==null||(H>=3.5&&window.__mistP)){window.__mistD=Math.random()<({inverno:0.85,autunno:0.7,primavera:0.5,estate:0.3}[window.__SEASON]||0.55)?1:0;window.__mistP=0;}
-   const wN=window.__SEASON==='inverno',mw=(H>4.4&&H<(wN?11.5:9.8))?Math.min(1,(H-4.4)/0.7,((wN?11.5:9.8)-H)/1.6):0,low=(NW&&pl.P)?1-sstep(110,240,pl.terrH||0):0,k=mw*low*window.__mistD*(WX==='clear'?1:WX==='rain'?0.4:0);
+   const wN=window.__SEASON==='inverno',mw=(H>4.4&&H<(wN?11.5:9.8))?Math.min(1,(H-4.4)/0.7,((wN?11.5:9.8)-H)/1.6):0,low=(NW&&pl.P)?1-sstep(110,240,pl.terrH||0):0,k=mw*low*window.__mistD*(WX==='fog'?0:1-0.6*rk);
    if(k>0.02){fogN=fogN*(1-k)+18*k;fogF=fogF*(1-k)+320*k;fogC=new THREE.Color(fogC).lerp(new THREE.Color(0xd6d9da).multiplyScalar(0.35+0.65*(K.day||0)),0.8*k);sunI*=1-0.35*k;}}
-  sun.intensity=sunI;sun.color.set(sunC);hemiL.intensity=hemiI;U.uSun.value.copy(SUNOFF).normalize();U.uSunC.value.set(sunC).multiplyScalar(WX==='clear'?1:0.35);if(!NIGHT&&ENVGEN&&(!tick||(frameN%600===0))){const t=ENVGEN.make(!tick);if(t&&scene.environment!==t)scene.environment=t;}ENVB.sun=sunI;ENVB.hemi=hemiI;ENVB.exp=exp;fog.color.set(fogC);fog.near=fogN*QG.fog*(QG.viewK||1);fog.far=fogF*QG.fog*(QG.viewK||1);scene.background.set(fogC);renderer.toneMappingExposure=exp;
+  sun.intensity=sunI;sun.color.set(sunC);hemiL.intensity=hemiI;U.uSun.value.copy(SUNOFF).normalize();U.uSunC.value.set(sunC).multiplyScalar(WX==='fog'?0.35:1-0.65*rk);if(!NIGHT&&ENVGEN&&(!tick||(frameN%600===0))){const t=ENVGEN.make(!tick);if(t&&scene.environment!==t)scene.environment=t;}ENVB.sun=sunI;ENVB.hemi=hemiI;ENVB.exp=exp;fog.color.set(fogC);fog.near=fogN*QG.fog*(QG.viewK||1);fog.far=fogF*QG.fog*(QG.viewK||1);scene.background.set(fogC);renderer.toneMappingExposure=exp;
   clouds.forEach(c=>{c.material.color.set(clouds_c);c.visible=WX!=='fog';});
   HZN.color(fog.color,K.day||0);
   const night=NIGHT;if(chg)facadeMats.forEach(m=>{m.emissive.set(0xffffff);m.emissiveMap=night?litTex:null;m.emissiveIntensity=night?0.85:0;m.needsUpdate=true;});
   headM.emissive.set(0xffd9a0);headM.emissiveIntensity=night?2.5:0;lastNight=NIGHT;
   if(!pools){pools=new THREE.InstancedMesh(new THREE.PlaneGeometry(11,11).rotateX(-Math.PI/2),poolM,lampPos.length);const o=new THREE.Object3D();lampPos.forEach(([x,z],i)=>{o.position.set(x,CURB+0.04,z);o.updateMatrix();pools.setMatrixAt(i,o.matrix);});scene.add(pools);}
-  pools.visible=night||(DUSK&&WX!=='clear');
-  WET=WX==='rain'?0.7:1;roadMat.roughness=WX==='rain'?0.35:0.95;roadMat.color.set(WX==='rain'?0xb8b8b8:0xffffff);if(!tick)roadMat.needsUpdate=true;
-  rain.visible=WX==='rain';
+  pools.visible=night||(DUSK&&(WX==='fog'||rk>0.3));
+  WET=1-0.3*rk;roadMat.roughness=0.95-0.6*rk;roadMat.color.setRGB(1-0.28*rk,1-0.28*rk,1-0.28*rk);if(!tick)roadMat.needsUpdate=true;
+  rain.visible=rk>0.12;rain.material.opacity=0.45*Math.min(1,rk*1.3);
+  if(AC&&(tick||WXV.on)){if(rk>0.05&&!rainSnd){const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;rainSnd=AC.createBufferSource();rainSnd.buffer=b;rainSnd.loop=true;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=1800;const g=AC.createGain();g.gain.value=0;rainSnd.connect(f).connect(g).connect(ACOUT());rainSnd.start();rainSnd.g=g;}
+    if(rainSnd&&rainSnd.g)rainSnd.g.gain.setTargetAtTime(0.07*rk,AC.currentTime,0.5);if(rainSnd&&rk<=0.01&&WXV.on){try{rainSnd.stop();}catch(e){}rainSnd=null;}}
   if(tick){if(night&&pl.P&&!pl.lights){toggleLights();pl.autoL=1;}else if(!night&&!DUSK&&pl.autoL&&pl.lights){toggleLights();pl.autoL=0;}return;}
   cars.forEach(c=>{c.v0b=c.v0b||c.v0;c.v0=c.v0b*(WX==='clear'?1:0.88);});
-  if(AC){if(rainSnd){try{rainSnd.stop();}catch(e){}rainSnd=null;}if(WX==='rain'){const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  if(AC&&!WXV.on){if(rainSnd){try{rainSnd.stop();}catch(e){}rainSnd=null;}if(WX==='rain'){const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
     rainSnd=AC.createBufferSource();rainSnd.buffer=b;rainSnd.loop=true;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=1800;const g=AC.createGain();g.gain.value=0.07;rainSnd.connect(f).connect(g).connect(ACOUT());rainSnd.start();}}
   if(night&&pl.P&&!pl.lights){toggleLights();pl.autoL=1;}
 }

@@ -270,7 +270,7 @@ document.getElementById('loadWorld').onclick=()=>{const n=parseInt(document.getE
 // mezzi delle missioni: il taxi per il tassista, il furgone LCT per le consegne; non si scelgono dal garage
 const MISSION={prev:null};
 function startRun(){if(window.SIGLA)SIGLA.stop();CRU.on=false;endBtn.style.display='block';document.getElementById('sideBtns').style.display='flex';document.getElementById('pauseBtn').style.display='block';document.getElementById('carBtn').style.display='block';document.getElementById('radioBtn').style.display='block';{const nb=document.getElementById('navMuteBtn');nb.style.display='block';nb.textContent=CFG.navMute?'🔇 Voce':'🔊 Voce';};savePrefs();document.getElementById('pauseOv').style.display='none';
-  ITIN.cur=ITIN.want;ITIN.want=null;MODE=ITIN.cur?'nav':document.getElementById('selMode').value;TIME=ITIN.cur?'cycle':document.getElementById('selTime').value;WX=document.getElementById('selWx').value;
+  ITIN.cur=ITIN.want;ITIN.want=null;MODE=ITIN.cur?'nav':document.getElementById('selMode').value;TIME=ITIN.cur?'cycle':document.getElementById('selTime').value;WX=document.getElementById('selWx').value;WXV.on=false;if(WX==='var')WXV.start();
   document.getElementById('jobBtn').style.display=MODE==='career'?'block':'none';CAR.on=false;JOB.drop(true);if(POL.c)POL.end(false);POL.trail=[];EVT.list.forEach(e=>EVT.remove(e));EVT.list=[];if(MODE==='career'){CAR.load();CAR.on=true;if(!CAR.s.own[selKey])selKey='utilitaria';}
   if(PHYS[selKey]&&PHYS[selKey].mission)selKey=(PREF&&PREF.veh&&PHYS[PREF.veh]&&!PHYS[PREF.veh].mission)?PREF.veh:'utilitaria';
   if(MODE==='deliv'){MISSION.prev=selKey;selKey='zil';}else if(MODE==='taxi'){MISSION.prev=selKey;selKey='taxi';CAR.load();CAR.on=true;}else MISSION.prev=null;
@@ -284,7 +284,7 @@ function startRun(){if(window.SIGLA)SIGLA.stop();CRU.on=false;endBtn.style.displ
 // ---- continua da dove eri: ogni pochi secondi si salva auto, posizione, ora e meteo della guida libera ----
 const RESUME={now:null,t:0,get(){try{return JSON.parse(localStorage.getItem('sim_resume')||'null');}catch(e){return null;}},
   tick(dt){if(!started||pl.ended||paused||HOME.mode||MODE!=='free'||!NW||pl.flip||pl.wat)return;this.t-=dt;if(this.t>0)return;this.t=5;
-    try{localStorage.setItem('sim_resume',JSON.stringify({k:selKey,x:+pl.x.toFixed(1),z:+pl.z.toFixed(1),h:+pl.h.toFixed(3),time:TIME,clk:TIME==='cycle'?+CLOCK.toFixed(2):null,wx:WX,fuel:pl.fuel,when:Date.now()}));}catch(e){}},
+    try{localStorage.setItem('sim_resume',JSON.stringify({k:selKey,x:+pl.x.toFixed(1),z:+pl.z.toFixed(1),h:+pl.h.toFixed(3),time:TIME,clk:TIME==='cycle'?+CLOCK.toFixed(2):null,wx:WXV.on?'var':WX,fuel:pl.fuel,when:Date.now()}));}catch(e){}},
   btn(){const b=document.getElementById('contBtn');if(!b)return;const r=this.get();b.style.display=r&&PHYS[r.k]?'block':'none';if(r&&PHYS[r.k])b.textContent='↻ Continua da dove eri · '+PHYS[r.k].label;}};
 document.getElementById('contBtn').onclick=()=>{const r=RESUME.get();if(!r||!PHYS[r.k])return;selKey=r.k;[...document.getElementById('vehList').children].forEach((x,i)=>x.classList.toggle('sel',Object.keys(PHYS)[i]===r.k));
   document.getElementById('selMode').value='free';document.getElementById('selTime').value=r.time||'day';if(r.wx)document.getElementById('selWx').value=r.wx;RESUME.now=r;document.getElementById('go').click();};

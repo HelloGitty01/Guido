@@ -52,7 +52,7 @@ const RADIO=(()=>{const web=/github\.io$|^localhost$|^127\./.test(location.hostn
   function startPL(){const a=new Audio();a.preload='auto';audio=a;const me=a;let jing=false,first=true;
     const go=()=>{if(audio!==me)return;let tr;
       if(first||(!jing&&_rnd()<0.45)){first=false;jing=true;tr=JG[(_rnd()*JG.length)|0];}
-      else{jing=false;if(oi>=order.length){const last=order[order.length-1];let o;do{o=PL.map((_,i)=>i).sort(()=>_rnd()-0.5);}while(PL.length>1&&o[0]===last);order=o;oi=0;}tr=PL[order[oi++]];}
+      else{if(jing&&typeof DJB!=='undefined')setTimeout(()=>{if(audio===me)DJB.talk();},1800);jing=false;if(oi>=order.length){const last=order[order.length-1];let o;do{o=PL.map((_,i)=>i).sort(()=>_rnd()-0.5);}while(PL.length>1&&o[0]===last);order=o;oi=0;}tr=PL[order[oi++]];}
       a.src=tr.f;a.volume=vol*duck;window.RADIO_LBL='♪ Guido Radio';if(!paused)a.play().catch(()=>{});tag('♪ Guido Radio · '+(jing?'🎙 ':'')+tr.t+(tr.a?' — '+tr.a:''));};
     a.onended=go;a.onerror=()=>setTimeout(go,600);go();}
   function play(){stop();const s=ST[idx];window.RADIO_LBL='♪ '+s.n;tag('♪ '+s.n);

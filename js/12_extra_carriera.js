@@ -150,8 +150,8 @@ function chStart(){}function chArrive(){return false;}function chTick(){const b=
 function chSummary(){return null;}function lbMenu(){return '';}
 // ================= RADIO GUIDO: lo speaker commenta le imprese di Guido =================
 const DJ={t:-99,q:null,lines:{
-  velocita:['Qualcuno ha fretta oggi! Occhio all\'autovelox, Guido.','Piede pesante, eh? La multa arriva a casa.','Più piano, che le strade di Valdovia non scappano!'],
-  rosso:['Rosso è rosso, Guido. Anche per te.','Semaforo rosso bruciato: i vigili prendono nota.'],
+  velocita:['Qualcuno ha fretta oggi! Occhio all\'autovelox, Guido.','Piede pesante, eh? Il paesaggio scappa via.','Più piano, che le strade di Valdovia non scappano!'],
+  rosso:['Rosso è rosso, Guido. Anche per te.','Semaforo rosso: la prossima volta ci fermiamo, vero?'],
   contromano:['Contromano! Ma da dove vengono quelle macchine?','Guido, la corsia giusta è l\'altra!'],
   pedone:['Attenzione ai pedoni! Ci sentiamo dopo la pubblicità.','Ahi! Quel signore non l\'ha presa bene.'],
   salto:['Che salto! Le sospensioni ringraziano.','In volo sopra le colline di Valdovia!','Guido decolla! Ricordiamo che non è un aereo.'],
@@ -167,6 +167,30 @@ const DJ={t:-99,q:null,lines:{
     const e=document.getElementById('radioTag');if(e){e.textContent='🎙 Guido Radio: '+t;e.style.display='block';clearTimeout(this.q);this.q=setTimeout(()=>e.style.display='none',5000);}
     VOCE.speak(t,{dj:true,duck:true,pitch:1.18,rate:1.08,vol:0.9});}};
 
+// ================= GUIDO RADIO PARLA: dopo un jingle lo speaker presenta il brano con meteo, ora, notizie dai comuni (v207) =================
+// Notizie inventate e leggere, legate al posto in cui si guida; mai due volte la stessa di fila.
+const DJB={used:new Set(),n:0,
+  N:{capitale:['A Valdorna il sindaco ha inaugurato la nuova pista ciclabile sul lungorna: per ora la usano soprattutto i piccioni.','In centro a Valdorna riapre il cinema Excelsior, con una rassegna di film in bianco e nero.','Grattacieli di Valdorna: stasera la torre più alta si illumina di verde bottiglia, il colore della bandiera.'],
+     porto:['A Porto Calvino sono rientrati i pescherecci: al mercato del pesce si va prima delle otto.','Il faro di Porto Calvino compie cent\'anni: visite guidate tutto il fine settimana.'],
+     lido:['A Lido Serena gli ombrelloni sono a strisce bianche e blu da sempre, e guai a cambiarli.','Sul lungomare di Lido Serena stasera concerto della banda comunale.'],
+     lago:['Lago di Ravenzo calmo come uno specchio: giornata perfetta per i pedalò.','A Ravenzo la festa del pesce di lago: profumo di frittura fino alla statale.'],
+     lago2:['A Castellago il traghetto per l\'altra sponda parte ogni mezz\'ora.','Castellago: il castello sul lago apre le sale affrescate, ingresso libero la domenica.'],
+     borgo:['A Montecastro le mura medievali sono state ripulite: dicono che si vedano dal Passo.','Montecastro: torna il palio delle contrade, quest\'anno con i carretti a pedali.'],
+     alpino:['A Pievalta è arrivata la prima neve sulle cime: le baite accendono le stufe.','Pievalta: le mucche tornano dai pascoli alti con i campanacci a festa.'],
+     alp:['Nei paesini di montagna le malghe vendono burro e formaggio direttamente sulla strada.'],
+     terme:['A San Rocco Terme le piscine all\'aperto fumano nell\'aria fresca: lo spettacolo più rilassante di Valdovia.','San Rocco Terme: tutto esaurito alle terme, ma il parco è aperto a tutti.'],
+     industria:['A Ferrandina la vecchia fonderia diventerà un museo: per ora la ciminiera resta dov\'è.','Ferrandina: cambio turno in fabbrica alle sei, un po\' di traffico in uscita.'],
+     arte:['A Collebruna la galleria civica espone i ritratti dei sindaci, tutti con gli stessi baffi.','Collebruna: in piazza il mercatino dell\'antiquariato, tra mobili e vecchie radio.'],
+     paese:['Nei paesi della pianura è tempo di sagre: tortelli, banda e lotteria.','In campagna i trattori hanno la precedenza morale: pazienza e un saluto con la mano.']},
+  G:['Guido Radio, la voce di Valdovia. Guidate tranquilli, che la strada è bella.','Qui Guido Radio: finestrini giù, se il tempo lo permette.','Ricordiamo che in Valdovia le strade panoramiche hanno sempre un belvedere: fermarsi è consigliato.','Guido Radio vi accompagna ovunque in Valdovia, dalle Alpi al mare.'],
+  here(){if(!NW)return null;let b=null,bd=1e18;for(const c of NW.cities){const d=(c.wx-pl.x)**2+(c.wz-pl.z)**2;if(d<bd){bd=d;b=c;}}return b?{c:b,d:Math.sqrt(bd)}:null;},
+  ora(){const h=TIME==='cycle'?CLOCK:TIME==='night'?23:TIME==='sunset'?19:11,H=Math.floor(h)%24,M=Math.floor((h-Math.floor(h))*60/5)*5;return 'Sono le '+H+(M?' e '+M:'')+' in Valdovia.';},
+  meteo(c){const w=WX==='rain'?'pioggia, prudenza sull\'asfalto bagnato':WX==='fog'?'nebbia in pianura, accendete i fendinebbia':'cielo sereno';return 'Meteo'+(c?' su '+c.n:'')+': '+w+'.';},
+  pickN(L){const f=L.filter(t=>!this.used.has(t));const A=f.length?f:L;const t=A[(Math.random()*A.length)|0];this.used.add(t);if(this.used.size>40)this.used.clear();return t;},
+  talk(){if(!(window.RADIO_LBL||'').includes('Guido Radio')||!started||paused||pl.ended)return;this.n++;const H=this.here(),c=H&&H.d<4000?H.c:null;let t;
+    const r=Math.random();if(this.n%3===1)t=this.ora()+' '+this.meteo(c);else if(c&&this.N[c.st]&&r<0.75)t=this.pickN(this.N[c.st]);else if(r<0.5)t=this.pickN(this.N.paese.concat(this.N.capitale));else t=this.pickN(this.G);
+    DJ.say('',true,t);}};
+window.__djb=DJB;
 const CAR={on:false,s:{money:0,own:{},best:{},jobs:0,earned:0,spent:0,fines:0},load(){},save(){},owns(){return true;},fmt(v){return Math.round(v).toLocaleString('it-IT')+' €';},
   add(){},price(){return 0;},buy(){return false;},repairCost(){return 0;},repair(){},start(){},tick(){const e=document.getElementById('cashHud');if(e)e.style.display='none';}};
 const JOB={cur:null,offers:[],pax:null,accept(){},arrive(){return false;},open(){},close(){},drop(){},tick(){}};
