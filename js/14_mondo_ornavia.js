@@ -1768,9 +1768,11 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         addSeg(T,px-0.7,pz,px+0.7,pz);addSeg(T,px,pz-0.6,px,pz+0.6);}}
       finally{NW.yh=yh0;}if(trees)HDT.buildFar(T);}
     // strade senza uscita / chiuse: transenna bianca e rossa e cartello "STRADA CHIUSA" in fondo
+    // (v212) vicino a un parcheggio la strada non è «chiusa»: finisce nel parcheggio
+    function nearLot(x,z,m){const ti=Math.floor(x/TS),tj=Math.floor(z/TS);for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){const al=areaT.get(tk(ti+di,tj+dj));if(!al)continue;for(const ai of al){const[kind,ring]=NW.J.areas[ai];if(kind!==3)continue;const n=ring.length/2;let ins=false;for(let i=0,j=n-1;i<n;j=i++){const xi=ring[i*2],zi=ring[i*2+1],xj=ring[j*2],zj=ring[j*2+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins;if(!ins){const ex=xj-xi,ez=zj-zi,l2=ex*ex+ez*ez||1;let t=((x-xi)*ex+(z-zi)*ez)/l2;t=t<0?0:t>1?1:t;if(Math.hypot(x-xi-t*ex,z-zi-t*ez)<m)return true;}}if(ins)return true;}}return false;}
     function deadEnds(T,pb){const l=segT.get(T.key);if(!l)return;const x0=T.i*TS,z0=T.j*TS;
       for(let q=0;q<l.length;q+=2){const R=NW.roads[l[q]],i=l[q+1];if(R.priv||R.t||R.b)continue;for(const end of[0,1]){if(end===0&&i!==0)continue;if(end===1&&i!==R.N-2)continue;
-        const k=end?R.N-1:0,k2=end?R.N-2:1,ex=R.X[k],ez=R.Z[k];if(ex<x0||ex>=x0+TS||ez<z0||ez>=z0+TS)continue;if(NW.near(ex,ez,7).some(o=>o.R!==R))continue;
+        const k=end?R.N-1:0,k2=end?R.N-2:1,ex=R.X[k],ez=R.Z[k];if(ex<x0||ex>=x0+TS||ez<z0||ez>=z0+TS)continue;if(NW.near(ex,ez,7).some(o=>o.R!==R))continue;if(nearLot(ex,ez,25))continue;
         const dx=R.X[k]-R.X[k2],dz=R.Z[k]-R.Z[k2],L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,nx=-uz,nz=ux,px=ex-ux*1.2,pz=ez-uz*1.2,h=R.Hh[k]+0.02,ry=Math.atan2(-nz,nx),W=R.w+0.4;
         const nb=Math.max(2,Math.round(W/0.8));for(let b=0;b<nb;b++){const o=-W/2+(b+0.5)*W/nb;pb.add(GB,b%2?0xf2f2f2:0xd8241c,px+nx*o,h+0.9,pz+nz*o,ry,W/nb,0.28,0.06);}
         [-W/2,W/2].forEach(o=>pb.add(GB,0x3a3d40,px+nx*o,h+0.5,pz+nz*o,ry,0.08,1.0,0.08));addSeg(T,px-nx*W/2,pz-nz*W/2,px+nx*W/2,pz+nz*W/2);
@@ -1917,7 +1919,8 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         if(rnd(k)<0.62*LIGK&&nc<44*LIGK){const ty=randType();if(/bus|zil|camion/.test(ty))return;const c=makeCar(ty,randColor(),false);seatCar(c,q.x,q.z,Math.atan2(-q.fz,q.fx)+(rnd(k+5)<0.25?Math.PI:0),TYPES[ty],0.06);scene.add(c);T.dobj.push(c);nc++;
           const TT=TYPES[ty];addSeg(T,q.x-q.fx*TT.L/2,q.z-q.fz*TT.L/2,q.x+q.fx*TT.L/2,q.z+q.fz*TT.L/2);}});
       // recinto (v180): muretto in città, guard rail fuori; resta aperto dove arriva la strada d'accesso (e dove passa qualunque strada)
-      {const n=ring.length/2;let ar=0;for(let q=0;q<n;q++){const p2=(q+1)%n;ar+=ring[q*2]*ring[p2*2+1]-ring[p2*2]*ring[q*2+1];}const sg=ar>0?1:-1,city=!!NW.cityAt(ring[0],ring[1]);
+      // (v212) niente recinto: i parcheggi sono aperti, si entra e si esce da ogni lato
+      if(false){const n=ring.length/2;let ar=0;for(let q=0;q<n;q++){const p2=(q+1)%n;ar+=ring[q*2]*ring[p2*2+1]-ring[p2*2]*ring[q*2+1];}const sg=ar>0?1:-1,city=!!NW.cityAt(ring[0],ring[1]);
         for(let q=0;q<n;q++){const ax=ring[q*2],az=ring[q*2+1],bx=ring[(q+1)%n*2],bz=ring[(q+1)%n*2+1],L=Math.hypot(bx-ax,bz-az);if(L<1)continue;const tx=(bx-ax)/L,tz=(bz-az)/L,ix=-tz*sg*0.35,iz=tx*sg*0.35,r=Math.atan2(-tz,tx),st=2;
           for(let d=0;d<L-0.2;d+=st){const e=Math.min(L,d+st),mx=ax+tx*(d+e)/2+ix,mz=az+tz*(d+e)/2+iz;if(NW.near(mx,mz,2.2).some(q2=>!q2.R.t&&q2.R.c<=9))continue;const g=gH(mx,mz),len=e-d+0.02;
             if(city){pb.add(GB,0xb9b1a3,mx,g+0.32,mz,r,len,0.7,0.3);pb.add(GB,0xd2cbbd,mx,g+0.7,mz,r,len,0.06,0.36);if(hsh((mx*7)|0,(mz*3)|0)<0.018)cat(pb,mx,g+0.73,mz,r+(hsh(mx|0,mz|0)<0.5?0:Math.PI),[0x2b2b2b,0xd08a3e,0xf2efe8,0x8a8178][(hsh(mz|0,mx|0)*4)|0]);}
@@ -2468,12 +2471,14 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
 
     const RR=cityR(c);NW.roads.forEach(R=>{if(R.c>8||R.t||!R.n||R.n.toLowerCase()!==v)return;for(let i=0;i<R.N-1;i++){const mx=(R.X[i]+R.X[i+1])/2,mz=(R.Z[i]+R.Z[i+1])/2,d=Math.hypot(mx-c.wx,mz-c.wz),L=R.cum[i+1]-R.cum[i];if(d>RR||L<8)continue;const sc=d-Math.min(L,40);if(!best||sc<best.sc)best={sc,R,i};}});
     if(!best)return false;const R=best.R,i=best.i;let a=[R.X[i],R.Z[i]],b=[R.X[i+1],R.Z[i+1]];if(HIDE){a=toReal(a[0],a[1],c);b=toReal(b[0],b[1],c);}
-    const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,off=R.o?0:R.w/4;pl.x=a[0]+dx*0.3-dz/l*off;pl.z=a[1]+dz*0.3+dx/l*off;pl.h=Math.atan2(-dz,dx);return true;}
+    const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,off=Math.max(1.6,R.w/2-1.25);pl.x=a[0]+dx*0.3-dz/l*off;pl.z=a[1]+dz*0.3+dx/l*off;pl.h=Math.atan2(-dz,dx);return true;}
   // punto di partenza controllato: se è in pendenza, dentro una galleria o sopra un'altra strada, si cerca il tratto piano più vicino
   function flatAt(x,z,h){const fx=Math.cos(h),fz=-Math.sin(h),rx=Math.sin(h),rz=Math.cos(h);NW.yh=NaN;const Hh=(a,b)=>NW.H(x+fx*a+rx*b,z+fz*a+rz*b),c=Hh(0,0);
     return Math.abs(Hh(0,0.9)-Hh(0,-0.9))<0.25&&Math.abs(Hh(1.6,0)-Hh(-1.6,0))<0.45&&NW.Hg(x,z)-c<1.5;}
-  function fixStart(){if(flatAt(pl.x,pl.z,pl.h))return;const L=[];for(const R of NW.roads){if(R.b||R.t||R.c<5)continue;for(let i=0;i<R.N-1;i++){const mx=(R.X[i]+R.X[i+1])/2,mz=(R.Z[i]+R.Z[i+1])/2,d=Math.hypot(mx-pl.x,mz-pl.z);if(d<600&&R.cum[i+1]-R.cum[i]>8)L.push([d,R,i]);}}
-    L.sort((a,b)=>a[0]-b[0]);for(const[d,R,i] of L){const ex=R.X[i+1]-R.X[i],ez=R.Z[i+1]-R.Z[i],l=Math.hypot(ex,ez),h=Math.atan2(-ez,ex),x=(R.X[i]+R.X[i+1])/2-ez/l*1.8,z=(R.Z[i]+R.Z[i+1])/2+ex/l*1.8;
+  // (v212) senza parcheggio si parte accostati al bordo destro della strada, non in mezzo alla corsia
+  function fixStart(){const L=[];for(const R of NW.roads){if(R.b||R.t||R.c<5)continue;for(let i=0;i<R.N-1;i++){const mx=(R.X[i]+R.X[i+1])/2,mz=(R.Z[i]+R.Z[i+1])/2,d=Math.hypot(mx-pl.x,mz-pl.z);if(d<600&&R.cum[i+1]-R.cum[i]>8)L.push([d,R,i]);}}
+    L.sort((a,b)=>a[0]-b[0]);for(const[d,R,i] of L){const ex=R.X[i+1]-R.X[i],ez=R.Z[i+1]-R.Z[i],l=Math.hypot(ex,ez),h=Math.atan2(-ez,ex),off=Math.max(1.6,R.w/2-1.25),x=(R.X[i]+R.X[i+1])/2-ez/l*off,z=(R.Z[i]+R.Z[i+1])/2+ex/l*off;
+      if(NW.near(x,z,14).some(o=>o.R!==R))continue;   /* lontano dagli incroci e dalle strisce */
       if(flatAt(x,z,h)){pl.x=x;pl.z=z;pl.h=h;return;}}}
   // partenza da un parcheggio: se vicino al punto di partenza c'è un parcheggio a raso, l'auto è nello stallo lasciato libero, col muso verso la corsia
   function parkStart(){let best=null;NW.J.areas.forEach(([k,ring])=>{if(k!==3)return;if(Math.hypot(ring[0]-pl.x,ring[1]-pl.z)>90)return;lotStalls(ring).forEach(q=>{const d=Math.hypot(q.x-pl.x,q.z-pl.z);if(d<40&&(!best||d<best.d))best={d,q};});});
