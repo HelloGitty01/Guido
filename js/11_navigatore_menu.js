@@ -121,11 +121,11 @@ let ghost=null;function startGhost(){}function updateGhost(){}
 window.endRun=function endRun(reason){if(pl.ended)return;pl.ended=true;paused=true;if(AC)AC.suspend();setHorn(false);
   const t=simT-runStart,km=pl.km,avg=t>0?km/(t/3600):0;
   if(REC.on)recToggle();let esito={arrivo:'Destinazione raggiunta',pedone:'Incidente grave: pedone investito',fine:'Corsa terminata',tempo:'Tempo scaduto',giro:'Giro completato',casa:'Sei tornato a casa: Gatto ti stava aspettando',patente:'Patente ritirata: punti esauriti'}[reason]||reason;
-  let recRow=null;
+  let recRow=null;if(ITIN.cur&&reason==='arrivo')esito='Viaggio completato: '+ITIN.cur.n;
   const rows=[['Esito',esito],['Mezzo',pl.P.label],['Tempo',Math.floor(t/60)+' min '+String(Math.floor(t%60)).padStart(2,'0')+' s'],['Distanza',km.toFixed(2)+' km'],['Velocità media',avg.toFixed(0)+' km/h'],['Velocità massima',Math.round(pl.vmax*3.6)+' km/h'],
     ['Urti',pl.hits],['Semafori rossi',pl.infr.rosso],['Contromano',pl.infr.contromano],['Superamenti del limite',pl.overN||0],['Ribaltamenti',pl.flips||0],['Pedoni urtati',pl.pedHits||0]];if(recRow)rows.splice(1,0,recRow);
   {const ex=chSummary(reason,rows);if(ex)rows.find(r=>r[0]==='Esito')[1]=ex;}
-  document.getElementById('sumT').textContent={free:'Guida libera',nav:'Da A a B',race:'Gara',deliv:'Consegne a tempo',ring:'Giro dell\'anello'}[MODE];
+  document.getElementById('sumT').textContent=ITIN.cur?ITIN.cur.n:({free:'Guida libera',nav:'In viaggio'}[MODE]||'Guida');
   document.getElementById('sumTab').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');document.getElementById('sum').style.display='flex';};
 const endRun=window.endRun;
 document.getElementById('sumAgain').onclick=()=>{document.getElementById('sum').style.display='none';startRun();};
@@ -270,7 +270,7 @@ document.getElementById('loadWorld').onclick=()=>{const n=parseInt(document.getE
 // mezzi delle missioni: il taxi per il tassista, il furgone LCT per le consegne; non si scelgono dal garage
 const MISSION={prev:null};
 function startRun(){if(window.SIGLA)SIGLA.stop();CRU.on=false;endBtn.style.display='block';document.getElementById('sideBtns').style.display='flex';document.getElementById('pauseBtn').style.display='block';document.getElementById('carBtn').style.display='block';document.getElementById('radioBtn').style.display='block';{const nb=document.getElementById('navMuteBtn');nb.style.display='block';nb.textContent=CFG.navMute?'🔇 Voce':'🔊 Voce';};savePrefs();document.getElementById('pauseOv').style.display='none';
-  MODE=document.getElementById('selMode').value;TIME=document.getElementById('selTime').value;WX=document.getElementById('selWx').value;
+  ITIN.cur=ITIN.want;ITIN.want=null;MODE=ITIN.cur?'nav':document.getElementById('selMode').value;TIME=ITIN.cur?'cycle':document.getElementById('selTime').value;WX=document.getElementById('selWx').value;
   document.getElementById('jobBtn').style.display=MODE==='career'?'block':'none';CAR.on=false;JOB.drop(true);if(POL.c)POL.end(false);POL.trail=[];EVT.list.forEach(e=>EVT.remove(e));EVT.list=[];if(MODE==='career'){CAR.load();CAR.on=true;if(!CAR.s.own[selKey])selKey='utilitaria';}
   if(PHYS[selKey]&&PHYS[selKey].mission)selKey=(PREF&&PREF.veh&&PHYS[PREF.veh]&&!PHYS[PREF.veh].mission)?PREF.veh:'utilitaria';
   if(MODE==='deliv'){MISSION.prev=selKey;selKey='zil';}else if(MODE==='taxi'){MISSION.prev=selKey;selKey='taxi';CAR.load();CAR.on=true;}else MISSION.prev=null;
@@ -295,7 +295,8 @@ function startDrive(){runStart=simT;if(MA.reset)MA.reset();
   {const intro=!RESUME.now;if(NWT&&NWT.loading)NWT.beginLoad(()=>{updateCarLOD();if(intro)CINE.startIntro();});
    else{if(NWT){try{const cp=camera.position.clone();camera.position.set(pl.x,(pl.terrH||0)+2,pl.z);NWT.update(0,true);camera.position.copy(cp);updateCarLOD();renderer.compile(scene,camera);}catch(e){console.warn('preparazione',e);}}if(intro)CINE.startIntro();}}
   if(!FUEL.st.length)fuelInit();pl.fuel=tankOf(pl.P)*(MODE==='free'||MODE==='nav'?0.6:1);pl.fuelFor=selKey;pl.dry=false;FUEL.low=false;ORB.yaw=ORB.pitch=0;ORB.w=0;
-  if(MODE==='nav'||MODE==='race'){route=buildRoute(document.getElementById('selDest').value);if(route){destMark.position.set(route.dest.x,TH(route.dest.x,route.dest.z)+30,route.dest.z);destMark.visible=true;
+  if(ITIN.cur)ITIN.go();
+  else if(MODE==='nav'||MODE==='race'){route=buildRoute(document.getElementById('selDest').value);if(route){destMark.position.set(route.dest.x,TH(route.dest.x,route.dest.z)+30,route.dest.z);destMark.visible=true;
     say(MODE==='race'?'Gara verso '+document.getElementById('selDest').selectedOptions[0].textContent+'. Pronti...':'Percorso calcolato verso '+document.getElementById('selDest').selectedOptions[0].textContent);}}
   if(MODE==='race'&&route){opp=makeOpponent();raceT=-3.5;}else raceT=0;
   if(MODE==='deliv'||MODE==='ring')chStart();
@@ -345,7 +346,7 @@ const LOCINFO={
   'Vallombra':['Borgo di montagna','poche baite · 1207 m','Borgo innevato in fondo a una lunga strada di tornanti nel bosco. Silenzio, vento e vista sulle valli.']};
 // arrivo: le mete come pulsanti; attive solo dove servono (Da A a B e Gara)
 function destCards(){const sd=document.getElementById('selDest'),box=document.getElementById('destList'),card=document.getElementById('destCard');if(!sd||!box)return;const m=document.getElementById('selMode').value,on=m==='nav'||m==='race';
-  card.style.opacity=on?'':'0.45';document.getElementById('destNote').textContent=on?'Scegli dove arrivare.':'L\'arrivo serve solo nelle modalità "Da A a B" e "Gara".';
+  card.style.opacity=on?'':'0.45';document.getElementById('destNote').textContent=on?'Scegli dove arrivare.':'L\'arrivo serve solo nella modalità "In viaggio".';
   box.innerHTML='';[...sd.options].forEach(o=>{const b=document.createElement('button');b.textContent=o.textContent;b.classList.toggle('sel',o.value===sd.value);b.disabled=!on;b.onclick=()=>{sd.value=o.value;try{savePrefs();}catch(e){}destCards();};box.appendChild(b);});}
 function locSlug(n){return n.normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');}
 function locCards(){const ss=document.getElementById('selStart'),box=document.getElementById('locList'),inf=document.getElementById('locInfo');if(!ss||!box)return;box.innerHTML='';
@@ -390,3 +391,26 @@ const WQ={
     if(fps<12&&!ULTRA&&!this.nagged){this.nagged=true;const t=document.createElement('div');t.id='wqNag';t.innerHTML='Guido va a '+fps.toFixed(0)+' fps su questo computer. <button data-w="ultra">Passa a Ultraleggero</button> <button data-w="no">No, grazie</button>';
       document.body.appendChild(t);t.querySelectorAll('button').forEach(b=>b.onclick=()=>{t.remove();if(b.dataset.w==='ultra'){CFG.ultra=true;CFG.light=false;CFG.weightAsked=1;savePrefs();if(confirm('Si applica ricaricando la pagina (il viaggio riparte da dove sei con «Riprendi»). Ricaricare adesso?'))location.reload();}});setTimeout(()=>{if(t.parentNode)t.remove();},20000);}}};
 WQ.start();
+
+// ================= STRADE D'AUTORE: viaggi già pronti sulle strade più belle di Valdovia (v206) =================
+// Ognuno è una strada con un nome: si parte da un capo con la luce giusta, il navigatore porta all'altro capo.
+const ITIN={want:null,cur:null,
+  L:[{n:'La Litoranea',road:'Strada Litoranea',from:'Lido Serena',clk:18.3,i:'🌅',d:'Lungo il mare da Lido Serena verso Porto Calvino, con il sole che scende sull\'acqua'},
+     {n:'Strada del Lago',road:'Strada del Lago',from:'Ravenzo',clk:8.1,i:'🏞',d:'Sulla riva del Lago di Ravenzo, nella luce chiara del mattino'},
+     {n:'Passo del Gallo',road:'Passo del Gallo',up:true,clk:7.2,i:'⛰',d:'Tornanti fino a quasi mille metri, con la foschia che resta in valle'},
+     {n:'Strada delle Malghe',road:'Strada delle Malghe',up:true,clk:15.8,i:'🌲',d:'Verso Pievalta fra pascoli e abeti, nel pomeriggio'},
+     {n:'Strada dei Colli',road:'Strada dei Colli',from:'San Rocco Terme',clk:17.4,i:'🍇',d:'Colline e vigne attorno a San Rocco Terme, luce dorata'},
+     {n:'Panoramica Ovest',road:'Strada Panoramica Ovest',clk:19.6,i:'🌆',d:'La strada alta sopra la pianura, quando si accendono le luci dei paesi'}],
+  // i due capi della strada: estremità non condivise fra i suoi tratti, le più lontane fra loro
+  ends(it){if(!NW)return null;const S=NW.roads.filter(R=>R.n===it.road&&R.c<10&&R.N>1);if(!S.length)return null;const E=[];S.forEach(R=>{E.push({x:R.X[0],z:R.Z[0],R,i:0,h:R.Hh[0]});E.push({x:R.X[R.N-1],z:R.Z[R.N-1],R,i:R.N-1,h:R.Hh[R.N-1]});});
+    let F=E.filter(e=>!E.some(o=>o!==e&&o.R!==e.R&&Math.abs(o.x-e.x)+Math.abs(o.z-e.z)<4));if(F.length<2)F=E;let a=null,b=null,bd=-1;
+    for(let p=0;p<F.length;p++)for(let q=p+1;q<F.length;q++){const d=(F[p].x-F[q].x)**2+(F[p].z-F[q].z)**2;if(d>bd){bd=d;a=F[p];b=F[q];}}
+    const C=it.from&&NW.cities.find(c=>c.n===it.from);if(C){if(Math.hypot(b.x-C.wx,b.z-C.wz)<Math.hypot(a.x-C.wx,a.z-C.wz))[a,b]=[b,a];}else if(it.up&&b.h<a.h)[a,b]=[b,a];return{a,b};},
+  ok(it){try{return !!this.ends(it);}catch(e){return false;}},
+  start(it){const E=this.ends(it);if(!E)return;const{a}=E,R=a.R,j=a.i===0?1:R.N-2,ux0=R.X[j]-a.x,uz0=R.Z[j]-a.z,l=Math.hypot(ux0,uz0)||1,ux=ux0/l,uz=uz0/l,off=R.o?0:R.w/4;
+    const x=a.x+ux*6-uz*off,z=a.z+uz*6+ux*off;this.want=it;this.E=E;document.getElementById('selMode').value='nav';
+    RESUME.now={x,z,h:Math.atan2(-uz,ux),time:'cycle',clk:it.clk};const go=document.getElementById('go');if(go)go.click();},
+  go(){const it=this.cur,E=this.E;if(!it||!E)return;CLOCK=it.clk;applyEnv();setTimeout(()=>{try{mapDest(E.b.x,E.b.z);}catch(e){console.warn('itinerario',e);}say(it.n+'. '+it.d+'.');},600);},
+  cards(){const box=document.getElementById('itinList');if(!box||!NW)return;box.innerHTML='';this.L.forEach(it=>{if(!this.ok(it))return;const b=document.createElement('button');b.className='mode';b.innerHTML='<i>'+it.i+'</i><b>'+it.n+'</b><span>'+it.d+'</span>';b.onclick=()=>this.start(it);box.appendChild(b);});
+    const c=document.getElementById('itinCard');if(c)c.style.display=box.children.length?'':'none';}};
+setTimeout(()=>ITIN.cards(),0);window.__itin=ITIN;
