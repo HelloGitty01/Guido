@@ -598,6 +598,23 @@ const RN=MOBILE?900:2200,rainPos=new Float32Array(RN*6);for(let i=0;i<RN;i++){co
 const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
 const rain=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xaab4c0,transparent:true,opacity:0.45}));rain.frustumCulled=false;rain.visible=false;scene.add(rain);
 function updateRain(dt){if(!rain.visible)return;const c=camera.position;rain.position.set(c.x,c.y-6,c.z);for(let i=0;i<RN;i++){let y=rainPos[i*6+1]-dt*17;if(y<0)y+=25;rainPos[i*6+1]=y;rainPos[i*6+4]=y-0.5;}rainGeo.attributes.position.needsUpdate=true;}
+// (v210) particelle di stagione attorno alla camera: lucciole nelle notti d'estate e di primavera in campagna, foglie che cadono d'autunno, neve d'inverno in montagna quando piove
+const PARTS=(()=>{const N=MOBILE?160:320,pos=new Float32Array(N*3),ph=new Float32Array(N);for(let i=0;i<N;i++){pos[i*3]=(_rnd()-0.5)*60;pos[i*3+1]=_rnd()*14;pos[i*3+2]=(_rnd()-0.5)*60;ph[i]=_rnd()*100;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const mk=(col,size,add)=>new THREE.PointsMaterial({color:col,size,sizeAttenuation:true,transparent:true,depthWrite:false,opacity:0.9,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,fog:true});
+  const M={fire:mk(0xd8ff70,0.3,true),leaf:mk(0xc0702a,0.42,false),snow:mk(0xffffff,0.34,false)};const P=new THREE.Points(g,M.snow);P.frustumCulled=false;P.visible=false;scene.add(P);let kind=null,t=0;
+  return{P,get kind(){return kind;},update(dt){t+=dt;const sea=window.__SEASON,c=camera.position,H=TIME==='cycle'?CLOCK:TIME==='night'?23:TIME==='sunset'?19:12,night=NIGHT||H>21||H<5,alt=pl.terrH||0,city=NW&&NW.cityAt&&NW.cityAt(c.x,c.z),inT=TUNL.in;
+    let k=null;if(!inT&&started){if(sea==='inverno'&&RK>0.2&&alt>380)k='snow';else if((sea==='estate'||sea==='primavera')&&night&&!city&&RK<0.1&&WX!=='fog')k='fire';else if(sea==='autunno'&&!night&&!city&&alt<900)k='leaf';}
+    if(k==='snow')rain.visible=false;if(k!==kind){kind=k;P.visible=!!k;if(k)P.material=M[k];}if(!k)return;
+    P.position.set(c.x,c.y-5,c.z);const W=window.__WIND?window.__WIND.u.value:null,wx=W?W.x*W.z:0.5,wz=W?W.y*W.z:0.3;
+    for(let i=0;i<N;i++){const o=i*3;let x=pos[o],y=pos[o+1],z=pos[o+2];const p=ph[i];
+      if(k==='snow'){y-=dt*(1.1+(p%1)*0.6);x+=(Math.sin(t*0.9+p)*0.4+wx*0.6)*dt;z+=(Math.cos(t*0.7+p)*0.4+wz*0.6)*dt;}
+      else if(k==='leaf'){y-=dt*(0.7+(p%1)*0.5);x+=(Math.sin(t*1.7+p)*1.2+wx*1.5)*dt;z+=(Math.cos(t*1.3+p)*1.0+wz*1.5)*dt;}
+      else{x+=Math.sin(t*0.6+p)*0.5*dt;z+=Math.cos(t*0.5+p*1.3)*0.5*dt;y=1.2+Math.sin(t*0.4+p)*0.9+(p%3);}
+      if(y<0)y+=14;if(x<-30)x+=60;else if(x>30)x-=60;if(z<-30)z+=60;else if(z>30)z-=60;pos[o]=x;pos[o+1]=y;pos[o+2]=z;}
+    g.attributes.position.needsUpdate=true;
+    if(k==='fire'){M.fire.opacity=0.55+0.45*Math.sin(t*2.3);M.fire.size=0.26+0.1*Math.sin(t*3.1);}else if(k==='leaf'){M.leaf.opacity=WX==='rain'?0.5:0.85;}else M.snow.opacity=Math.min(1,RK*1.2);}};})();
+window.__parts=PARTS;
 let rainSnd=null;
 const ENVK={night:{top:0x03060f,mid:0x0a1428,bot:0x141d30,sunI:0.16,sunC:0x8fa6d8,hemiI:0.1,fogC:0x0e1524,fogF:900,cl:0x2a3242,exp:1.0,day:0.12},
   dawn:{top:0x2f4a80,mid:0xc59aa6,bot:0xf2c6a0,sunI:1.0,sunC:0xffc79e,hemiI:0.3,fogC:0xdcbcab,fogF:1500,cl:0xffd8cc,exp:0.95,day:0.7},
@@ -653,6 +670,8 @@ function applyEnv(tick){if(WX==='var')WXV.start();if(!WXV.on)RK=WX==='rain'?1:0;
   rain.visible=rk>0.12;rain.material.opacity=0.45*Math.min(1,rk*1.3);
   if(AC&&(tick||WXV.on)){if(rk>0.05&&!rainSnd){const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;rainSnd=AC.createBufferSource();rainSnd.buffer=b;rainSnd.loop=true;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=1800;const g=AC.createGain();g.gain.value=0;rainSnd.connect(f).connect(g).connect(ACOUT());rainSnd.start();rainSnd.g=g;}
     if(rainSnd&&rainSnd.g)rainSnd.g.gain.setTargetAtTime(0.07*rk,AC.currentTime,0.5);if(rainSnd&&rk<=0.01&&WXV.on){try{rainSnd.stop();}catch(e){}rainSnd=null;}}
+  // (v210) a notte fonda molte finestre si spengono
+  if(night){const lt=TIME==='cycle'&&CLOCK>0.7&&CLOCK<5.2?0.4:0.85;facadeMats.forEach(m=>{if(m.emissiveIntensity!==lt)m.emissiveIntensity=lt;});}
   if(tick){if(night&&pl.P&&!pl.lights){toggleLights();pl.autoL=1;}else if(!night&&!DUSK&&pl.autoL&&pl.lights){toggleLights();pl.autoL=0;}return;}
   cars.forEach(c=>{c.v0b=c.v0b||c.v0;c.v0=c.v0b*(WX==='clear'?1:0.88);});
   if(AC&&!WXV.on){if(rainSnd){try{rainSnd.stop();}catch(e){}rainSnd=null;}if(WX==='rain'){const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;

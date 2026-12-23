@@ -244,7 +244,7 @@ function loop(now){PERF.begin();
     try{HAPT.tick(dt);}catch(e){}// (v199) sotto i 25 fps la fisica va a 120 Hz invece di 240: un computer lento non deve fare il doppio dei passi proprio quando è già in affanno
     {const ph=dt>0.04?PH*2:PH;physAcc=Math.min(physAcc+dt,ph*16);let ns=0;while(physAcc>=ph&&ns<16){readInput(ph);stepPhysics(ph);physAcc-=ph;ns++;}}PT.m('fisica dell\'auto');   // niente arretrato da recuperare dopo un rallentamento (eviterebbe scatti a catena)
     if(pl.P&&pl.P.truck){const v=Math.abs(pl.vx);if(v>2)hissArm=true;if(hissArm&&v<0.15&&(pl.brkIn||0)>0.2){hissArm=false;airHiss();}}
-    updateDust(dt);updateSkids();updateRain(dt);
+    updateDust(dt);updateSkids();updateRain(dt);PARTS.update(dt);
     if(raceT<0&&!CINE.intro){const before=Math.ceil(-raceT);raceT+=dt;const now=Math.ceil(-raceT);if(now!==before&&now>0){ding(1);pl.navMsg=String(now);pl.navMsgT=1;}if(raceT>=0){pl.navMsg='VIA!';pl.navMsgT=1.5;ding(1);}
       pl.vx=Math.min(pl.vx,0);}
     PT.m('polvere, frenate, pioggia');if(NWT)NWT.TRF.step(dt);else{updateTraffic(dt);updatePeds(dt);updateAnimals(dt);}PT.m('traffico e passanti');looseUpdate(dt);updateNav(dt);updateOpp(dt);updateGhost();checkInfractions();pl.vmax=Math.max(pl.vmax||0,Math.abs(pl.vx));if(pl.navMsgT>0)pl.navMsgT-=dt;if(pl.infrT>0)pl.infrT-=dt;

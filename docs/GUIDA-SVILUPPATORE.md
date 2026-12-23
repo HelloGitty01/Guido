@@ -206,6 +206,10 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Stagioni e notte (v210).**
+  - Stagione «Secondo il calendario» (`auto`, ora predefinita): dicembre-febbraio inverno, marzo-maggio primavera, giugno-agosto estate, settembre-novembre autunno (`seaOf` in `11`).
+  - `PARTS` in `10`: un solo sistema di particelle attorno alla camera, con tre materiali: lucciole (notti di primavera/estate in campagna, senza pioggia), foglie che cadono (autunno, di giorno, fuori città), neve (inverno, sopra 380 m quando piove: le gocce si nascondono). Usa `_rnd()` all'avvio per non spostare il seme del mondo; il vento viene da `window.__WIND` (esposto da `14`).
+  - Cielo (`skyMat` in `01`): di notte stelle che tremolano e la luna, opposta al sole. Dopo le 0:40 le finestre illuminate si abbassano (`facadeMats`).
 - **Soste e ricordi (v209).** In `12`:
   - `BELV`: i belvedere sono i punti «alto» e «acqua» di `PCARD.build()` (gli stessi delle vecchie cartoline), con direzione della vista `va` dove il terreno scende di più o c'è acqua; panchina e cartello marrone a lato strada (`prop`). Fermi per 1,6 s entro 70 m: la camera esce dall'auto (`BELV.cam`, chiamata da `updateCamera` in `10`) e fa una lenta panoramica; si riparte accelerando o sterzando. Icona ⛰ sulla mappa.
   - `STOP`: dopo un'ora di guida (tempo di gioco) la radio propone una sosta, poi ogni 45 min. Fermi 4 s vicino alla piazza di un paese o in un'area di servizio autostradale: «pausa caffè» con suono del bar; belvedere e caffè azzerano il conto.

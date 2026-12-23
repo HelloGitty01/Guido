@@ -146,6 +146,10 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,dept
         float ci=smoothstep(0.62,0.9,fb(vec2(p.x*0.35,p.y*2.2)+3.0))*smoothstep(0.1,0.5,vP.y)*0.35*uDay;c=mix(c,vec3(1.0),ci*(1.0-cl));
         c+=uSunC*pow(sd,24.0)*cl*0.35*uDay;}
       c+=uSunC*(smoothstep(0.9993,0.9997,sd)*6.0+pow(sd,350.0)*1.2)*(1.0-cl)*uDay;
+      /* (v210) di notte: stelle che tremolano e la luna, dalla parte opposta al sole */
+      {float nk=(1.0-smoothstep(0.08,0.45,uDay))*(1.0-cl)*smoothstep(0.02,0.25,h);if(nk>0.001){vec3 d=normalize(vP),q=floor(d*340.0),f=fract(d*340.0)-0.5;float r=hs(q.xy+q.z*7.13),r2=hs(q.zy+3.7);
+        float st=step(0.993,r)*(1.0-smoothstep(0.08,0.38,length(f)))*(0.55+0.45*sin(uT*(1.5+r2*3.0)+r2*40.0));c+=vec3(0.9,0.93,1.0)*st*nk*(0.9+r2*1.4);
+        vec3 mo=normalize(vec3(-uSun.x,abs(uSun.y)*0.5+0.32,-uSun.z));float md=max(dot(d,mo),0.0);c+=vec3(0.95,0.94,0.86)*smoothstep(0.99955,0.9997,md)*nk*1.6+vec3(0.35,0.4,0.55)*pow(md,90.0)*nk*0.35;}}
       if(uPaint>0.5){float g=dot(c,vec3(0.299,0.587,0.114));c=mix(vec3(g),c,1.0+0.32*uDay*(1.0-cl));}   /* cielo più saturo, azzurro da acquerello */
       gl_FragColor=vec4(c,1.0);}`});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(4000,32,16),skyMat);sky.renderOrder=-1;scene.add(sky);

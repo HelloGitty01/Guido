@@ -121,6 +121,7 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
       for(;n<8;n++)CA[n].set(1e9,1e9,0,0);}
     const flags=[];
     return {u,uC,flags,update:(dt,x,y,zz)=>{update(dt,x,y,zz);for(let i=flags.length-1;i>=0;i--){const f=flags[i];if(!f.parent){flags.splice(i,1);continue;}let d=-dir-f.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));f.rotation.y+=d*Math.min(1,dt*0.8)+Math.sin(simT*1.7+i)*0.004;}},get s(){return st;},get dir(){return dir;}};})();
+  window.__WIND=WIND;
   const WAVT={value:0},waveMat=(amp)=>{const m=waterM.clone();m.onBeforeCompile=sh=>{sh.uniforms.uT=WAVT;sh.uniforms.uAmp={value:amp};
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWp=(modelMatrix*vec4(transformed,1.0)).xyz;');
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uT;uniform float uAmp;varying vec3 vWp;\nvec2 wv(vec2 p,vec2 d,float f,float sp){float ph=dot(p,d)*f+uT*sp;return d*cos(ph)*f;}').replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
