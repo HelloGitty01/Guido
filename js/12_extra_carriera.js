@@ -143,28 +143,11 @@ function fuelTick(dt){if(!pl.P)return;const mode=CFG.fuel??1;if(mode===0){pl.fue
   if(pl.fuel>0)pl.dry=false;}
 function fuelRescue(){if(pl.fuel<=0.01){pl.fuel=Math.min(tankOf(pl.P),8);pl.navMsg='Il soccorso ti ha portato 8 litri. Vai al distributore!';pl.navMsgT=4;ding(1);return true;}return false;}
 function fuelTxt(){if((CFG.fuel??1)===0||pl.fuel==null)return'';return' · ⛽ '+Math.round(pl.fuel/tankOf(pl.P)*100)+'%';}
-// ---- sfide: consegne a tempo e giro dell'anello a cronometro ----
-const CARGO=['pizze ancora calde','medicinali urgenti','un mazzo di fiori','documenti da firmare','una torta nuziale','pezzi di ricambio','il pane fresco','un pacco fragile'];
-const CH={dl:null,score:0,n:0,left:0,ring:null,next:0,t0:0,lap:0};
-function lbKey(k){return'sim_lb_'+k;}
-function lbLoad(k){try{return JSON.parse(localStorage.getItem(lbKey(k))||'[]');}catch(e){return[];}}
-function lbAdd(k,e,better){const L=lbLoad(k);L.push(e);L.sort(better);const top=L.slice(0,10);try{localStorage.setItem(lbKey(k),JSON.stringify(top));}catch(x){}return top.indexOf(e);}
-function lbHtml(k,fmt){const L=lbLoad(k);if(!L.length)return'<i>ancora nessun risultato</i>';return'<ol>'+L.map(e=>`<li>${fmt(e)}</li>`).join('')+'</ol>';}
-function chStart(){CH.dl=null;CH.score=0;CH.n=0;CH.ring=null;CH.next=0;CH.hits0=pl.hits;
-  if(MODE==='deliv'){CH.left=0;chNewDelivery(true);}
-  if(MODE==='ring'&&NW&&NW.J.meta.ring){CH.ring=NW.J.meta.ring;const r=CH.ring,a=r[0],b=r[1],S0=NW.J.meta.ringStart;if(S0){pl.x=S0[0];pl.z=S0[1];pl.h=S0[2];}else{pl.x=a[0];pl.z=a[1];pl.h=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);}NW.yh=NaN;pl.terrH=NW.H(pl.x,pl.z);NW.yh=pl.terrH;NWT.update(0,true);
-    CH.next=0;CH.t0=null;CH.lap=0;say('Giro dell\'anello a cronometro: il tempo parte al primo traguardo. '+r.length+' intermedi, circa '+Math.round(r.length*1.5)+' chilometri.');destMark.position.set(a[0],TH(a[0],a[1])+30,a[1]);destMark.visible=true;}}
-function chNewDelivery(first){const cands=NW.places.map((p,i)=>({p,i})).filter(o=>o.p.t!==1&&o.p.t!==5&&Math.hypot(o.p.x-pl.x,o.p.z-pl.z)>(first?1800:1500)&&Math.hypot(o.p.x-pl.x,o.p.z-pl.z)<9000);
-  if(!cands.length)return;const o=cands[(Math.random()*cands.length)|0],r=NWT.buildRoute('nwp_'+o.i);if(!r){return;}
-  route=r;r.started=true;destMark.position.set(r.dest.x,TH(r.dest.x,r.dest.z)+30,r.dest.z);destMark.visible=true;const lim=Math.round(r.P.len/15.5+25);CH.left+=lim;CH.dl={n:o.p.n,cargo:CARGO[(Math.random()*CARGO.length)|0],lim,t0:simT,hits:pl.hits};
-  say((first?'':'Consegna fatta! ')+'Porta '+CH.dl.cargo+' a '+o.p.n+'. Hai '+Math.floor(CH.left/60)+' minuti e '+Math.round(CH.left%60)+' secondi.');}
-function chArrive(){if(JOB.arrive())return true;if(MODE!=='deliv'||!CH.dl)return false;const D=CH.dl,hits=pl.hits-D.hits,pts=Math.max(20,100+Math.max(0,Math.round((D.lim-(simT-D.t0))*1.5))-hits*15);CH.score+=pts;CH.n++;ding(2);route=null;
-  pl.navMsg='+'+pts+' punti'+(hits?' ('+hits+' urti)':'');pl.navMsgT=3;CH.left+=10;chNewDelivery(false);return true;}
-function chTick(dt){const box=document.getElementById('chBox');if(!started||pl.ended||(MODE!=='deliv'&&MODE!=='ring')){box.style.display='none';return;}box.style.display='block';const fm=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
-  if(MODE==='deliv'){if(!paused)CH.left-=dt;if(CH.left<=0){CH.left=0;endRun('tempo');return;}box.innerHTML=`📦 <b>${CH.dl?CH.dl.cargo+' → '+CH.dl.n:'…'}</b><br>⏱ <b style="color:${CH.left<20?'#ff6b5b':'#fff'}">${fm(CH.left)}</b> · consegne ${CH.n} · punti ${CH.score}`;}
-  if(MODE==='ring'&&CH.ring){const r=CH.ring,p=r[CH.next%r.length];if(Math.hypot(pl.x-p[0],pl.z-p[1])<28){if(CH.t0==null){CH.t0=simT;ding(1);say('Via! Il cronometro è partito');}else{ding(1);const sp=simT-CH.t0;pl.navMsg='Intermedio '+CH.next+'/'+r.length+' · '+fm(sp)+'.'+String(Math.floor(sp*10%10));pl.navMsgT=2.5;}
-      CH.next++;if(CH.next>r.length){CH.lap=simT-CH.t0;endRun('giro');return;}const q=r[CH.next%r.length];destMark.position.set(q[0],TH(q[0],q[1])+30,q[1]);}
-    const t=CH.t0==null?0:simT-CH.t0;box.innerHTML=`🏁 <b>Giro dell'anello</b> · intermedio ${Math.min(CH.next,r.length)}/${r.length}<br>⏱ <b>${fm(t)}.${Math.floor(t*10%10)}</b> · km ${(Math.hypot(pl.x-p[0],pl.z-p[1])/1000).toFixed(1)} al prossimo`;}}
+// (v204) sfide a tempo, gara, carriera, lavori, taxi, polizia ed eventi tolti: Guido è un viaggio rilassante.
+// Restano oggetti vuoti con gli stessi nomi, così le chiamate sparse nel codice non vanno toccate una per una.
+const CH={dl:null,ring:null};
+function chStart(){}function chArrive(){return false;}function chTick(){const b=document.getElementById('chBox');if(b)b.style.display='none';}
+function chSummary(){return null;}function lbMenu(){return '';}
 // ================= RADIO GUIDO: lo speaker commenta le imprese di Guido =================
 const DJ={t:-99,q:null,lines:{
   velocita:['Qualcuno ha fretta oggi! Occhio all\'autovelox, Guido.','Piede pesante, eh? La multa arriva a casa.','Più piano, che le strade di Valdovia non scappano!'],
@@ -184,89 +167,9 @@ const DJ={t:-99,q:null,lines:{
     const e=document.getElementById('radioTag');if(e){e.textContent='🎙 Guido Radio: '+t;e.style.display='block';clearTimeout(this.q);this.q=setTimeout(()=>e.style.display='none',5000);}
     VOCE.speak(t,{dj:true,duck:true,pitch:1.18,rate:1.08,vol:0.9});}};
 
-// ================= CARRIERA: soldi, lavori, spese, garage =================
-const CAR={on:false,s:null,saveT:0,toastT:0,
-  def(){return{money:3000,own:{utilitaria:1},earned:0,spent:0,jobs:0,fines:0,best:{}};},
-  load(){try{this.s=Object.assign(this.def(),JSON.parse(localStorage.getItem('sim_career')||'null')||{});}catch(e){this.s=this.def();}},
-  save(){try{localStorage.setItem('sim_career',JSON.stringify(this.s));}catch(e){}},
-  owns(k){return !this.on||!!this.s.own[k]||!!(PHYS[k]&&PHYS[k].mission);},
-  fmt(v){return Math.round(v).toLocaleString('it-IT')+' €';},
-  add(v,why){if(!this.on||!v)return;this.s.money+=v;if(v>0)this.s.earned+=v;else this.s.spent-=v;this.save();
-    const e=document.getElementById('cashTag');if(e){e.textContent=(v>0?'+':'−')+this.fmt(Math.abs(v))+(why?' · '+why:'');e.className=v>0?'pos':'neg';e.style.display='block';clearTimeout(this.toastT);this.toastT=setTimeout(()=>e.style.display='none',3200);}},
-  price(k){return(PHYS[k]&&PHYS[k].price)||0;},
-  buy(k){if(!this.on||this.s.own[k])return false;const p=this.price(k);if(this.s.money<p){pl.navMsg='Ti mancano '+this.fmt(p-this.s.money)+' per comprarla';pl.navMsgT=3;return false;}
-    this.add(-p,'Acquisto '+PHYS[k].label);this.s.own[k]=1;this.save();ding(3);DJ.say('auto',true);return true;},
-  repairCost(){const D=pl.dmg||{};const t=(D.front||0)+(D.rear||0)+(D.left||0)+(D.right||0);return t<0.04?0:Math.round(t*pl.P.m*0.35+40);},
-  repair(){const c=this.repairCost();if(!c)return;this.add(-c,'Officina: riparazione');Object.keys(pl.dmg).forEach(k=>pl.dmg[k]=0);},
-  start(){this.load();this.on=true;JOB.cur=null;JOB.offers=[];if(!this.s.own[selKey]){selKey='utilitaria';}
-    say('Carriera: hai '+this.fmt(this.s.money)+'. Tasto K per vedere i lavori disponibili.');},
-  tick(dt){const e=document.getElementById('cashHud');if(!this.on||!started){if(e)e.style.display='none';return;}if(e){e.style.display='block';e.textContent='💶 '+this.fmt(this.s.money)+(JOB.cur?' · '+JOB.cur.short():'');}
-    this.saveT+=dt;if(this.saveT>15){this.saveT=0;this.save();}
-    if(pl.cleanKm!=null&&(pl.km||0)-pl.cleanKm>10&&!pl.djClean){pl.djClean=true;DJ.say('pulito');}}};
-CAR.load();
-
-// ---- lavori: consegne con qualsiasi mezzo, merci col camion, taxi col taxi, cronoscalate in montagna ----
-const JOB={cur:null,offers:[],pax:null,
-  places(min,max,from){const f=from||pl;return NW.places.map((p,i)=>({p,i})).filter(o=>!o.p.home&&o.p.t!==5&&Math.hypot(o.p.x-f.x,o.p.z-f.z)>min&&Math.hypot(o.p.x-f.x,o.p.z-f.z)<max);},
-  rnd(a){return a[(Math.random()*a.length)|0];},
-  make(){const O=[],near=this.places(400,2500),far=this.places(2500,9000);
-    if(near.length&&far.length){const a=this.rnd(near),b=this.rnd(this.places(1800,8000,a.p));if(b){const d=Math.hypot(a.p.x-b.p.x,a.p.z-b.p.z);O.push({k:'cons',t:'Consegna: '+this.rnd(CARGO),from:a,to:b,pay:Math.round(50+d*0.035),need:null,d});}}
-    {const C=NW.cities.filter(c=>Math.hypot(c.wx-pl.x,c.wz-pl.z)<7000);const a=this.rnd(near.length?near:far),b=far.length?this.rnd(far):null;if(a&&b){const d=Math.hypot(a.p.x-b.p.x,a.p.z-b.p.z)+1500;O.push({k:'merci',t:'Trasporto merci: '+this.rnd(['bancali di piastrelle','sacchi di cemento','tondini di ferro','casse di vino','legname','fieno']),from:a,to:b,pay:Math.round(180+d*0.06),need:'zil',d});}}
-    if(!ULTRA)O.push({k:'taxi',t:'Turno di taxi: clienti che fanno segno sul marciapiede',pay:null,need:'taxi'});
-    {const M=NW.roads.filter(R=>R.c===6&&R.n&&!R.b&&!R.t&&R.cum[R.N-1]>900);const byN=new Map();M.forEach(R=>{const e=byN.get(R.n);if(!e||R.cum[R.N-1]>e.cum[e.N-1])byN.set(R.n,R);});
-     const L=[...byN.values()].map(R=>{const h0=R.Hh[0],h1=R.Hh[R.N-1];return{R,up:Math.abs(h1-h0),rev:h1<h0};}).filter(o=>o.up>40).sort((a,b)=>b.up-a.up);
-     if(L.length){const o=L[(Math.random()*Math.min(3,L.length))|0],len=o.R.cum[o.R.N-1];O.push({k:'crono',t:'Cronoscalata: '+o.R.n+' ('+(len/1000).toFixed(1)+' km, +'+Math.round(o.up)+' m)',R:o.R,rev:o.rev,pay:Math.round(120+len*0.05),target:len/(17.5),need:null});}}
-    this.offers=O;return O;},
-  open(){if(!CAR.on){pl.navMsg='I lavori ci sono in modalità Carriera (menu)';pl.navMsgT=3;return;}if(pl.ended)return;const ov=document.getElementById('jobOv');if(!this.offers.length||!this.cur)this.make();
-    let h=`<h2>Lavori disponibili</h2><p class="note">Saldo: <b>${CAR.fmt(CAR.s.money)}</b> · lavori fatti: ${CAR.s.jobs}</p>`;
-    if(this.cur)h+=`<p>In corso: <b>${this.cur.t}</b> <button class="sm" id="jobDrop">Abbandona</button></p>`;
-    this.offers.forEach((o,i)=>{const lock=false,own=true;h+=`<div class="job"><b>${o.t}</b><span>${o.k==='taxi'?'tariffa a km + mance per la guida dolce':(o.k==='crono'?'premio fino a '+CAR.fmt(o.pay*2):'paga '+CAR.fmt(o.pay))+(o.from?' · ritiro a '+o.from.p.n+', consegna a '+o.to.p.n:'')}</span>`+
-      (lock?`<i>${own?'Serve '+PHYS[o.need].label+': prendilo dal garage':'Serve '+PHYS[o.need].label+' ('+CAR.fmt(CAR.price(o.need))+' nel garage di casa)'}</i>`:`<button class="sm" data-j="${i}">Accetta</button>`)+'</div>';});
-    h+=`<button class="sm" id="jobNew">Altre offerte</button> <button id="jobClose">Chiudi</button>`;
-    ov.firstElementChild.innerHTML=h;ov.style.display='flex';paused=true;
-    ov.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{this.accept(this.offers[+b.dataset.j]);this.close();});
-    const dr=document.getElementById('jobDrop');if(dr)dr.onclick=()=>{this.drop();this.close();};
-    document.getElementById('jobNew').onclick=()=>{this.make();this.open();};document.getElementById('jobClose').onclick=()=>this.close();},
-  close(){document.getElementById('jobOv').style.display='none';paused=false;},
-  go(x,z,id){if(id!=null){const r=NWT.buildRoute('nwp_'+id);if(r){route=r;r.started=true;}}else route=null;destMark.position.set(x,TH(x,z)+30,z);destMark.visible=true;},
-  accept(o){this.drop(true);const J=Object.assign({},o,{st:0,t0:simT,hits:pl.hits,harsh:0});this.cur=J;if(o.need&&selKey!==o.need&&started&&MODE!=='taxi'){J.prevKey=selKey;try{switchCar(o.need);}catch(e){}if(pl.navMsg!=null){pl.navMsg='Per questo lavoro guidi: '+PHYS[o.need].label;pl.navMsgT=3;}}
-    J.short=()=>J.k==='taxi'?(this.pax?'🚕 a '+this.pax.to.p.n:'🚕 cerca clienti'):J.k==='crono'?(J.st===2?'⏱ '+fmtT(simT-J.tc):'⏱ vai alla partenza'):(J.st===0?'📦 ritiro a '+J.from.p.n:'📦 a '+J.to.p.n);
-    if(J.k==='cons'||J.k==='merci'){this.go(J.from.p.x,J.from.p.z,J.from.i);say((J.k==='merci'?'Carico da ritirare a ':'Ritira il pacco a ')+J.from.p.n);}
-    if(J.k==='taxi'){say('Turno di taxi iniziato: cerca chi fa segno sul marciapiede in città');destMark.visible=false;route=null;}
-    if(J.k==='crono'){const R=J.R,i=J.rev?R.N-1:0;J.sx=R.X[i];J.sz=R.Z[i];J.cp=[];const n=Math.max(3,Math.floor(R.cum[R.N-1]/500));for(let q=1;q<=n;q++){const s=R.cum[R.N-1]*q/n,s2=J.rev?R.cum[R.N-1]-s:s;let k=0;while(k<R.N-2&&R.cum[k+1]<s2)k++;J.cp.push([R.X[k],R.Z[k]]);}
-      this.go(J.sx,J.sz,null);say('Vai alla partenza della cronoscalata (il segnale sulla mappa), poi fermati per il via');}},
-  drop(silent){if(this.pax){this.paxRemove();}if(this.cur&&!silent){pl.navMsg='Lavoro abbandonato';pl.navMsgT=2.5;}if(this.cur&&this.cur.prevKey&&started){const k=this.cur.prevKey;this.cur.prevKey=null;try{switchCar(k);}catch(e){}}this.cur=null;route=null;destMark.visible=false;},
-  pay(base){const J=this.cur,hits=pl.hits-J.hits,D=pl.dmg||{},dm=(D.front||0)+(D.rear||0)+(D.left||0)+(D.right||0);let p=base*Math.max(0.3,1-hits*0.08-dm*0.6);return Math.round(p);},
-  arrive(){const J=this.cur;if(!J||!CAR.on)return false;
-    if(J.k==='cons'||J.k==='merci'){if(J.st===0){J.st=1;J.hits=pl.hits;ding(1);this.go(J.to.p.x,J.to.p.z,J.to.i);say((J.k==='merci'?'Caricato! Ora vai a ':'Pacco ritirato. Consegna a ')+J.to.p.n);return true;}
-      const p=this.pay(J.pay);CAR.add(p,J.k==='merci'?'Merce consegnata':'Consegna');CAR.s.jobs++;CAR.save();ding(2);DJ.say('lavoro',true);if(this.cur&&this.cur.prevKey){const k=this.cur.prevKey;setTimeout(()=>{try{switchCar(k);}catch(e){}},2500);}this.cur=null;this.offers=[];route=null;destMark.visible=false;say('Lavoro completato: '+CAR.fmt(p));return true;}
-    if(J.k==='taxi'&&this.pax&&this.pax.on){this.paxDrop();return true;}
-    return false;},
-  // ---- taxi ----
-  paxSpawn(){if(!NW)return;const ch=Math.cos(pl.h),sh=-Math.sin(pl.h);for(let tr=0;tr<12;tr++){const d=90+Math.random()*220,a=(Math.random()-0.5)*1.6,x=pl.x+(ch*Math.cos(a)-sh*Math.sin(a))*d,z=pl.z+(sh*Math.cos(a)+ch*Math.sin(a))*d;
-      if(!NW.cityAt(x,z))continue;const q=NW.roadAt(x,z,30);if(!q||!NW.swRoad(q.R)||q.R.b||q.R.t)continue;const R=q.R,ax=R.X[q.i],az=R.Z[q.i],ex=R.X[q.i+1]-ax,ez=R.Z[q.i+1]-az,L=Math.hypot(ex,ez)||1,nx=-ez/L,nz=ex/L,sd=Math.random()<0.5?1:-1;
-      const px=ax+ex*q.t+nx*sd*(R.w/2+1.6),pz=az+ez*q.t+nz*sd*(R.w/2+1.6),dests=this.places(900,5500,{x:px,z:pz});if(!dests.length)return;
-      const P=PPL?PPL.make(Math.random()<0.5?'woman':'man'):null,g=new THREE.Group();if(P)g.add(P.w);else g.add(makePed());g.position.set(px,NW.H(px,pz),pz);g.rotation.y=Math.atan2(-nx*sd,-nz*sd)-Math.PI/2;scene.add(g);
-      this.pax={g,P,x:px,z:pz,to:this.rnd(dests),on:false,wait:0};this.go(px,pz,null);pl.navMsg='🙋 Un cliente fa segno più avanti!';pl.navMsgT=3;return;}},
-  paxRemove(){if(this.pax&&this.pax.g){scene.remove(this.pax.g);}this.pax=null;},
-  paxDrop(){const X=this.pax,J=this.cur,km=X.dist/1000,base=10+km*14,smooth=Math.max(0,1-J.harsh*0.12-(pl.hits-X.hits)*0.25),tip=Math.round(base*0.3*smooth*10)/10,p=Math.round(this.pay(base))+tip;
-    CAR.add(p,'Corsa taxi'+(tip>0.5?' (mancia '+tip.toFixed(1).replace('.',',')+' €)':''));CAR.s.jobs++;CAR.save();ding(2);
-    say(smooth>0.7?'Grazie, guida bellissima! Tenga il resto.':smooth>0.3?'Grazie, arrivederci.':'Mamma mia che corsa… ecco i soldi, niente mancia.');if(smooth>0.7)DJ.say('lavoro');
-    const g=X.g;g.position.set(pl.x+Math.sin(pl.h)*2.2,TH(pl.x,pl.z),pl.z+Math.cos(pl.h)*2.2);g.visible=true;scene.add(g);setTimeout(()=>scene.remove(g),9000);this.pax=null;route=null;destMark.visible=false;J.next=simT+4;},
-  tick(dt){const J=this.cur;if(!J||!CAR.on||!started||pl.ended)return;
-    if(J.need&&selKey!==J.need){pl.navMsg='Questo lavoro si fa con '+PHYS[J.need].label;pl.navMsgT=1;}
-    if(J.k==='taxi'&&selKey==='taxi'){const X=this.pax;{const tb=pl.mesh.userData.taxiB;if(tb)tb.emissiveIntensity=X&&X.on?0:1.8;}
-      if(!X){if(simT>(J.next||0))this.paxSpawn();return;}
-      if(!X.on){X.wait+=dt;if(X.P)PPL.wave(X.P,simT);const d=Math.hypot(pl.x-X.x,pl.z-X.z);
-        if(d<9&&Math.abs(pl.vx)<0.6){X.on=true;X.km0=pl.km;X.hits=pl.hits;J.harsh=0;X.dist=Math.hypot(X.to.p.x-X.x,X.to.p.z-X.z)*1.25;scene.remove(X.g);ding(1);this.go(X.to.p.x,X.to.p.z,X.to.i);say('Buongiorno! Mi porti a '+X.to.p.n+', per favore.');}
-        else if(d>700||X.wait>150){this.paxRemove();J.next=simT+3;}return;}
-      // corsa in atto: guida dolce = mancia
-      const ha=Math.abs(pl.ax||0),la=Math.abs(pl.ay||0);if((ha>3.6||la>4.2)&&simT-(J.hT||0)>1.2){J.harsh++;J.hT=simT;if(J.harsh===3)say('Piano, per favore!');}return;}
-    if(J.k==='crono'){if(J.st===0){if(Math.hypot(pl.x-J.sx,pl.z-J.sz)<30){if(Math.abs(pl.vx)<0.5){J.st=1;J.cd=3.5;say('Pronti… via al verde!');}else{pl.navMsg='Fermati alla partenza';pl.navMsgT=0.5;}}return;}
-      if(J.st===1){J.cd-=dt;pl.navMsg='Partenza tra '+Math.ceil(J.cd);pl.navMsgT=0.3;if(J.cd<=0){J.st=2;J.tc=simT;J.ci=0;ding(1);const c=J.cp[0];this.go(c[0],c[1],null);}return;}
-      if(J.st===2){const c=J.cp[J.ci];if(Math.hypot(pl.x-c[0],pl.z-c[1])<30){J.ci++;ding(1);if(J.ci>=J.cp.length){const t=simT-J.tc,k=Math.max(0,Math.min(2,1+(J.target-t)/J.target*2)),p=Math.round(this.pay(J.pay*k));
-            const bk=J.R.n,old=CAR.s.best[bk];if(!old||t<old)CAR.s.best[bk]=t;CAR.add(p,'Cronoscalata '+fmtT(t)+(old&&t<old?' · record!':''));CAR.s.jobs++;CAR.save();DJ.say('lavoro',true,'Cronoscalata '+bk+' chiusa in '+fmtT(t)+'!');this.cur=null;destMark.visible=false;route=null;return;}
-          const q=J.cp[J.ci];this.go(q[0],q[1],null);pl.navMsg='Intermedio '+J.ci+'/'+J.cp.length+' · '+fmtT(simT-J.tc);pl.navMsgT=2;}}}}};
+const CAR={on:false,s:{money:0,own:{},best:{},jobs:0,earned:0,spent:0,fines:0},load(){},save(){},owns(){return true;},fmt(v){return Math.round(v).toLocaleString('it-IT')+' €';},
+  add(){},price(){return 0;},buy(){return false;},repairCost(){return 0;},repair(){},start(){},tick(){const e=document.getElementById('cashHud');if(e)e.style.display='none';}};
+const JOB={cur:null,offers:[],pax:null,accept(){},arrive(){return false;},open(){},close(){},drop(){},tick(){}};
 window.__c={get CAR(){return CAR;},get JOB(){return JOB;},get POL(){return POL;},get EVT(){return EVT;},get DJ(){return DJ;}};
 
 // ================= FUMO: gomme che sgommano o slittano, e gas di scarico (quantità diversa per ogni mezzo) =================
@@ -304,89 +207,8 @@ const SMOKE=(()=>{const N=QG.lo?220:650,pos=new Float32Array(N*3),col=new Float3
 
 function fmtT(x){return Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0')+'.'+Math.floor(x*10%10);}
 
-// ================= PATTUGLIA: più punti persi, più è probabile che arrivi =================
-const POL={c:null,trail:[],tT:0,
-  onInfr(kind){const mode=CFG.pol||'tutto';if(ULTRA||!NW||this.c||this.sc||!started||mode==='multe'||mode==='no')return;const lic=pl.lic??20,p=(kind==='pedone'?0.9:Math.min(0.9,0.22+(20-lic)*0.035))*(mode==='rara'?0.3:1);if(Math.random()<p)setTimeout(()=>this.spawn(kind),2500);},
-  spawn(kind){if(ULTRA||this.c||pl.ended||!started)return;const m=makeCar('cop',0xf4f4f2,true,false);const bar=new THREE.Group();const T=TYPES.cop;
-    const bM=new THREE.MeshBasicMaterial({color:0x1a4dff}),rM=new THREE.MeshBasicMaterial({color:0x0a1030});const l1=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.1,0.5),bM),l2=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.1,0.5),rM);l1.position.z=-0.3;l2.position.z=0.3;bar.add(l1,l2);bar.position.set(-0.2,(T.roofY||T.H)+0.06,0);m.add(bar);
-    {const s=new THREE.Mesh(new THREE.BoxGeometry(T.L*0.62,0.12,T.W+0.01),new THREE.MeshStandardMaterial({color:0x1f3f9a}));s.position.set(0,0.62,0);m.add(s);}
-    scene.add(m);const tr=this.trail;let i=Math.max(0,tr.length-1);let back=0;while(i>0&&back<230){back+=Math.hypot(tr[i][0]-tr[i-1][0],tr[i][1]-tr[i-1][1]);i--;}
-    const pre=back<150||!tr.length,st=pre?[pl.x-Math.cos(pl.h)*160,pl.z+Math.sin(pl.h)*160]:tr[i];this.c={m,l1,l2,bM,rM,i:pre?Math.max(0,tr.length-1):i,f:0,x:st[0],z:st[1],v:20,hold:0,lost:0,why:kind,pre};
-    this.siren=initSiren();say('Una pattuglia ti sta seguendo: accosta e fermati');pl.navMsg='🚓 Polizia! Accosta e fermati';pl.navMsgT=4;},
-  end(caught){const c=this.c;if(!c)return;if(caught){const f=kind2fine(c.why);CAR.add(-f,'Verbale della polizia');if(!CAR.on){pl.fines=(pl.fines||0)+f;}say('Fermato dalla polizia: verbale di '+f+' euro');DJ.say('presa',true);}
-    else{say('Hai seminato la pattuglia');DJ.say('seminata',true);}
-    if(this.siren)this.siren.stop();this.siren=null;const m=c.m;this.c=null;setTimeout(()=>scene.remove(m),caught?6000:100);},
-  tick(dt){if(!started||!isFinite(pl.x))return;this.tT-=dt;if(this.tT<=0){this.tT=0.2;const L=this.trail,lx=L.length?L[L.length-1]:null;if(!lx||!(Math.hypot(lx[0]-pl.x,lx[1]-pl.z)<=2))L.push([pl.x,pl.z]);if(L.length>900){L.splice(0,300);if(this.c)this.c.i=Math.max(0,this.c.i-300);}}
-    const c=this.c;if(!c||this.sc)return;const L=this.trail;if(!isFinite(c.x)||!isFinite(c.v)){c.x=pl.x-Math.cos(pl.h)*150;c.z=pl.z+Math.sin(pl.h)*150;c.v=20;c.i=Math.max(0,L.length-1);c.f=0;}
-    // segue la scia del giocatore: sulle stesse strade, senza scorciatoie
-    const dPl=Math.hypot(pl.x-c.x,pl.z-c.z),vp=Math.hypot(pl.vx,pl.vy);c.age=(c.age||0)+dt;const vt=dPl>40?Math.max(16,vp>12?vp*(dPl<150?1.02:0.96):vp+9):dPl>14?vp+3:Math.min(vp,dPl>9?4:0);   // chi corre si può sempre seminare: oltre i 150 m la pattuglia perde terreno
-    c.v+=(Math.min(46,vt)-c.v)*Math.min(1,dt*1.5);let mv=c.v*dt;
-    if(c.pre){const t=L[c.i]||[pl.x,pl.z],dx=t[0]-c.x,dz=t[1]-c.z,dd=Math.hypot(dx,dz);if(dd<3)c.pre=false;else{const k=Math.min(1,mv/dd);c.x+=dx*k;c.z+=dz*k;mv=0;c.m.rotation.y=Math.atan2(-dz,dx);}}
-    while(!c.pre&&mv>0&&c.i<L.length-1){const a=L[c.i],b=L[c.i+1],sl=Math.hypot(b[0]-a[0],b[1]-a[1])||0.01,rem=sl*(1-c.f);if(mv<rem){c.f+=mv/sl;mv=0;}else{mv-=rem;c.i++;c.f=0;}}
-    if(c.pre){}else if(c.i>=L.length-1){c.x=L[L.length-1][0];c.z=L[L.length-1][1];}else{const a=L[c.i],b=L[c.i+1];c.x=a[0]+(b[0]-a[0])*c.f;c.z=a[1]+(b[1]-a[1])*c.f;const h=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);c.m.rotation.y+=(Math.atan2(Math.sin(h-c.m.rotation.y),Math.cos(h-c.m.rotation.y)))*Math.min(1,dt*6);}
-    c.m.position.set(c.x,TH(c.x,c.z),c.z);const fl=Math.sin(simT*14)>0;c.l1.material=fl?c.bM:c.rM;c.l2.material=fl?c.rM:c.bM;
-    if(this.siren)this.siren.set(dPl,simT);
-    if(dPl<22&&vp<1.2){c.hold+=dt;if(c.hold>2)this.stop();}else c.hold=Math.max(0,c.hold-dt*0.5);
-    if(dPl>380||(c.age>100&&dPl>150)){c.lost+=dt;if(c.lost>7)this.end(false);}else c.lost=0;},
-  // fermo: vista da fuori, l'agente scende, viene al finestrino, consegna il verbale, risale e la pattuglia riparte
-  stop(){const c=this.c;if(!c||this.sc)return;if(this.siren)this.siren.stop();this.siren=null;
-    const T=TYPES[selKey]||TYPES.volvo,V=new THREE.Vector3(),win=pl.mesh.localToWorld(V.set(0.15,0,-(T.W/2+0.75))).clone(),door=c.m.localToWorld(new THREE.Vector3(0.35,0,-(TYPES.berlina.W/2+0.6))).clone();
-    const o=makePed();if(o.userData.hi){o.userData.hi.visible=true;o.userData.lo.visible=false;}o.traverse(q=>{if(q.isMesh&&q.material&&q.material.color){q.material=q.material.clone();q.material.color.lerp(new THREE.Color(0x1d2a4a),0.65);}});
-    o.position.set(door.x,TH(door.x,door.z),door.z);scene.add(o);
-    this.sc={t:0,ph:'out',o,win,door,view,cam:pl.mesh.localToWorld(new THREE.Vector3(4.2,1.8,-5.2)).clone()};document.body.classList.add('cine');if(view==='cockpit'){view='chase';applyView();}
-    pl.navMsg='🚓 Fermo di polizia';pl.navMsgT=3;say('Patente e libretto, prego');},
-  scTick(dt){const S=this.sc,c=this.c;if(!S)return;S.t+=dt;pl.vx=pl.vy=0;pl.hb=true;
-    const o=S.o,mx=o.userData.mixer,walk=(a,b,sp)=>{const dx=b.x-o.position.x,dz=b.z-o.position.z,d=Math.hypot(dx,dz);if(d<0.15)return true;const k=Math.min(1,sp*dt/d);o.position.x+=dx*k;o.position.z+=dz*k;o.position.y=TH(o.position.x,o.position.z);o.rotation.y=Math.atan2(-dz,dx);if(mx)mx.update(dt);return false;};
-    if(S.ph==='out'){if(walk(S.door,S.win,1.3)){S.ph='talk';S.t=0;o.rotation.y=Math.atan2(-(pl.z-o.position.z),pl.x-o.position.x);}}
-    else if(S.ph==='talk'){if(S.t>4.5){S.ph='back';const f=kind2fine(c.why);if(CFG.pol!=='no'){CAR.add(-f,'Verbale della polizia');if(!CAR.on)pl.fines=(pl.fines||0)+f;}say('Verbale di '+f+' euro. Buona giornata');pl.navMsg='🧾 Verbale: '+f+' €';pl.navMsgT=4;DJ.say('presa',true);}}
-    else if(S.ph==='back'){if(walk(S.win,S.door,1.4)){S.ph='go';S.t=0;scene.remove(o);S.v=0;}}
-    else if(S.ph==='go'){S.v=Math.min(16,S.v+dt*3.5);const h=c.m.rotation.y;c.m.position.x+=Math.cos(h)*S.v*dt;c.m.position.z-=Math.sin(h)*S.v*dt;c.m.position.y=TH(c.m.position.x,c.m.position.z);
-      if(S.t>5){const m=c.m;scene.remove(m);this.c=null;const v0=S.view;this.sc=null;pl.hb=false;document.body.classList.remove('cine');if(v0!==view){view=v0;applyView();}}}},
-  cam(dt){const S=this.sc;if(!S)return false;camera.position.copy(S.cam);camera.lookAt(S.win.x,S.win.y+1.2,S.win.z);return true;}};
-function kind2fine(k){return k==='pedone'?300:k==='rosso'?200:k==='velocita'?180:120;}
-function initSiren(){if(!AC)return null;const o=AC.createOscillator();o.type='square';const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=2000;const g=AC.createGain();g.gain.value=0;o.connect(f).connect(g).connect(ACOUT());o.start();
-  return{set(d,t){if(!isFinite(d))return;const hi=((t/0.55)|0)%2;o.frequency.setTargetAtTime(hi?880:660,AC.currentTime,0.01);g.gain.setTargetAtTime(Math.min(0.12,0.12/(1+(d/25)**2)),AC.currentTime,0.08);},stop(){g.gain.setTargetAtTime(0,AC.currentTime,0.1);setTimeout(()=>{try{o.stop();}catch(e){}},500);}};}
-
-// ================= EVENTI NEL MONDO: mercato, incidente con coda, nebbia serale in montagna =================
-const EVT={t:40,list:[],acc:null,
-  hour(){return TIME==='cycle'?CLOCK:TIME==='night'?0:TIME==='sunset'?19:11;},
-  tick(dt){if(ULTRA||!NW||!started||pl.ended)return;this.t-=dt;
-    this.list=this.list.filter(e=>{const far=Math.hypot(e.x-pl.x,e.z-pl.z)>2200&&simT-e.t0>60;if(far||simT-e.t0>600){this.remove(e);return false;}return true;});
-    if(this.t>0)return;this.t=70+Math.random()*80;if(this.list.length>=2)return;
-    const h=this.hour();if(h>7&&h<14&&Math.random()<0.55&&this.market())return;this.accident();},
-  remove(e){e.objs.forEach(o=>scene.remove(o));if(e.dyn)NWT.remDyn(e.dyn);if(this.acc===e)this.acc=null;},
-  // tratto di strada adatto a una certa distanza dal giocatore
-  findSeg(test,dmin,dmax){for(let tr=0;tr<40;tr++){const a=Math.random()*6.283,d=dmin+Math.random()*(dmax-dmin),x=pl.x+Math.cos(a)*d,z=pl.z+Math.sin(a)*d,q=NW.roadAt(x,z,40);if(!q||q.R.b||q.R.t||!test(q.R,x,z))continue;
-      const R=q.R,i=q.i;if(R.cum[R.N-1]<80)continue;return{R,i:Math.min(i,R.N-2)};}return null;},
-  box(w,h,d,col,x,y,z,ry,em){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:col,roughness:0.8,emissive:em||0}));m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=true;scene.add(m);return m;},
-  market(){const S=this.findSeg((R,x,z)=>R.c>=6&&R.c<=7&&!!NW.cityAt(x,z),300,1000);if(!S)return false;const R=S.R;let a=S.i,b=S.i,L=0;while(b<R.N-2&&L<60){L+=R.cum[b+1]-R.cum[b];b++;}if(L<35)return false;
-    const objs=[],segs=[],ang=i=>Math.atan2(-(R.Z[i+1]-R.Z[i]),R.X[i+1]-R.X[i]),COL=[0xc8202a,0x2a6fd1,0x2f9e44,0xf0b400,0xffffff];
-    // bancarelle con tendoni colorati lungo la via, transenne bianche e rosse alle due estremità
-    for(let s=6;s<L-4;s+=7){let k=a;while(k<b&&R.cum[k+1]-R.cum[a]<s)k++;const t=(s-(R.cum[k]-R.cum[a]))/Math.max(0.1,R.cum[k+1]-R.cum[k]),x=R.X[k]+(R.X[k+1]-R.X[k])*t,z=R.Z[k]+(R.Z[k+1]-R.Z[k])*t,y=NW.H(x,z),ry=ang(k),nx=Math.sin(ry),nz=Math.cos(ry);
-      for(const sd of [-1,1]){const ox=x+nx*sd*R.w*0.28,oz=z+nz*sd*R.w*0.28;objs.push(this.box(2.6,0.9,1.4,0x8b5a2b,ox,y+0.45,oz,ry),this.box(3.0,0.08,1.9,COL[(Math.random()*5)|0],ox,y+2.3,oz,ry));
-        for(const px of [-1.3,1.3])for(const pz of [-0.8,0.8]){const p=this.box(0.06,2.3,0.06,0x444444,ox+Math.cos(ry)*px+nx*pz,y+1.15,oz-Math.sin(ry)*px+nz*pz,ry);objs.push(p);}
-        for(let q=0;q<4;q++)objs.push(this.box(0.4,0.25,0.35,[0xff8c00,0xd62828,0x6a994e,0xffd60a][q],ox+Math.cos(ry)*(-0.9+q*0.6),y+1.02,oz-Math.sin(ry)*(-0.9+q*0.6),ry));}}
-    for(const k of [a,b]){const x=R.X[k],z=R.Z[k],y=NW.H(x,z),ry=ang(Math.min(k,R.N-2)),nx=Math.sin(ry),nz=Math.cos(ry),hw=R.w/2;objs.push(this.box(R.w,0.9,0.25,0xf2f2f2,x,y+0.6,z,ry),this.box(R.w,0.18,0.27,0xc8202a,x,y+0.75,z,ry));segs.push([x-nx*hw,z-nz*hw,x+nx*hw,z+nz*hw]);}
-    const e={k:'mercato',x:R.X[a],z:R.Z[a],t0:simT,objs,dyn:NWT.addDyn(segs)};this.list.push(e);const c=NW.cityAt(R.X[a],R.Z[a]);
-    DJ.say('',true,'Oggi c\'è il mercato in '+(R.n||'centro')+(c?' a '+c.n:'')+': strada chiusa, prendete un\'altra via.');if(!(window.RADIO_LBL||'').includes('Guido Radio')){pl.navMsg='🧺 Mercato in '+(R.n||'centro')+(c?' a '+c.n:'')+': strada chiusa';pl.navMsgT=4;}return true;},
-  accident(){const S=this.findSeg((R,x,z)=>R.c<=5&&!NW.cityAt(x,z),500,1400);if(!S)return false;const R=S.R,i=S.i,x=R.X[i],z=R.Z[i],y=NW.H(x,z),ry=Math.atan2(-(R.Z[i+1]-R.Z[i]),R.X[i+1]-R.X[i]),nx=Math.sin(ry),nz=Math.cos(ry),fx=Math.cos(ry),fz=-Math.sin(ry);
-    const objs=[],side=R.o?1:(Math.random()<0.5?1:-1),lo=side*R.w*0.25;const K=['volvo','wagoneer','miner','utilitaria'],C=[0x8a1f1f,0x1c2a44,0xbfc3c7,0x3e4a3b];
-    for(let q=0;q<2;q++){const m=makeCar(K[(Math.random()*4)|0],C[(Math.random()*4)|0],true,false);const px=x+fx*(q*4.2)+nx*(lo+(q?0.6:-0.4)),pz=z+fz*(q*4.2)+nz*(lo+(q?0.6:-0.4));m.position.set(px,NW.H(px,pz),pz);m.rotation.y=ry+(q?0.55:-0.35);scene.add(m);objs.push(m);}
-    {const m=makeCar('cop',0xf4f4f2,true,false);const px=x-fx*14+nx*lo,pz=z-fz*14+nz*lo;m.position.set(px,NW.H(px,pz),pz);m.rotation.y=ry;scene.add(m);objs.push(m);const T=TYPES.cop;const l=this.box(0.22,0.1,1,0x1a4dff,0,0,0,0,0x1a4dff);l.position.set(-0.2,(T.roofY||T.H)+0.06,0);l.rotation.y=0;m.add(l);objs.push(l);}
-    for(let q=0;q<7;q++){const px=x-fx*(26-q*4)+nx*(lo-side*(1.2+q*0.28)),pz=z-fz*(26-q*4)+nz*(lo-side*(1.2+q*0.28));const c=new THREE.Mesh(new THREE.ConeGeometry(0.18,0.55,10),new THREE.MeshStandardMaterial({color:0xff5a00,emissive:0x331000}));c.position.set(px,NW.H(px,pz)+0.28,pz);scene.add(c);objs.push(c);}
-    const segs=[];{const a0=-30,a1=8,o0=lo-side*R.w*0.25,o1=lo+side*R.w*0.25;[[a0,o0,a1,o0],[a0,o1,a1,o1],[a0,o0,a0,o1],[a1,o0,a1,o1]].forEach(([s0,q0,s1,q1])=>segs.push([x+fx*s0+nx*q0,z+fz*s0+nz*q0,x+fx*s1+nx*q1,z+fz*s1+nz*q1]));}
-    const e={k:'incidente',x,z,t0:simT,objs,dyn:NWT.addDyn(segs)};this.list.push(e);this.acc=e;
-    DJ.say('',true,'Notizie dal traffico: incidente su '+(R.n||'una statale')+', code e rallentamenti. Prudenza!');if(!(window.RADIO_LBL||'').includes('Guido Radio')){pl.navMsg='⚠ Incidente su '+(R.n||'una statale')+': coda e rallentamenti';pl.navMsgT=4;}return true;}};
-
-function chSummary(reason,rows){const fm=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0')+'.'+Math.floor(x*10%10);const day=new Date().toLocaleDateString('it-IT');
-  if(MODE==='deliv'){const e={s:CH.score,n:CH.n,car:pl.P.label,d:day};const pos=CH.n||CH.score?lbAdd('deliv',e,(a,b)=>b.s-a.s):-1;
-    rows.unshift(['Consegne',CH.n],['Punti',CH.score+(pos===0?' · nuovo record!':pos>0?' · '+(pos+1)+'° in classifica':'')]);rows.push(['Classifica consegne',lbHtml('deliv',e=>`${e.s} punti · ${e.n} consegne · ${e.car} · ${e.d}`)]);return reason==='tempo'?'Tempo scaduto!':null;}
-  if(MODE==='ring'){if(reason==='giro'){const e={t:CH.lap,car:pl.P.label,k:selKey,d:day};const pos=lbAdd('ring_'+selKey,e,(a,b)=>a.t-b.t);rows.unshift(['Tempo sul giro',fm(CH.lap)+(pos===0?' · nuovo record!':' · '+(pos+1)+'° in classifica')]);}
-    rows.push(['Classifica giro ('+pl.P.label+')',lbHtml('ring_'+selKey,e=>`${fm(e.t)} · ${e.d}`)]);return reason==='giro'?'Giro completato!':null;}
-  return null;}
-function lbMenu(m){const fm=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0')+'.'+Math.floor(x*10%10);
-  if(m==='deliv')return'<b>Classifica consegne</b>'+lbHtml('deliv',e=>`${e.s} punti · ${e.n} consegne · ${e.car} · ${e.d}`)+'<span class="note">Porta il carico alla destinazione prima che scada il tempo: ogni consegna aggiunge tempo. Gli urti tolgono punti.</span>';
-  if(m==='ring')return'<b>Classifica giro dell\'anello ('+(PHYS[selKey]?PHYS[selKey].label:'')+')</b>'+lbHtml('ring_'+selKey,e=>`${fm(e.t)} · ${e.d}`)+'<span class="note">Si parte in autostrada: passa tutti gli intermedi (colonna blu) e torna al via.</span>';return'';}
+const POL={c:null,sc:null,trail:[],onInfr(){},end(){},tick(){},scTick(){},cam(){}};
+const EVT={list:[],acc:null,tick(){},remove(){}};
 // freni ad aria del camion: sbuffo quando si ferma
 let hissArm=false;
 function airHiss(){if(!AC)return;const t=AC.currentTime,n=AC.createBufferSource(),b=AC.createBuffer(1,AC.sampleRate*0.8,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,1.5);n.buffer=b;

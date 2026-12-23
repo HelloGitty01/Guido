@@ -101,7 +101,7 @@ addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPU
   if(A==='map'&&started&&!pl.ended&&menu.style.display!=='flex'){mapToggle();e.preventDefault();return;}
   if(A==='photo'&&started&&!pl.ended&&menu.style.display!=='flex'){SHOT.take();e.preventDefault();return;}
   if(A==='rec'&&started)recToggle();
-  if(e.code==='KeyK'&&started&&!pl.ended&&menu.style.display!=='flex'){const ov=document.getElementById('jobOv');if(ov.style.display==='flex')JOB.close();else JOB.open();e.preventDefault();return;}
+  if(false&&e.code==='KeyK'&&started&&!pl.ended&&menu.style.display!=='flex'){const ov=document.getElementById('jobOv');if(ov.style.display==='flex')JOB.close();else JOB.open();e.preventDefault();return;}
   if(A==='pause'&&started)togglePause();
   if(started&&!paused){
     if(A==='view')toggleView();

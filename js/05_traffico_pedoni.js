@@ -257,14 +257,10 @@ function animPed(p,q,v,dt){const m=p.m,vis=Math.abs(q.x-camera.position.x)+Math.
   m.position.set(q.x,p.edge.cross?0.02:CURB,q.z);m.rotation.y=Math.atan2(-q.dz,q.dx);p.ph+=v*dt*5.5;if(m.userData.mixer){const near=Math.abs(q.x-camera.position.x)+Math.abs(q.z-camera.position.z)<(MOBILE?34:55);m.userData.hi.visible=near;m.userData.lo.visible=!near;if(near){if(v>0)m.userData.mixer.update(dt*v/1.25);return;}}const sw=v>0?Math.sin(p.ph)*0.5:0;
   m.userData.legs[0].rotation.z=sw;m.userData.legs[1].rotation.z=-sw;m.userData.arms[0].rotation.z=-sw*0.7;m.userData.arms[1].rotation.z=sw*0.7;}
 // ---- patente a punti: le infrazioni tolgono punti (e nelle sfide punti o secondi); a zero la patente viene ritirata ----
-function licTxt(){return pl.lic==null?'':' · 🪪 '+pl.lic+'/20';}
+function licTxt(){return '';}
 function penalty(kind){if(!started||pl.ended)return;const T={pedone:[10,250,'Pedone investito'],rosso:[6,170,'Passato col rosso'],contromano:[4,0,'Contromano'],velocita:[3,170,'Eccesso di velocità']}[kind];if(!T)return;
-  if(pl.lic==null)pl.lic=20;pl.lic=Math.max(0,pl.lic-T[0]);pl.fines=(pl.fines||0)+T[1];pl.cleanKm=pl.km||0;
-  let ch='';if(MODE==='deliv'&&CH.dl){const sec=kind==='pedone'?15:5,pts=kind==='pedone'?60:20;CH.left=Math.max(0.5,CH.left-sec);CH.score=Math.max(0,CH.score-pts);ch=` · −${pts} punti, −${sec} s`;}
-  else if(MODE==='ring'&&CH.t0!=null){const sec=kind==='pedone'?10:3;CH.t0-=sec;ch=` · +${sec} s sul giro`;}
-  pl.infrMsg=`${T[2]}! −${T[0]} punti patente (${pl.lic}/20)`+(T[1]?` · multa ${T[1]} €`:'')+ch;pl.infrT=4;
-  if(T[1]&&CFG.pol!=='no')CAR.add(-T[1],'Multa: '+T[2].toLowerCase());DJ.say(kind);POL.onInfr(kind);
-  if(pl.lic<=0&&!pl.licGone){pl.licGone=true;say('Patente ritirata');setTimeout(()=>{pl.licGone=false;if(!pl.ended&&window.endRun)window.endRun('patente');},1500);}}
+  // (v204) niente punti patente, multe né fine corsa: solo un avviso discreto (Guido è un viaggio rilassante, non un esame)
+  pl.cleanKm=pl.km||0;pl.infrMsg=T[2];pl.infrT=2.5;DJ.say(kind);}
 // pedone urtato: cade, resta giù un attimo, si rialza, si spolvera e ti agita il pugno; niente fine corsa, ma punti patente e multa
 function pedHit(p,v){if(p.down)return;p.down=true;p.dT=0;const[wx,wz]=getWorldVel(),sp=Math.hypot(wx,wz)||1;p.push={x:wx/sp,z:wz/sp,s:Math.min(3.5,0.6+v*0.22)};p.base={x:p.m.position.x,y:p.m.position.y,z:p.m.position.z};p.ry=p.m.rotation.y;
   pl.pedHits=(pl.pedHits||0)+1;crashSound(2.2);whistle();penalty('pedone');}
