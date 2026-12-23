@@ -127,6 +127,7 @@ function mapDraw(){if(!MAP.on)return;const cv=document.getElementById('mapCv'),W
     for(let pass=0;pass<2;pass++)vis.forEach(R=>{const w=Math.max(1.2*dp,R.w*sc*(R.c===0?1.1:1));g.lineWidth=pass?w:w+2*dp;g.strokeStyle=pass?(R.c===0?'#f2b632':R.c===1?'#ecd78a':R.c>8?'#e4dfd4':'#ffffff'):'rgba(70,70,70,.7)';
       g.beginPath();for(let i=0;i<R.N;i++){const[x,z]=tp(R.X[i],R.Z[i]);i?g.lineTo(x,z):g.moveTo(x,z);}g.stroke();});}
   EXP.init();EXP.draw(g,tp,sc);
+  {const L=BELV.L||[];g.font=(15*dp)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';L.forEach(o=>{const[a,b]=tp(o.x,o.z);g.fillStyle='rgba(107,62,34,.9)';g.beginPath();g.arc(a,b,10*dp,0,7);g.fill();g.fillStyle='#fff';g.fillText('⛰',a,b+dp);});}
   if(route&&route.P){g.strokeStyle='#2f8cff';g.lineWidth=5*dp;g.lineCap='round';g.beginPath();route.P.pts.forEach((p,i)=>{const[a,b]=tp(p[0],p[1]);i?g.lineTo(a,b):g.moveTo(a,b);});g.stroke();const[dx,dz]=tp(route.dest.x,route.dest.z);g.fillStyle='#e23c3c';g.beginPath();g.arc(dx,dz,8*dp,0,7);g.fill();}
   if(CH.ring&&MODE==='ring'){CH.ring.forEach((p,i)=>{const[a,b]=tp(p[0],p[1]);g.fillStyle=i<CH.next?'#4cd964':i===CH.next?'#ffcc00':'rgba(255,255,255,.6)';g.beginPath();g.arc(a,b,(i===CH.next?7:4)*dp,0,7);g.fill();});}
   FUEL.st.forEach(f=>{const[a,b]=tp(f.x,f.z);g.font=(15*dp)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.beginPath();g.arc(a,b,10*dp,0,7);g.fill();g.fillText('⛽',a,b+1);});
@@ -296,6 +297,81 @@ const PCARD={list:null,got:{},want:null,t:0,
     box.innerHTML=L.map(o=>{const g=this.got[o.id];return g&&g.img?`<figure class="pc got" data-id="${o.id}"><img src="${g.img}" alt=""><figcaption>${o.n}</figcaption></figure>`:`<figure class="pc"><div class="q">${o.k==='alto'?'⛰':o.k==='acqua'?'🌊':'🏛'}</div><figcaption>${g?o.n:'??? · '+o.hint}</figcaption></figure>`;}).join('');
     box.querySelectorAll('figure.got').forEach(f=>{const o=L.find(q=>q.id===f.dataset.id),g=this.got[o.id];f.onclick=()=>LBX.show({src:g.img,cap:o.n,file:'cartolina_'+o.n.replace(/\W+/g,'_')+'.jpg'});});}};
 
+// ================= BELVEDERE: ti fermi nel punto panoramico e la camera esce dall'auto per guardare il paesaggio (v209) =================
+// I punti sono quelli più alti e quelli sull'acqua (gli stessi calcoli delle vecchie cartoline); ognuno ha panchina e cartello a lato strada.
+const BELV={L:null,on:false,t:0,still:0,cur:null,said:null,
+  list(){if(this.L)return this.L;const B=PCARD.build();if(!B)return null;this.L=B.filter(o=>o.k!=='città').map(o=>{
+      // direzione della vista: dove il terreno scende di più (o c'è acqua) entro un paio di chilometri
+      const h0=NW.Hg(o.x,o.z);let best=0,ba=0;for(let k=0;k<24;k++){const a=k/24*6.283;let s=0;for(const d of[400,900,1600]){const x=o.x+Math.cos(a)*d,z=o.z+Math.sin(a)*d;s+=(h0-NW.Hg(x,z))/d*300+(waterLv(x,z)?60:0);}if(s>best||k===0){best=s;ba=a;}}
+      return Object.assign({},o,{va:ba,h0});});this.L.forEach(o=>this.prop(o));return this.L;},
+  // panchina e cartello marrone «Belvedere», sul lato della strada che guarda il panorama
+  prop(o){try{const q=NW.roadAt(o.x,o.z,20);let x=o.x,z=o.z;if(q){const R=q.R,i=Math.min(q.i,R.N-2),ex=R.X[i+1]-R.X[i],ez=R.Z[i+1]-R.Z[i],l=Math.hypot(ex,ez)||1;let nx=-ez/l,nz=ex/l;if(nx*Math.cos(o.va)+nz*Math.sin(o.va)<0){nx=-nx;nz=-nz;}x=R.X[i]+ex*q.t+nx*(R.w/2+3);z=R.Z[i]+ez*q.t+nz*(R.w/2+3);}
+    const g=new THREE.Group(),y=NW.Hg(x,z),wood=new THREE.MeshStandardMaterial({color:0x7a5534,roughness:0.9}),iron=new THREE.MeshStandardMaterial({color:0x2e2e2e,roughness:0.6});
+    const box=(w,h,d,m,px,py,pz)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(px,py,pz);g.add(b);return b;};
+    box(1.8,0.06,0.42,wood,0,0.46,0);box(1.8,0.36,0.05,wood,0,0.72,-0.2);for(const sx of[-0.8,0.8]){box(0.06,0.46,0.4,iron,sx,0.23,0);}
+    const c=document.createElement('canvas');c.width=256;c.height=96;const t=c.getContext('2d');t.fillStyle='#6b3e22';t.fillRect(0,0,256,96);t.strokeStyle='#f3efe6';t.lineWidth=5;t.strokeRect(6,6,244,84);t.fillStyle='#f3efe6';t.font='bold 34px sans-serif';t.textAlign='center';t.fillText('BELVEDERE',128,60);
+    const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;box(0.07,2.2,0.07,iron,1.6,1.1,0.3);const sg=box(1.1,0.42,0.03,new THREE.MeshStandardMaterial({map:tx,roughness:0.7}),1.6,2.0,0.32);
+    g.position.set(x,y,z);g.rotation.y=-o.va+Math.PI/2;g.userData.belv=1;scene.add(g);o.px=x;o.pz=z;}catch(e){console.warn('belvedere',e);}},
+  tick(dt){if(!started||pl.ended||paused||!NW||HOME.mode)return;const L=this.list();if(!L)return;
+    if(this.on){this.t+=dt;if((pl.thrIn||0)>0.15||Math.abs(pl.steerIn||0)>0.35||Math.abs(pl.vx)>0.8)this.exit();return;}
+    let n=null;for(const o of L){if(Math.abs(o.x-pl.x)<90&&Math.abs(o.z-pl.z)<90&&Math.hypot(o.x-pl.x,o.z-pl.z)<70){n=o;break;}}this.cur=n;
+    if(!n){this.still=0;this.said=null;return;}
+    if(this.said!==n.id&&Math.abs(pl.vx)>1.5){this.said=n.id;pl.navMsg='⛰ '+n.n+': fermati qui per goderti il panorama';pl.navMsgT=4;}
+    if(Math.abs(pl.vx)<0.3){this.still+=dt;if(this.still>1.6)this.enter(n);}else this.still=0;},
+  enter(o){this.on=true;this.t=0;this.o=o;this.ck=view==='cockpit';if(this.ck){view='chase';applyView();}document.body.classList.add('cine');this.p0=camera.position.clone();
+    STOP.rest(o.n);if(RADIO&&RADIO.duck)RADIO.duck(true);setTimeout(()=>{if(this.on&&RADIO&&RADIO.duck)RADIO.duck(false);},6000);
+    pl.navMsg=o.n+' · accelera o sterza per ripartire';pl.navMsgT=5;try{if(typeof SHOT!=='undefined'){}}catch(e){}},
+  exit(){this.on=false;document.body.classList.remove('cine');if(this.ck){view='cockpit';applyView();}this.still=-3;},
+  // lenta panoramica: la camera sale alle spalle dell'auto e scorre a destra e a sinistra lungo il panorama
+  cam(dt){const o=this.o,t=this.t,cy=(pl.yb??pl.terrH),a=o.va+Math.sin(t*0.09)*0.55,e=Math.min(1,t/3.5),ee=e*e*(3-2*e);
+    const bx=pl.x-Math.cos(a)*7,bz=pl.z-Math.sin(a)*7,by=cy+4.2+Math.sin(t*0.05)*0.8;camera.position.set(this.p0.x+(bx-this.p0.x)*ee,this.p0.y+(by-this.p0.y)*ee,this.p0.z+(bz-this.p0.z)*ee);
+    const lx=pl.x+Math.cos(a)*600,lz=pl.z+Math.sin(a)*600,ly=Math.min(cy+2,NW.Hg(lx,lz)+40);camera.lookAt(lx,ly,lz);}};
+// ================= SOSTE: stanchezza leggera e pausa caffè (v209) =================
+// Dopo un'ora di guida la radio propone una sosta; fermarsi a un belvedere, al bar di un paese (vicino alla piazza) o in un'area di servizio la azzera.
+const STOP={drive:0,next:3600,still:0,done:null,
+  tick(dt){if(!started||pl.ended||paused||HOME.mode||BELV.on)return;const v=Math.abs(pl.vx);if(v>2)this.drive+=dt;
+    if(this.drive>this.next){this.next=this.drive+2700;const h=Math.round(this.drive/3600*2)/2;const t='Sei al volante da '+(h<=1?'un\'ora':String(h).replace('.',',')+' ore')+': che ne dici di una sosta? Un belvedere, o un caffè al bar del prossimo paese.';pl.navMsg='☕ '+t;pl.navMsgT=6;if(typeof DJ!=='undefined')DJ.say('',true,t);}
+    if(v<0.3){this.still+=dt;if(this.still>4&&this.drive>900&&this.done===null){const b=this.bar();if(b)this.coffee(b);}}else{this.still=0;this.done=null;}},
+  bar(){for(const P of window.__PIAZ||[])if(Math.abs(P.x-pl.x)<90&&Math.abs(P.z-pl.z)<90&&Math.hypot(P.x-pl.x,P.z-pl.z)<P.S/2+45)return 'al bar di '+P.n;
+    for(const f of FUEL.st)if(f.hw&&Math.abs(f.x-pl.x)+Math.abs(f.z-pl.z)<70)return 'all\'area di servizio'+(f.n?' '+f.n:'');return null;},
+  rest(where){this.drive=0;this.next=3600;},
+  coffee(where){this.done=where;this.rest();let o=document.getElementById('pauseCard');if(!o){o=document.createElement('div');o.id='pauseCard';o.style.cssText='position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:60;background:rgba(255,248,236,.94);color:#3d3328;border-radius:16px;padding:18px 26px;font:600 17px Nunito,system-ui,sans-serif;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:opacity .8s;pointer-events:none';document.body.appendChild(o);}
+    o.innerHTML='☕ Pausa caffè '+where+'<div style="font-weight:400;font-size:14px;margin-top:6px">Due chiacchiere al banco, poi si riparte riposati.</div>';o.style.opacity=1;o.style.display='block';setTimeout(()=>{o.style.opacity=0;setTimeout(()=>o.style.display='none',900);},5500);
+    // suono del bar: brusio di voci, tazzine, la macchina del caffè
+    try{if(AC){const t0=AC.currentTime,out=ACOUT(),n=AC.createBufferSource(),b=AC.createBuffer(1,AC.sampleRate*6,AC.sampleRate),d=b.getChannelData(0);let q=0;for(let i=0;i<d.length;i++){q=0.985*q+0.015*(Math.random()*2-1);d[i]=q*(0.6+0.4*Math.sin(i/AC.sampleRate*3.1)*Math.sin(i/AC.sampleRate*1.7))*7;}
+      n.buffer=b;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=650;f.Q.value=0.7;const g=AC.createGain();g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(0.5,t0+0.8);g.gain.setValueAtTime(0.5,t0+4.8);g.gain.linearRampToValueAtTime(0,t0+6);n.connect(f).connect(g).connect(out);n.start(t0);
+      for(const dt2 of[1.2,2.9,4.1]){const o2=AC.createOscillator(),g2=AC.createGain();o2.frequency.value=2600+Math.random()*900;g2.gain.setValueAtTime(0.06,t0+dt2);g2.gain.exponentialRampToValueAtTime(0.0005,t0+dt2+0.35);o2.connect(g2).connect(out);o2.start(t0+dt2);o2.stop(t0+dt2+0.4);}
+      const st=AC.createBufferSource(),sb=AC.createBuffer(1,AC.sampleRate*1.4,AC.sampleRate),sd=sb.getChannelData(0);for(let i=0;i<sd.length;i++)sd[i]=(Math.random()*2-1)*Math.min(1,i/2000)*(1-i/sd.length);st.buffer=sb;const sf=AC.createBiquadFilter();sf.type='highpass';sf.frequency.value=3000;const sg=AC.createGain();sg.gain.value=0.12;st.connect(sf).connect(sg).connect(out);st.start(t0+2);}}catch(e){}}};
+window.__belv=BELV;window.__stop=STOP;
+// ================= DIARIO DI VIAGGIO: a fine corsa una pagina-ricordo con percorso, numeri, belvedere, bandiere e foto (v210) =================
+const TRIP={pts:[],t0:0,km0:0,from:'',hmax:-1e9,belv:new Set(),fl0:0,ph:0,img:null,
+  begin(){this.pts=[[pl.x,pl.z]];this.t0=simT;this.km0=pl.km||0;this.from=ALBUM.here();this.hmax=-1e9;this.belv=new Set();FLAGS.load();this.fl0=Object.keys(FLAGS.got).length;this.flN=[];this.ph=0;this.img=null;},
+  tick(){if(!started||pl.ended||HOME.mode)return;if(!this.pts.length){this.begin();return;}const l=this.pts[this.pts.length-1];if(Math.abs(pl.x-l[0])+Math.abs(pl.z-l[1])>40&&this.pts.length<6000)this.pts.push([pl.x,pl.z]);this.hmax=Math.max(this.hmax,pl.terrH||0);if(BELV.on&&BELV.o)this.belv.add(BELV.o.n);},
+  page(){if(!NW||this.pts.length<2)return null;try{const W=960,H=600,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+    g.fillStyle='#f6efe2';g.fillRect(0,0,W,H);g.strokeStyle='#d9c9ad';g.lineWidth=2;g.strokeRect(10,10,W-20,H-20);
+    // mappa del percorso
+    let a=1e9,b=-1e9,cz=1e9,d=-1e9;this.pts.forEach(([x,z])=>{a=Math.min(a,x);b=Math.max(b,x);cz=Math.min(cz,z);d=Math.max(d,z);});const m=Math.max(400,(b-a)*0.15,(d-cz)*0.15);a-=m;b+=m;cz-=m;d+=m;
+    const MW=540,MH=540,sc=Math.min(MW/(b-a),MH/(d-cz)),ox=30+(MW-(b-a)*sc)/2,oz=30+(MH-(d-cz)*sc)/2,base=mapBase();
+    g.save();g.beginPath();g.rect(30,30,MW,MH);g.clip();g.fillStyle='#dfe6d2';g.fillRect(30,30,MW,MH);
+    if(base){const k=MAP.S/MAP.sz;g.drawImage(base,(a-MAP.x0)*k,(cz-MAP.z0)*k,(b-a)*k,(d-cz)*k,ox,oz,(b-a)*sc,(d-cz)*sc);if(MAP.roadsC)g.drawImage(MAP.roadsC,(a-MAP.x0)*k,(cz-MAP.z0)*k,(b-a)*k,(d-cz)*k,ox,oz,(b-a)*sc,(d-cz)*sc);}
+    const tp=(x,z)=>[ox+(x-a)*sc,oz+(z-cz)*sc];g.lineCap='round';g.lineJoin='round';g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=9;g.beginPath();this.pts.forEach((p,i)=>{const[u,v]=tp(p[0],p[1]);i?g.lineTo(u,v):g.moveTo(u,v);});g.stroke();
+    g.strokeStyle='#e8794a';g.lineWidth=5;g.stroke();const[sx,sy]=tp(...this.pts[0]),[ex,ey]=tp(...this.pts[this.pts.length-1]);g.fillStyle='#2e6b3a';g.beginPath();g.arc(sx,sy,8,0,7);g.fill();g.fillStyle='#a8322b';g.beginPath();g.arc(ex,ey,8,0,7);g.fill();
+    g.font='600 13px sans-serif';g.fillStyle='#3d3328';(NW.cities||[]).forEach(C=>{const[u,v]=tp(C.wx,C.wz);if(u>30&&u<30+MW&&v>30&&v<30+MH&&!C.v){g.fillText(C.n,u+6,v-6);}});g.restore();g.strokeStyle='#bfae90';g.strokeRect(30,30,MW,MH);
+    // testo
+    const X=600;let y=70;const line=(t,f,col)=>{g.font=f;g.fillStyle=col||'#3d3328';g.fillText(t,X,y);};
+    line('Diario di viaggio','italic 700 30px Georgia,serif','#6b3e22');y+=28;line(new Date().toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})+' · Repubblica di Valdovia','15px sans-serif','#7a6a55');y+=42;
+    const to=ALBUM.here(),km=Math.max(0,(pl.km||0)-this.km0),min=Math.round((simT-this.t0)/60);
+    const R=[['Da',this.from],['A',to],['Mezzo',pl.P?pl.P.label:''],['Strada',km.toFixed(1).replace('.',',')+' km'],['In viaggio',(min>=60?Math.floor(min/60)+' h '+String(min%60).padStart(2,'0')+' min':min+' min')],['Quota più alta',Math.round(this.hmax)+' m']];
+    if(ITIN.cur)R.unshift(['Strada d\'autore',ITIN.cur.n]);
+    R.forEach(([k,v])=>{g.font='13px sans-serif';g.fillStyle='#8a7a65';g.fillText(k.toUpperCase(),X,y);g.font='600 19px sans-serif';g.fillStyle='#3d3328';g.fillText(String(v).slice(0,26),X+130,y);y+=34;});
+    y+=8;FLAGS.load();const nf=Object.keys(FLAGS.got).length-this.fl0;line('⛰ Belvedere: '+(this.belv.size?[...this.belv].slice(0,2).join(', '):'nessuno, la prossima volta!'),'15px sans-serif');y+=26;
+    line('🚩 Bandiere nuove: '+nf+'   ·   📷 Foto: '+this.ph,'15px sans-serif');y+=40;g.font='italic 15px Georgia,serif';g.fillStyle='#7a6a55';g.fillText('Guido · Driving in Valdovia',X,H-44);
+    return c;}catch(e){console.warn('diario',e);return null;}},
+  show(){const box=document.querySelector('#sum .box');if(!box)return;box.style.maxWidth='min(760px,94vw)';box.style.width='94%';let w=document.getElementById('tripW');if(w)w.remove();const c=this.page();if(!c)return;this.img=c;
+    w=document.createElement('div');w.id='tripW';w.style.cssText='margin:6px 0 10px';const im=new Image();im.src=c.toDataURL('image/jpeg',0.88);im.style.cssText='width:100%;border-radius:8px;display:block';w.appendChild(im);
+    const bt=document.createElement('button');bt.textContent='Salva il diario nell\'album';bt.onclick=()=>{c.toBlob(b=>{if(b)ALBUM.add({type:'photo',blob:b,name:'Diario: '+this.from+' → '+ALBUM.here()}).then(()=>{bt.textContent='Salvato nell\'album ✓';bt.disabled=true;});},'image/jpeg',0.9);};w.appendChild(bt);
+    box.insertBefore(w,document.getElementById('sumTab'));}};
+window.__trip=TRIP;
 // ================= ALBUM: foto scattate al volo, clip e cartoline, salvate nel browser (IndexedDB) =================
 const ALBUM={db:null,
   open(){return this.db||(this.db=new Promise((res,rej)=>{const r=indexedDB.open('guido_album',1);r.onupgradeneeded=()=>r.result.createObjectStore('items',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));},
@@ -306,7 +382,7 @@ const ALBUM={db:null,
 // foto al volo: alla pressione del tasto si scatta subito (dopo il prossimo fotogramma), flash e via nell'album
 const SHOT={want:false,
   take(){if(!started||pl.ended)return;this.want=true;},
-  snap(){this.want=false;const fl=document.getElementById('photoFlash');if(fl){fl.style.transition='none';fl.style.opacity=0.9;requestAnimationFrame(()=>{fl.style.transition='opacity .45s';fl.style.opacity=0;});}
+  snap(){this.want=false;TRIP.ph++;const fl=document.getElementById('photoFlash');if(fl){fl.style.transition='none';fl.style.opacity=0.9;requestAnimationFrame(()=>{fl.style.transition='opacity .45s';fl.style.opacity=0;});}
     try{if(AC){const t=AC.currentTime,n=AC.createBufferSource(),b=AC.createBuffer(1,AC.sampleRate*0.08,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);n.buffer=b;const g=AC.createGain();g.gain.value=0.25;n.connect(g).connect(ACOUT());n.start(t);}}catch(e){}
     const name=ALBUM.here();renderer.domElement.toBlob(b=>{if(!b)return;ALBUM.add({type:'photo',blob:b,name}).then(()=>{pl.navMsg='📷 Foto salvata nell\'Album';pl.navMsgT=2;}).catch(()=>download(b,'guido_foto_'+stamp()+'.jpg'));},'image/jpeg',0.92);}};
 

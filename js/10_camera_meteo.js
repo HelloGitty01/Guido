@@ -517,7 +517,7 @@ function updateCamera(dt){
     // (v194) il faro resta figlio della scena e si sposta a mano: se stava dentro l'auto, quando l'auto viene nascosta (specchietti,
     // abitacolo fotografico) spariva dal conto delle luci, e ogni materiale in vista veniva ricompilato in una seconda versione
     const m=pl.mesh;if(headSpot.parent!==scene){scene.add(headSpot);scene.add(headSpot.target);}const fl=pl.flash?40:16;if(m){m.updateMatrixWorld();headSpot.position.set(pl.T.L/2-0.4,1.9,0).applyMatrix4(m.matrixWorld);headSpot.target.position.set(fl,-1.2,0).applyMatrix4(m.matrixWorld);}}}
-  if(CINE.intro)CINE.introCam(dt);else if(POL.sc){POL.cam(dt);CINE.used=true;}else if(CINE.used){CINE.used=false;if(view!=='cockpit')camera.position.copy(tmpV);}
+  if(CINE.intro)CINE.introCam(dt);else if(POL.sc){POL.cam(dt);CINE.used=true;}else if(BELV.on){BELV.cam(dt);CINE.used=true;}else if(CINE.used){CINE.used=false;if(view!=='cockpit')camera.position.copy(tmpV);}
   if(window.__camFix){const f=window.__camFix;camera.position.set(pl.x+f[0],pl.terrH+f[1],pl.z+f[2]);camera.lookAt(pl.x,pl.terrH+0.7,pl.z);}
   sun.position.set(pl.x+SUNOFF.x,pl.terrH+SUNOFF.y,pl.z+SUNOFF.z);sun.target.position.set(pl.x,pl.terrH,pl.z);
 }

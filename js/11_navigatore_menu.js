@@ -126,7 +126,7 @@ window.endRun=function endRun(reason){if(pl.ended)return;pl.ended=true;paused=tr
     ['Urti',pl.hits],['Semafori rossi',pl.infr.rosso],['Contromano',pl.infr.contromano],['Superamenti del limite',pl.overN||0],['Ribaltamenti',pl.flips||0],['Pedoni urtati',pl.pedHits||0]];if(recRow)rows.splice(1,0,recRow);
   {const ex=chSummary(reason,rows);if(ex)rows.find(r=>r[0]==='Esito')[1]=ex;}
   document.getElementById('sumT').textContent=ITIN.cur?ITIN.cur.n:({free:'Guida libera',nav:'In viaggio'}[MODE]||'Guida');
-  document.getElementById('sumTab').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');document.getElementById('sum').style.display='flex';};
+  document.getElementById('sumTab').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');try{TRIP.show();}catch(e){}document.getElementById('sum').style.display='flex';};
 const endRun=window.endRun;
 document.getElementById('sumAgain').onclick=()=>{document.getElementById('sum').style.display='none';startRun();};
 document.getElementById('sumMenu').onclick=()=>{document.getElementById('sum').style.display='none';showMenu();};
@@ -289,7 +289,7 @@ const RESUME={now:null,t:0,get(){try{return JSON.parse(localStorage.getItem('sim
 document.getElementById('contBtn').onclick=()=>{const r=RESUME.get();if(!r||!PHYS[r.k])return;selKey=r.k;[...document.getElementById('vehList').children].forEach((x,i)=>x.classList.toggle('sel',Object.keys(PHYS)[i]===r.k));
   document.getElementById('selMode').value='free';document.getElementById('selTime').value=r.time||'day';if(r.wx)document.getElementById('selWx').value=r.wx;RESUME.now=r;document.getElementById('go').click();};
 setTimeout(()=>RESUME.btn(),0);
-function startDrive(){runStart=simT;if(MA.reset)MA.reset();
+function startDrive(){runStart=simT;try{TRIP.pts=[];}catch(e){}if(MA.reset)MA.reset();
   // prima di darti il controllo: quartieri vicini completi e materiali già preparati (niente calo nei primi secondi)
   // (v188) la preparazione delle zone vicine e dei materiali avviene a tappe con la barra di caricamento; l'intro parte quando è pronta
   {const intro=!RESUME.now;if(NWT&&NWT.loading)NWT.beginLoad(()=>{updateCarLOD();if(intro)CINE.startIntro();});

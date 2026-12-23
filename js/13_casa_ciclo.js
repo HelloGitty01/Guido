@@ -272,7 +272,7 @@ function loop(now){PERF.begin();
     if(NW&&NWT){}else{const a=simT*0.05;camera.position.set(Math.cos(a)*70,40,Math.sin(a)*70);camera.lookAt(0,0,0);sun.position.set(-60,90,40);sun.target.position.set(0,0,0);}
   }
   PT.m('testi a schermo');{const fe=document.getElementById('cineFade');if(fe){const on=menu.style.display!=='none'||!!document.getElementById('splash');if(fe.style.display!==(on?'block':'none'))fe.style.display=on?'block':'none';}}
-  if(PHOTO.on)photoUpdate(dt);envTick(dt);EXP.tick(dt);chTick(dt);recTick();SMOKE.update(dt);CAR.tick(dt);JOB.tick(dt);POL.tick(dt);POL.scTick(dt);EVT.tick(dt);PT.m('ambiente, missioni, polizia');
+  if(PHOTO.on)photoUpdate(dt);envTick(dt);EXP.tick(dt);BELV.tick(dt);STOP.tick(dt);TRIP.tick();chTick(dt);recTick();SMOKE.update(dt);CAR.tick(dt);JOB.tick(dt);POL.tick(dt);POL.scTick(dt);EVT.tick(dt);PT.m('ambiente, missioni, polizia');
   sky.position.copy(camera.position);skyMat.uniforms.uT.value=simT;clouds.forEach(c=>{c.position.x+=dt*3;if(NWT){const cx=camera.position.x,cz=camera.position.z;if(c.position.x-cx>2800)c.position.x-=5600;if(c.position.x-cx<-2800)c.position.x+=5600;if(c.position.z-cz>2800)c.position.z-=5600;if(c.position.z-cz<-2800)c.position.z+=5600;}else if(c.position.x>3400)c.position.x-=5600;});
   PT.m('cielo e nuvole');if(pl.ck&&pl.ck.mirrors)pl.ck.mirrors.forEach(m=>m.visible=CFG.mir!==false&&!QG.noMir);
   if(started&&!paused&&view==='cockpit'&&!roadV&&pl.ck&&CFG.mir!==false&&!QG.noMir&&(frameN%(QG.mir*3)===0)){pl.ck.g.visible=false;const shU=renderer.shadowMap.needsUpdate;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;sky.position.setFromMatrixPosition(rearCam.matrixWorld);
