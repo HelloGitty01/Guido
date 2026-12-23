@@ -560,7 +560,11 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
     FAC.forEach(([m])=>{m.emissiveIntensity=0.9*t;});shopM.emissiveIntensity=0.75*t;lampHeadM.emissiveIntensity=2.2*t;poolM.visible=t>0.05;if(poolM.userData.op0==null)poolM.userData.op0=poolM.opacity;poolM.opacity=poolM.userData.op0*t;nightMats.forEach(([m,k])=>m.emissiveIntensity=k*t);}
   // ---------- piazze: in ogni centro abitato una piazza con municipio, bandiere e chiesa ----------
   // Si cerca uno spazio libero (niente case, niente strade, terreno quasi piano) vicino al centro, affacciato su una strada.
-  const PIAZ=(()=>{const out=[];try{
+  // (v205) la ricerca delle piazze (oltre un secondo all'avvio, molto di più sui computer lenti) dà sempre lo stesso risultato per lo stesso mondo:
+  // la prima volta si calcola e si salva nel browser, poi si rilegge. Le chiese aggiunte vanno rimesse fra i landmark.
+  const PIAZK='sim_piaz_'+[SEED,NW.J.blds.length,NW.roads.length,(NW.J.lms||[]).length,(NW.J.piaz||[]).length,NW.cities.length,'v1'].join('_');
+  const PIAZ=(()=>{try{const c=JSON.parse(localStorage.getItem(PIAZK)||'null');if(c&&c.out){c.ch.forEach(e=>(NW.J.lms||(NW.J.lms=[])).push(e));window.__PIAZ=c.out;return c.out;}}catch(e){}
+    const lm0=(NW.J.lms||[]).length;const out=[];try{
     const BH=new Map(),bk=(i,j)=>i*100003+j;NW.J.blds.forEach((b,bi)=>{const r=b[3];if(!r||r.length<6)return;let mx=1e9,Mx=-1e9,mz=1e9,Mz=-1e9;for(let q=0;q<r.length;q+=2){mx=Math.min(mx,r[q]);Mx=Math.max(Mx,r[q]);mz=Math.min(mz,r[q+1]);Mz=Math.max(Mz,r[q+1]);}
       const e=[mx,Mx,mz,Mz,r,bi];for(let i=Math.floor(mx/50);i<=Math.floor(Mx/50);i++)for(let j=Math.floor(mz/50);j<=Math.floor(Mz/50);j++){const k=bk(i,j);let l=BH.get(k);if(!l)BH.set(k,l=[]);l.push(e);}});
     const inB=(x,z,m)=>{const l=BH.get(bk(Math.floor(x/50),Math.floor(z/50)));if(!l)return false;for(const[mx,Mx,mz,Mz,r]of l){if(x<mx-m||x>Mx+m||z<mz-m||z>Mz+m)continue;let ins=false;const n=r.length/2;for(let i=0,j=n-1;i<n;j=i++){const xi=r[i*2],zi=r[i*2+1],xj=r[j*2],zj=r[j*2+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins;}if(ins||m>0)return true;}return false;};
@@ -600,6 +604,7 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
         if(best)P.mun=best;}
       out.push(P);}
     console.log('piazze',out.length,out.filter(p=>p.church).length,'chiese nuove',out.filter(p=>p.mun).length,'municipi');}catch(e){console.warn('piazze',e);}
+    try{for(let k=0;k<localStorage.length;k++){const kk=localStorage.key(k);if(kk&&kk.startsWith('sim_piaz_')&&kk!==PIAZK)localStorage.removeItem(kk);}localStorage.setItem(PIAZK,JSON.stringify({out,ch:(NW.J.lms||[]).slice(lm0)}));}catch(e){}
     window.__PIAZ=out;return out;})();
   const inPiaz=(x,z,m=0)=>{for(const P of PIAZ){const dx=x-P.x,dz=z-P.z;if(Math.abs(dx)>P.S||Math.abs(dz)>P.S)continue;const a=dx*P.ux+dz*P.uz,b=-dx*P.uz+dz*P.ux;if(Math.abs(a)<P.S/2+m&&Math.abs(b)<P.S/2+m)return P;}return null;};
   let LMX_TR=null;
