@@ -372,6 +372,33 @@ const TRIP={pts:[],t0:0,km0:0,from:'',hmax:-1e9,belv:new Set(),fl0:0,ph:0,img:nu
     const bt=document.createElement('button');bt.textContent='Salva il diario nell\'album';bt.onclick=()=>{c.toBlob(b=>{if(b)ALBUM.add({type:'photo',blob:b,name:'Diario: '+this.from+' → '+ALBUM.here()}).then(()=>{bt.textContent='Salvato nell\'album ✓';bt.disabled=true;});},'image/jpeg',0.9);};w.appendChild(bt);
     box.insertBefore(w,document.getElementById('sumTab'));}};
 window.__trip=TRIP;
+// ================= VITA LONTANA: aerei di linea che passano alti con la scia, traghetto sul lago a Castellago (v211) =================
+const FARLIFE={pl:null,t:40,fy:null,
+  plane(){const g=new THREE.Group(),w=new THREE.MeshBasicMaterial({color:0xe9ecef,fog:false}),d=new THREE.MeshBasicMaterial({color:0x9aa3ad,fog:false});
+    const b=new THREE.Mesh(new THREE.CylinderGeometry(1.9,1.6,38,8).rotateZ(Math.PI/2),w);g.add(b);const wi=new THREE.Mesh(new THREE.BoxGeometry(9,0.5,34),d);wi.position.x=1;g.add(wi);const ta=new THREE.Mesh(new THREE.BoxGeometry(5,0.4,12),d);ta.position.x=-17;g.add(ta);const fin=new THREE.Mesh(new THREE.BoxGeometry(5,7,0.4),d);fin.position.set(-17,3.5,0);g.add(fin);
+    const tm=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.7,depthWrite:false,fog:false});const tr=new THREE.Mesh(new THREE.BoxGeometry(900,5,5),tm);tr.position.x=-470;g.add(tr);g.userData.tm=tm;
+    const lr=new THREE.Mesh(new THREE.SphereGeometry(1.6,6,4),new THREE.MeshBasicMaterial({color:0xff3030,fog:false})),lg=lr.clone();lg.material=new THREE.MeshBasicMaterial({color:0x30ff60,fog:false});lr.position.set(1,0,-17);lg.position.set(1,0,17);g.add(lr,lg);g.userData.lights=[lr,lg];
+    g.traverse(o=>{o.frustumCulled=false;o.userData.noManif=1;});return g;},
+  ferry(){if(this.fy!==null)return this.fy;this.fy=false;if(!NW||!NW.lakes)return false;const C=NW.cities.find(c=>c.n==='Castellago');if(!C)return false;
+    const wet=(x,z)=>{const k=NW.lakeAt(x,z);return k&&NW.Hg(x,z)<NW.lakes[k-1].lv-1;};let best=null;
+    for(let k=0;k<32;k++){const a=k/32*6.283,ca=Math.cos(a),sa=Math.sin(a);let d0=null;for(let d=0;d<1500;d+=20){if(wet(C.wx+ca*d,C.wz+sa*d)){d0=d;break;}}if(d0==null)continue;let d1=null;for(let d=d0+40;d<d0+5000;d+=20){if(!wet(C.wx+ca*d,C.wz+sa*d)){d1=d;break;}}if(d1==null)continue;const L=d1-d0;if(L>500&&L<3500&&(!best||d0<best.d0))best={a,d0,d1};}
+    if(!best)return false;const ca=Math.cos(best.a),sa=Math.sin(best.a),lv=NW.lakes[NW.lakeAt(C.wx+ca*(best.d0+60),C.wz+sa*(best.d0+60))-1].lv;
+    const A=[C.wx+ca*(best.d0+30),C.wz+sa*(best.d0+30)],B=[C.wx+ca*(best.d1-30),C.wz+sa*(best.d1-30)];
+    const g=new THREE.Group(),M=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:0.7});const box=(w,h,d,m,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);g.add(b);};
+    box(30,2.4,9,M(0x1f4f7a),0,0.4,0);box(30.4,0.5,9.4,M(0xf3efe6),0,1.8,0);box(12,3,7,M(0xf3efe6),2,3.5,0);box(11.5,0.6,6.5,M(0x2a3440),2,5.2,0);box(1.6,3,1.6,M(0xc8402e),6,6.4,0);
+    const win=new THREE.MeshBasicMaterial({color:0xffe6b0});box(10,0.8,7.1,win,2,4.1,0);g.userData.win=win;
+    g.position.set(A[0],lv+0.2,A[1]);g.rotation.y=-Math.atan2(B[1]-A[1],B[0]-A[0]);scene.add(g);this.fy={g,A,B,lv,s:0,dir:1,wait:15};return this.fy;},
+  tick(dt){if(!started||!NW)return;const c=camera.position;
+    // traghetto: va e viene, 20 s di sosta a ogni approdo
+    const F=this.ferry();if(F){const L=Math.hypot(F.B[0]-F.A[0],F.B[1]-F.A[1]);if(F.wait>0)F.wait-=dt;else{F.s+=dt*6*F.dir;if(F.s>=L||F.s<=0){F.s=Math.max(0,Math.min(L,F.s));F.dir=-F.dir;F.wait=20;}}
+      const u=F.s/L,x=F.A[0]+(F.B[0]-F.A[0])*u,z=F.A[1]+(F.B[1]-F.A[1])*u;F.g.position.set(x,F.lv+0.2+Math.sin(simT*0.8)*0.12,z);F.g.rotation.y=-Math.atan2((F.B[1]-F.A[1])*F.dir,(F.B[0]-F.A[0])*F.dir);
+      F.g.visible=Math.abs(x-c.x)+Math.abs(z-c.z)<6000;F.g.userData.win.color.setHex(NIGHT?0xffd890:0x8fa6b8);}
+    // aereo: ogni pochi minuti uno passa alto, a qualche chilometro, con la scia; di notte le luci di via lampeggiano
+    if(!this.pl){this.pl=this.plane();this.pl.visible=false;scene.add(this.pl);}const P=this.pl;
+    if(P.visible){P.userData.s+=dt*230;const s=P.userData.s,o=P.userData.o;P.position.set(o.x+o.dx*s,o.y,o.z+o.dz*s);if(s>12000)P.visible=false;const bl=NIGHT&&((simT*1.3)%1)<0.15;P.userData.lights.forEach(l=>l.visible=NIGHT?bl:false);P.userData.tm.opacity=WX==='rain'||WX==='fog'?0:NIGHT?0.12:0.65;}
+    else{this.t-=dt;if(this.t<=0&&WX!=='fog'){this.t=150+Math.random()*240;const a=Math.random()*6.283,dx=Math.cos(a),dz=Math.sin(a),side=(Math.random()<0.5?-1:1)*(1200+Math.random()*2500),px=-dz,pz=dx;
+        P.userData.o={x:c.x+px*side-dx*6000,z:c.z+pz*side-dz*6000,y:(pl.terrH||0)+1700+Math.random()*900,dx,dz};P.userData.s=0;P.rotation.y=-a;P.visible=true;}}}};
+window.__far=FARLIFE;
 // ================= ALBUM: foto scattate al volo, clip e cartoline, salvate nel browser (IndexedDB) =================
 const ALBUM={db:null,
   open(){return this.db||(this.db=new Promise((res,rej)=>{const r=indexedDB.open('guido_album',1);r.onupgradeneeded=()=>r.result.createObjectStore('items',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}));},
