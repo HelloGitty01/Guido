@@ -206,6 +206,7 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Nuvole senza lilla (v215).** Nel cielo (`skyMat`, stile dipinto) il ventre dei cumuli era un lilla a gradino netto (0,70/0,68/0,86): ora grigio-azzurro mescolato al colore del cielo, che sfuma nella luce (passaggio 0,28-0,66 invece di 0,42-0,50); bordi un po' più morbidi (0,10 invece di 0,045). Stesso ventre grigio-azzurro negli sbuffi disegnati su canvas (`cloudTex`).
 - **Giro con tappe, piazze e arredo mobile (v214).**
   - `TAPPE` in `12`: pulsante «Giro con tappe» sulla mappa; in modalità tappe ogni tocco aggiunge una tappa (cerchi numerati e linea tratteggiata). Il navigatore va alla prima (`mapDest(x,z,true)`); all'arrivo (`updateNav` chiama `TAPPE.arrive()`) riparte verso la successiva; all'ultima finisce come un arrivo normale. Un tocco senza modalità tappe azzera il giro. «Cancella giro» toglie tutto.
   - Piazze (`PIAZ`): la ricerca dello spazio libero esclude i parcheggi (`inLot`, con 5 m di margine). Chiave della cache portata a `v2`, così si ricalcolano.

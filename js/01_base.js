@@ -19,7 +19,7 @@ if(!CFG.tc2){CFG.tc2=1;CFG.touchCtl='arco';}
 /* v48: nuove impostazioni predefinite (una volta sola): tutti i dettagli, qualità media, automatica */
 if(CFG.dv!==48){CFG.dv=48;CFG.q='media';CFG.autoQ=true;CFG.hd=true;CFG.blur=true;CFG.shake=true;CFG.mir=true;try{localStorage.setItem('sim_cfg',JSON.stringify(CFG));}catch(e){}}
 if(!CFG.weakV1){CFG.weakV1=1;if(window.WEAKDEV){CFG.q='bassa';CFG.hd=false;CFG.autoQ=true;}try{localStorage.setItem('sim_cfg',JSON.stringify(CFG));}catch(e){}}
-// stile dipinto (v182): cieli saturi con cumuli netti, ombre blu-viola e luce calda sul paesaggio, terreno a pennellate, facciate dipinte.
+// stile dipinto (v182): cieli saturi con cumuli morbidi, ombre blu e luce calda sul paesaggio, terreno a pennellate, facciate dipinte.
 // Auto e alberi restano come sono. Si spegne dal menu Grafica (CFG.paint=false)
 // (v213) lo stile dipinto è l'unico: la scelta nel menu è stata tolta
 const PAINT=true,PAINTU={value:PAINT?1:0};
@@ -141,8 +141,8 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,dept
       c=mix(c,vec3(0.84,0.64,0.72)*(dot(bot,vec3(0.333))*1.15+0.08),anti*set*uDay*0.42*(1.0-smoothstep(0.02,0.28,h)));   /* cintura di Venere: al tramonto, dalla parte opposta al sole, una fascia rosa-lilla sopra l'orizzonte */
       c+=uSunC*(pow(sd,6.0)*0.22+pow(sd,2.0)*0.07+pow(sd,1.5)*set*0.16*(1.0-smoothstep(0.0,0.4,h)))*(0.5+low)*uDay;   /* alone del sole: al tramonto si allarga su un lungo tratto d'orizzonte */c=mix(c,uSunC*1.05,pow(sd,3.0)*(1.0-smoothstep(0.0,0.22,h))*0.55*low*uDay);float cl=0.0;
       if(vP.y>0.0){vec2 p=vP.xz/(vP.y+0.18)*1.4+vec2(uT*0.006,uT*0.0025);float n=fb(p),sh=fb(p*1.7+vec2(0.4,0.1));
-        cl=smoothstep(uCov,uCov+mix(0.22,0.045,uPaint),n)*smoothstep(0.0,0.14,vP.y);float lt=clamp(0.55+(n-fb(p+normalize(uSun.xz+vec2(1e-4))*0.22))*3.0,0.0,1.0);vec3 cc=mix(vec3(0.58,0.62,0.69),vec3(1.0,0.99,0.97),clamp(sh*0.8+lt*0.8-0.35,0.0,1.0));
-        if(uPaint>0.5){float k=smoothstep(0.42,0.5,sh*0.6+lt*0.7-0.1)+0.35*smoothstep(0.75,0.8,sh*0.6+lt*0.7);cc=mix(vec3(0.7,0.68,0.86),vec3(1.0,0.985,0.95),clamp(k,0.0,1.0));}   /* cumuli dipinti: due toni, luce piena e ventre lilla */cc=mix(cc,cc*uSunC*1.08,pow(sd,4.0)*0.5);   /* nuvole illuminate dal lato del sole, ventre più grigio */
+        cl=smoothstep(uCov,uCov+mix(0.22,0.1,uPaint),n)*smoothstep(0.0,0.14,vP.y);float lt=clamp(0.55+(n-fb(p+normalize(uSun.xz+vec2(1e-4))*0.22))*3.0,0.0,1.0);vec3 cc=mix(vec3(0.58,0.62,0.69),vec3(1.0,0.99,0.97),clamp(sh*0.8+lt*0.8-0.35,0.0,1.0));
+        if(uPaint>0.5){float k=smoothstep(0.28,0.66,sh*0.6+lt*0.7-0.1);vec3 belly=mix(vec3(0.76,0.79,0.84),top*0.55+vec3(0.45,0.46,0.47),0.3);cc=mix(belly,vec3(1.0,0.985,0.96),k);}   /* (v215) cumuli dipinti: ventre grigio-azzurro morbido che sfuma nella luce, niente più chiazze lilla */cc=mix(cc,cc*uSunC*1.08,pow(sd,4.0)*0.5);   /* nuvole illuminate dal lato del sole, ventre più grigio */
         cc=mix(top*1.35+vec3(0.03),cc,uDay);c=mix(c,cc,cl*0.92);
         float ci=smoothstep(0.62,0.9,fb(vec2(p.x*0.35,p.y*2.2)+3.0))*smoothstep(0.1,0.5,vP.y)*0.35*uDay;c=mix(c,vec3(1.0),ci*(1.0-cl));
         c+=uSunC*pow(sd,24.0)*cl*0.35*uDay;}
@@ -183,7 +183,7 @@ function cloudTex(seed){const W=512,H=256,c=document.createElement('canvas');c.w
   for(let i=0;i<34;i++){const t=Math.random()*2-1,x=cx+t*span,r=22+Math.random()*34*(1-Math.abs(t)*0.6);puff(x,base-r*0.5-Math.random()*28*(1-Math.abs(t)),r,0.85);}
   for(let i=0;i<70;i++){const t=Math.random()*2-1,x=cx+t*span*1.12,r=7+Math.random()*14;puff(x,base-Math.random()*90*(1-Math.abs(t)*0.7),r,0.5);}   // bordi sfrangiati
   g.globalCompositeOperation='destination-out';const cut=g.createLinearGradient(0,base-6,0,base+18);cut.addColorStop(0,'rgba(0,0,0,0)');cut.addColorStop(1,'rgba(0,0,0,1)');g.fillStyle=cut;g.fillRect(0,base-6,W,H);   // base piatta
-  g.globalCompositeOperation='source-atop';const lg=g.createLinearGradient(0,base-150,0,base);if(PAINT){lg.addColorStop(0,'rgba(255,253,248,0)');lg.addColorStop(0.5,'rgba(255,253,248,0)');lg.addColorStop(0.62,'rgba(184,172,218,0.55)');lg.addColorStop(1,'rgba(160,148,206,0.75)');}else{lg.addColorStop(0,'rgba(255,253,248,0)');lg.addColorStop(0.55,'rgba(205,212,224,0.25)');lg.addColorStop(1,'rgba(150,160,178,0.6)');}g.fillStyle=lg;g.fillRect(0,0,W,H);
+  g.globalCompositeOperation='source-atop';const lg=g.createLinearGradient(0,base-150,0,base);if(PAINT){lg.addColorStop(0,'rgba(255,253,248,0)');lg.addColorStop(0.4,'rgba(255,253,248,0)');lg.addColorStop(0.7,'rgba(206,212,222,0.4)');lg.addColorStop(1,'rgba(176,186,202,0.62)');   /* (v215) ventre grigio-azzurro, non più lilla */}else{lg.addColorStop(0,'rgba(255,253,248,0)');lg.addColorStop(0.55,'rgba(205,212,224,0.25)');lg.addColorStop(1,'rgba(150,160,178,0.6)');}g.fillStyle=lg;g.fillRect(0,0,W,H);
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;}
 const cloudTexs=[cloudTex(),cloudTex(),cloudTex(),cloudTex(),cloudTex(),cloudTex()];
 const clouds=[];
