@@ -431,6 +431,22 @@ const RAINW={cv:null,g:null,spr:null,d:[],a:-1.3,dir:1,
     for(let i=D.length-1;i>=0;i--){const p=D[i],ang=Math.atan2(p.x-px,py-p.y),dd=Math.hypot(p.x-px,py-p.y);if((ang>=lo-0.03&&ang<=hi+0.03&&dd<L)||p.y<-10||p.x<-10||p.x>W+10||p.y>H+10)D.splice(i,1);}
     const g=this.g;g.clearRect(0,0,W,H);for(const p of D){const r=p.r*(v>7?1:1);g.drawImage(this.spr,p.x-r,p.y-r*(v>7?1.25:1),r*2,r*2*(v>7?1.25:1));}
     g.strokeStyle='rgba(12,12,14,.92)';g.lineWidth=Math.max(3,H*0.012);g.lineCap='round';g.beginPath();g.moveTo(px+Math.sin(this.a)*H*0.15,py-Math.cos(this.a)*H*0.15);g.lineTo(px+Math.sin(this.a)*L,py-Math.cos(this.a)*L);g.stroke();}};
+// (v219) in abitacolo con la pioggia: gocce che tamburellano sul tetto (fruscio cupo e colpetti) e il tergicristallo che va e viene (fruscio e tonfo a fine corsa)
+const CABS={g:null,src:null,t:0,ph:0,lastS:0,
+  tick(dt){if(!AC)return;const inCab=view==='cockpit'&&started&&!pl.ended&&!PHOTO.on&&!document.body.classList.contains('cine'),k=inCab&&!TUNL.in?RK:0;
+    if(k>0.05&&!this.src){const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);let q=0;for(let i=0;i<d.length;i++){q=0.92*q+0.08*(Math.random()*2-1);d[i]=q*3;}
+      this.src=AC.createBufferSource();this.src.buffer=b;this.src.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=900;this.g=AC.createGain();this.g.gain.value=0;this.src.connect(f).connect(this.g).connect(ACOUT());this.src.start();}
+    if(this.g)this.g.gain.setTargetAtTime(0.05*k*(1+Math.min(1,Math.abs(pl.vx)/30)*0.4),AC.currentTime,0.4);
+    if(this.src&&k<=0.01&&this.g&&this.g.gain.value<0.002){try{this.src.stop();}catch(e){}this.src=null;this.g=null;}
+    if(k<=0.05)return;
+    // colpetti delle gocce più grosse sul tetto
+    this.t-=dt;if(this.t<=0){this.t=0.02+Math.random()*0.12/k;const t0=AC.currentTime,o=AC.createBufferSource(),n=Math.floor(AC.sampleRate*0.03),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(n*0.12));o.buffer=b;
+      const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1200+Math.random()*1800;f.Q.value=1.2;const g=AC.createGain();g.gain.value=(0.02+Math.random()*0.03)*k;o.connect(f).connect(g).connect(ACOUT());o.start(t0);}
+    // tergicristallo: un passaggio ogni ~1,6 s (più spesso con la pioggia forte)
+    if(WX!=='rain')return;this.ph+=dt*(0.55+0.35*k);const s=Math.floor(this.ph*2);if(s!==this.lastS){this.lastS=s;const t0=AC.currentTime,dur=0.5;
+      const o=AC.createBufferSource(),n=Math.floor(AC.sampleRate*dur),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++){const u=i/n;d[i]=(Math.random()*2-1)*Math.sin(Math.PI*u)*0.8;}o.buffer=b;
+      const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=2400;f.Q.value=0.8;const g=AC.createGain();g.gain.value=0.028;o.connect(f).connect(g).connect(ACOUT());o.start(t0);
+      const th=AC.createOscillator(),tg=AC.createGain();th.type='sine';th.frequency.setValueAtTime(140,t0+dur);th.frequency.exponentialRampToValueAtTime(70,t0+dur+0.08);tg.gain.setValueAtTime(0.0001,t0);tg.gain.setValueAtTime(0.05,t0+dur);tg.gain.exponentialRampToValueAtTime(0.0005,t0+dur+0.12);th.connect(tg).connect(ACOUT());th.start(t0);th.stop(t0+dur+0.15);}}};
 // sensazione di velocità: tremolio della visuale e sfocatura ai bordi, entrambi crescono oltre i 90 km/h
 const SFX={b:-1,el:null,ox:0,oy:0};
 function speedFx(dt){const v=Math.abs(pl.vx),on=started&&!PHOTO.on&&!pl.ended&&!CINE.intro&&!document.body.classList.contains('cine')&&!HOME.mode;
