@@ -438,10 +438,12 @@ function lkey(x,z){return Math.floor(x/8)+','+Math.floor(z/8);}
 function loose(T,pb,x,z,y,r,m,fn,wheels){if(typeof NWT!=="undefined"&&NWT&&NW&&NW.near){for(const q of NW.near(x,z,0))if(!q.R.t&&q.d<q.R.w/2-0.2)return;}   // arredo mobile (cestini, panchine, tavolini...) mai sulla carreggiata (v181)
   const v0=pb.n;fn();const it={x,z,y,y0:y,r,m,pb,v0,v1:pb.n,T,wheels:!!wheels};(T.loose=T.loose||[]).push(it);const k=lkey(x,z);let l=LOOSE.cells.get(k);if(!l)LOOSE.cells.set(k,l=[]);l.push(it);}
 function looseDrop(T){(T.loose||[]).forEach(it=>{const l=LOOSE.cells.get(it.k||lkey(it.x,it.z));if(l){const i=l.indexOf(it);if(i>=0)l.splice(i,1);}if(it.mesh){scene.remove(it.mesh);it.mesh.geometry.dispose();const j=LOOSE.dyn.indexOf(it);if(j>=0)LOOSE.dyn.splice(j,1);}});T.loose=[];}
-function looseDetach(it){const M=it.pb.m;if(!M)return false;const P=M.geometry.attributes.position,C=M.geometry.attributes.color,n=it.v1-it.v0,ox=it.x-it.pb.x0,oz=it.z-it.pb.z0;
-  const pos=new Float32Array(n*3),col=new Float32Array(n*3);
-  for(let i=0;i<n;i++){const j=it.v0+i;pos[i*3]=P.getX(j)-ox;pos[i*3+1]=P.getY(j)-it.y;pos[i*3+2]=P.getZ(j)-oz;col[i*3]=C.getX(j);col[i*3+1]=C.getY(j);col[i*3+2]=C.getZ(j);P.setXYZ(j,ox,-80,oz);}
-  P.needsUpdate=true;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();
+// (v214) l'arredo è diviso in 9 celle per mattonella: si trovano i vertici dell'oggetto nella cella giusta (prima si cercavano nella prima cella e l'oggetto non si staccava più)
+function looseDetach(it){const pb=it.pb;if(!pb.mc&&!pb.m)return false;const n=it.v1-it.v0;if(n<=0)return false;const ox=it.x-pb.x0,oz=it.z-pb.z0,pos=new Float32Array(n*3),col=new Float32Array(n*3);let w=0;const dirty=new Set();
+  const take=(M,j)=>{const P=M.geometry.attributes.position,C=M.geometry.attributes.color;pos[w*3]=P.getX(j)-ox;pos[w*3+1]=P.getY(j)-it.y;pos[w*3+2]=P.getZ(j)-oz;col[w*3]=C.getX(j);col[w*3+1]=C.getY(j);col[w*3+2]=C.getZ(j);P.setXYZ(j,ox,-80,oz);w++;dirty.add(P);};
+  if(pb.SEG&&pb.mc){for(let q=0;q<pb.SEG.length;q+=4){const g0=pb.SEG[q],ck=pb.SEG[q+1],l0=pb.SEG[q+2],cnt=pb.SEG[q+3];if(g0+cnt<=it.v0||g0>=it.v1)continue;const M=pb.mc[ck];if(!M)continue;for(let v=Math.max(it.v0,g0);v<Math.min(it.v1,g0+cnt);v++)take(M,l0+(v-g0));}}
+  else{const M=pb.m;for(let i=0;i<n;i++)take(M,it.v0+i);}
+  if(!w)return false;dirty.forEach(P=>P.needsUpdate=true);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos.slice(0,w*3),3));g.setAttribute('color',new THREE.BufferAttribute(col.slice(0,w*3),3));g.computeVertexNormals();
   const m=new THREE.Mesh(g,LOOSE.mat);m.position.set(it.x,it.y,it.z);m.userData.x0=it.x;m.userData.z0=it.z;m.castShadow=true;scene.add(m);Object.assign(it,{mesh:m,yaw:0,vx:0,vz:0,vy:0,wy:0,tip:0,tipV:0,tax:0,taz:0,k:lkey(it.x,it.z)});LOOSE.dyn.push(it);return true;}
 // urto auto-oggetto: impulso secondo le masse; l'auto perde solo la quantità di moto che cede all'oggetto
 function looseHit(it,c,rad){const dx=it.x-c.x,dz=it.z-c.z,dd=Math.hypot(dx,dz)||1e-3,rr=rad+it.r;if(dd>=rr)return;

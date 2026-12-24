@@ -569,7 +569,7 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
   // Si cerca uno spazio libero (niente case, niente strade, terreno quasi piano) vicino al centro, affacciato su una strada.
   // (v205) la ricerca delle piazze (oltre un secondo all'avvio, molto di più sui computer lenti) dà sempre lo stesso risultato per lo stesso mondo:
   // la prima volta si calcola e si salva nel browser, poi si rilegge. Le chiese aggiunte vanno rimesse fra i landmark.
-  const PIAZK='sim_piaz_'+[SEED,NW.J.blds.length,NW.roads.length,(NW.J.lms||[]).length,(NW.J.piaz||[]).length,NW.cities.length,'v1'].join('_');
+  const PIAZK='sim_piaz_'+[SEED,NW.J.blds.length,NW.roads.length,(NW.J.lms||[]).length,(NW.J.piaz||[]).length,NW.cities.length,'v2'].join('_');
   const PIAZ=(()=>{try{const c=JSON.parse(localStorage.getItem(PIAZK)||'null');if(c&&c.out){c.ch.forEach(e=>(NW.J.lms||(NW.J.lms=[])).push(e));window.__PIAZ=c.out;return c.out;}}catch(e){}
     const lm0=(NW.J.lms||[]).length;const out=[];try{
     const BH=new Map(),bk=(i,j)=>i*100003+j;NW.J.blds.forEach((b,bi)=>{const r=b[3];if(!r||r.length<6)return;let mx=1e9,Mx=-1e9,mz=1e9,Mz=-1e9;for(let q=0;q<r.length;q+=2){mx=Math.min(mx,r[q]);Mx=Math.max(Mx,r[q]);mz=Math.min(mz,r[q+1]);Mz=Math.max(Mz,r[q+1]);}
@@ -579,9 +579,13 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
     const LMB=(NW.J.lms||[]).filter(l=>typeof l[1]==='number'&&(l[0]==='church'||l[0]==='tower'||l[0]==='chim'||l[0]==='monu')).map(l=>l[0]==='church'?[l[1],l[2],Math.max(l[4],l[5])*0.62+3]:l[0]==='monu'?[l[1],l[2],l[4]*0.6+4]:[l[1],l[2],l[0]==='tower'?l[4]+3:4]);
     const inLm=(x,z)=>LMB.some(([a,b,r])=>Math.abs(a-x)<r&&Math.abs(b-z)<r&&Math.hypot(a-x,b-z)<r);
     const onRd=(x,z,m)=>{const yh0=NW.yh;NW.yh=NaN;const r=NW.roadAt(x,z,m);NW.yh=yh0;return !!r;};
+    // (v214) la piazza non si sovrappone ai parcheggi (a Porto Calvino le auto in sosta finivano sul selciato davanti al monumento)
+    const LOTS=NW.J.areas.filter(a=>a[0]===3).map(([k,r])=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let q=0;q<r.length;q+=2){a=Math.min(a,r[q]);b=Math.max(b,r[q]);c=Math.min(c,r[q+1]);d=Math.max(d,r[q+1]);}return[a-6,b+6,c-6,d+6,r];});
+    const inLot=(x,z)=>{for(const[a,b,c,d,r]of LOTS){if(x<a||x>b||z<c||z>d)continue;const n=r.length/2;let ins=false;for(let i=0,j=n-1;i<n;j=i++){const xi=r[i*2],zi=r[i*2+1],xj=r[j*2],zj=r[j*2+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins;}if(ins)return true;
+      for(let i=0,j=n-1;i<n;j=i++){const xi=r[i*2],zi=r[i*2+1],ex=r[j*2]-xi,ez=r[j*2+1]-zi,l2=ex*ex+ez*ez||1;let t=((x-xi)*ex+(z-zi)*ez)/l2;t=t<0?0:t>1?1:t;if(Math.hypot(x-xi-t*ex,z-zi-t*ez)<5)return true;}}return false;};
     // rettangolo libero: centro, direzione u, semilati A (lungo u) e B (lungo n)
     const free=(cx,cz,ux,uz,A,B,slope)=>{let hmin=1e9,hmax=-1e9;for(let a=-A;a<=A+0.01;a+=Math.max(2.5,A/6))for(let b=-B;b<=B+0.01;b+=Math.max(2.5,B/6)){const x=cx+ux*a-uz*b,z=cz+uz*a+ux*b;
-        if(inB(x,z,0)||onRd(x,z,0.4)||NW.lakeAt(x,z)||inLm(x,z))return null;const h=gH(x,z);hmin=Math.min(hmin,h);hmax=Math.max(hmax,h);if(hmax-hmin>slope)return null;}return[hmin,hmax];};
+        if(inB(x,z,0)||onRd(x,z,0.4)||NW.lakeAt(x,z)||inLm(x,z)||inLot(x,z))return null;const h=gH(x,z);hmin=Math.min(hmin,h);hmax=Math.max(hmax,h);if(hmax-hmin>slope)return null;}return[hmin,hmax];};
     const LM=(NW.J.lms||[]).filter(l=>(l[0]==='church'||l[0]==='duomo')&&typeof l[1]==='number');
     const hasCh=(x,z,r)=>NW.J.blds.some(b=>b[4]===1&&b[3]&&Math.abs(b[3][0]-x)<r&&Math.abs(b[3][1]-z)<r&&Math.hypot(b[3][0]-x,b[3][1]-z)<r)||LM.some(l=>Math.hypot(l[1]-x,l[2]-z)<r)||(NW.J.lms||[]).some(l=>l[0]==='duomo'&&l[1]&&l[1].length&&Math.hypot(l[1][0]-x,l[1][1]-z)<r*1.5);
     const EMB={capitale:'torre',arte:'torre',borgo:'torre',porto:'onde',lido:'onde',lago:'onde',lago2:'onde',terme:'onde',alpino:'vetta',alp:'vetta',industria:'ruota',paese:'spighe'};
@@ -1165,12 +1169,12 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     // tutto l'arredo statico di una mattonella finisce in un'unica mesh a colori per vertice
     // (v188) l'arredo di una zona si raccoglie in 9 riquadri di ~133 m invece che in un pezzo unico: ogni riquadro si disegna
     // (e fa ombra) solo se è vicino, invece di mandare alla scheda video l'arredo di tutta la zona anche quando è a 800 m
-    function PB(x0,z0){const NC=3,CS=TS/NC,PP=[],CC=[];let N=0;for(let k=0;k<NC*NC;k++){PP.push([]);CC.push([]);}
-      const o={x0,z0,get n(){return N/3},add(geo,col,x,y,z,ry=0,sx=1,sy=1,sz=1,rx=0,rz=0){_M.compose(_V.set(x-x0,y,z-z0),_Q.setFromEuler(_E.set(rx,ry,rz,'YXZ')),_S.set(sx,sy,sz));const p=geo.attributes.position,c=LC(col);
-        const ci=Math.max(0,Math.min(NC-1,Math.floor((x-x0)/CS))),cj=Math.max(0,Math.min(NC-1,Math.floor((z-z0)/CS))),P=PP[cj*NC+ci],C=CC[cj*NC+ci];N+=p.count;
+    function PB(x0,z0){const NC=3,CS=TS/NC,PP=[],CC=[],SEG=[];let N=0;for(let k=0;k<NC*NC;k++){PP.push([]);CC.push([]);}
+      const o={x0,z0,SEG,mc:null,get n(){return N},add(geo,col,x,y,z,ry=0,sx=1,sy=1,sz=1,rx=0,rz=0){_M.compose(_V.set(x-x0,y,z-z0),_Q.setFromEuler(_E.set(rx,ry,rz,'YXZ')),_S.set(sx,sy,sz));const p=geo.attributes.position,c=LC(col);
+        const ci=Math.max(0,Math.min(NC-1,Math.floor((x-x0)/CS))),cj=Math.max(0,Math.min(NC-1,Math.floor((z-z0)/CS))),P=PP[cj*NC+ci],C=CC[cj*NC+ci];SEG.push(N,cj*NC+ci,P.length/3,p.count);N+=p.count;
         for(let i=0;i<p.count;i++){_V.set(p.getX(i),p.getY(i),p.getZ(i)).applyMatrix4(_M);P.push(_V.x,_V.y,_V.z);C.push(c.r,c.g,c.b);}},
-      meshes(){const out=[];for(let k=0;k<PP.length;k++){const P=PP[k],C=CC[k];if(!P.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();g.computeBoundingSphere();
-        const m=new THREE.Mesh(g,propVM);m.position.set(x0,0,z0);m.castShadow=true;m.receiveShadow=true;out.push(m);}o.m=out[0]||null;return out;},
+      meshes(){const out=[];o.mc=[];for(let k=0;k<PP.length;k++){const P=PP[k],C=CC[k];if(!P.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();g.computeBoundingSphere();
+        const m=new THREE.Mesh(g,propVM);m.position.set(x0,0,z0);m.castShadow=true;m.receiveShadow=true;out.push(m);o.mc[k]=m;}o.m=out[0]||null;return out;},
       mesh(){return o.meshes()[0]||null;}};return o;}
     LOOSE.mat=propVM;
     const rx=(T,a)=>hsh(T.i*131+a+SESS,T.j*977+a*7+SESS*3);

@@ -206,6 +206,10 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Giro con tappe, piazze e arredo mobile (v214).**
+  - `TAPPE` in `12`: pulsante «Giro con tappe» sulla mappa; in modalità tappe ogni tocco aggiunge una tappa (cerchi numerati e linea tratteggiata). Il navigatore va alla prima (`mapDest(x,z,true)`); all'arrivo (`updateNav` chiama `TAPPE.arrive()`) riparte verso la successiva; all'ultima finisce come un arrivo normale. Un tocco senza modalità tappe azzera il giro. «Cancella giro» toglie tutto.
+  - Piazze (`PIAZ`): la ricerca dello spazio libero esclude i parcheggi (`inLot`, con 5 m di margine). Chiave della cache portata a `v2`, così si ricalcolano.
+  - Arredo che si sposta se urtato (bidoni, sedie, panchine, ombrelloni…): dalla v188 `PB` divide l'arredo in 9 celle per mattonella e `looseDetach` cercava i vertici solo nella prima, con un contatore sbagliato (`n` diviso per 3): gli oggetti non si staccavano più. Ora `PB` registra per ogni aggiunta cella e posizione (`SEG`, `mc`) e `looseDetach` prende i vertici dalla cella giusta.
 - **Città più belle a costo zero (v213).**
   - Lo stile dipinto è l'unico (`PAINT=true` in `01`); tolta la casella dal menu Grafica. Un solo aspetto da curare, meno varianti di shader.
   - Luce cotta nei muri: `quad` (costruzione edifici in `14`) scurisce i vertici in basso e schiarisce quelli in alto (`qSh`, da 0,70 al suolo a 1,06 oltre 11 m, `qGnd` = suolo dell'edificio). Si calcola una volta, nessun costo nel gioco.

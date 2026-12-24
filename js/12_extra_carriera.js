@@ -112,7 +112,20 @@ function mapBase(){if(MAP.base||!NW)return MAP.base;const S=MAP.S,c=document.cre
   [8,7,6,5,4,3,2,1,0].forEach(cl=>{NW.roads.forEach(R=>{if(R.c!==cl&&!(cl===8&&R.c>8))return;g.strokeStyle=R.c===0?'#9c6c10':'rgba(60,60,60,.55)';g.lineWidth=wid(R.c)+1.6;g.beginPath();for(let i=0;i<R.N;i++){const x=(R.X[i]-W0)*k,z=(R.Z[i]-W0)*k;i?g.lineTo(x,z):g.moveTo(x,z);}g.stroke();
     g.strokeStyle=col(R.c);g.lineWidth=wid(R.c);g.stroke();});});}
   MAP.base=c;return c;}
-function mapDest(x,z){if(!NWT||!NWT.buildRoute)return;const r=NWT.buildRoute('pt_'+x.toFixed(1)+'_'+z.toFixed(1));if(!r){pl.navMsg='Nessuna strada per arrivare lì';pl.navMsgT=3;return;}
+// ---- (v214) giro con tappe: in modalità tappe ogni tocco sulla mappa aggiunge una tappa; il navigatore le segue in ordine ----
+const TAPPE={list:[],on:false,
+  name(x,z){const c=NW.cityAt(x,z);if(c)return c.n;let b=null,bd=1e18;for(const p of NW.places||[]){const d=(p.x-x)**2+(p.z-z)**2;if(d<bd){bd=d;b=p;}}return b&&bd<9e6?'vicino a '+b.n:'punto sulla mappa';},
+  ui(){const b=document.getElementById('mapStops'),c=document.getElementById('mapClr'),h=document.getElementById('mapHint');if(b){b.classList.toggle('on',this.on);b.textContent=this.on?'✓ Fine tappe':'🚩 Giro con tappe';b.style.background=this.on?'#e8794a':'';}
+    if(c)c.style.display=this.list.length?'':'none';if(h)h.textContent=this.on?'Tocca i punti del giro, in ordine ('+this.list.length+' tappe)':this.list.length?'Giro con '+this.list.length+' tappe rimaste':'Tocca un punto per andarci';},
+  tap(x,z){if(!this.on){this.list=[];mapDest(x,z,true);this.ui();return;}this.list.push({x,z,n:this.name(x,z)});if(this.list.length===1)mapDest(x,z,true);else{say('Tappa '+this.list.length+' aggiunta: '+this.list[this.list.length-1].n);mapDraw();}this.ui();},
+  clear(){this.list=[];this.on=false;route=null;destMark.visible=false;MAP.dest=null;this.ui();mapDraw();},
+  // arrivo a una tappa: se ce n'è un'altra, il navigatore riparte verso quella
+  arrive(){if(!this.list.length)return false;const s=this.list.shift();this.ui();if(!this.list.length){say('Ultima tappa: '+s.n+'. Giro completato!');return false;}
+    const nx=this.list[0];say('Tappa raggiunta: '+s.n+'. Prossima tappa: '+nx.n+'.');mapDest(nx.x,nx.z,true);return true;},
+  draw(g,tp,dp){if(!this.list.length)return;g.setLineDash([8*dp,8*dp]);g.strokeStyle='rgba(232,121,74,.9)';g.lineWidth=3*dp;g.beginPath();const[a0,b0]=tp(pl.x,pl.z);g.moveTo(a0,b0);this.list.forEach(s=>{const[a,b]=tp(s.x,s.z);g.lineTo(a,b);});g.stroke();g.setLineDash([]);
+    this.list.forEach((s,i)=>{const[a,b]=tp(s.x,s.z);g.fillStyle='#e8794a';g.strokeStyle='#fff';g.lineWidth=2*dp;g.beginPath();g.arc(a,b,12*dp,0,7);g.fill();g.stroke();g.fillStyle='#fff';g.font='bold '+(13*dp)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(i+1),a,b+dp);});}};
+window.__tappe=TAPPE;window.__mapDest=(x,z)=>mapDest(x,z,true);
+function mapDest(x,z,keep){if(!keep&&typeof TAPPE!=='undefined'){TAPPE.list=[];TAPPE.ui();}if(!NWT||!NWT.buildRoute)return;const r=NWT.buildRoute('pt_'+x.toFixed(1)+'_'+z.toFixed(1));if(!r){pl.navMsg='Nessuna strada per arrivare lì';pl.navMsgT=3;return;}
   r.started=true;r.free=MODE!=='nav'&&MODE!=='race';route=r;MAP.dest={x,z};destMark.position.set(r.dest.x,TH(r.dest.x,r.dest.z)+30,r.dest.z);destMark.visible=true;
   const c=NW.cityAt(r.dest.x,r.dest.z);let nm=c?c.n:null;if(!nm){let b=null,bd=1e18;for(const p of NW.places||[]){const d=(p.x-r.dest.x)**2+(p.z-r.dest.z)**2;if(d<bd){bd=d;b=p;}}nm=b&&bd<9e6?'vicino a '+b.n:'punto sulla mappa';}
   const km=(r.P.cum[r.P.cum.length-1]/1000);say('Percorso calcolato: '+nm+', '+(km<1?Math.round(km*1000)+' metri':km.toFixed(1).replace('.',',')+' chilometri'));mapDraw();}
@@ -126,7 +139,7 @@ function mapDraw(){if(!MAP.on)return;const cv=document.getElementById('mapCv'),W
     vis.sort((a,b)=>b.c-a.c);g.lineCap='round';g.lineJoin='round';
     for(let pass=0;pass<2;pass++)vis.forEach(R=>{const w=Math.max(1.2*dp,R.w*sc*(R.c===0?1.1:1));g.lineWidth=pass?w:w+2*dp;g.strokeStyle=pass?(R.c===0?'#f2b632':R.c===1?'#ecd78a':R.c>8?'#e4dfd4':'#ffffff'):'rgba(70,70,70,.7)';
       g.beginPath();for(let i=0;i<R.N;i++){const[x,z]=tp(R.X[i],R.Z[i]);i?g.lineTo(x,z):g.moveTo(x,z);}g.stroke();});}
-  EXP.init();EXP.draw(g,tp,sc);
+  EXP.init();EXP.draw(g,tp,sc);TAPPE.draw(g,tp,dp);
   {const L=BELV.L||[];g.font=(15*dp)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';L.forEach(o=>{const[a,b]=tp(o.x,o.z);g.fillStyle='rgba(107,62,34,.9)';g.beginPath();g.arc(a,b,10*dp,0,7);g.fill();g.fillStyle='#fff';g.fillText('⛰',a,b+dp);});}
   if(route&&route.P){g.strokeStyle='#2f8cff';g.lineWidth=5*dp;g.lineCap='round';g.beginPath();route.P.pts.forEach((p,i)=>{const[a,b]=tp(p[0],p[1]);i?g.lineTo(a,b):g.moveTo(a,b);});g.stroke();const[dx,dz]=tp(route.dest.x,route.dest.z);g.fillStyle='#e23c3c';g.beginPath();g.arc(dx,dz,8*dp,0,7);g.fill();}
   if(CH.ring&&MODE==='ring'){CH.ring.forEach((p,i)=>{const[a,b]=tp(p[0],p[1]);g.fillStyle=i<CH.next?'#4cd964':i===CH.next?'#ffcc00':'rgba(255,255,255,.6)';g.beginPath();g.arc(a,b,(i===CH.next?7:4)*dp,0,7);g.fill();});}
@@ -139,7 +152,8 @@ function mapDraw(){if(!MAP.on)return;const cv=document.getElementById('mapCv'),W
   {const t='Valdovia esplorata: '+EXP.pct().toFixed(1).replace('.',',')+'%  ·  bandiere '+(FLAGS.load(),Object.keys(FLAGS.got).length)+'/'+FLAGS.list().length;g.font=(13*dp)+'px sans-serif';const w=g.measureText(t).width;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(12*dp,H-80*dp,w+20*dp,28*dp);g.fillStyle='#fff';g.fillText(t,22*dp,H-61*dp);}}
 {const cv=()=>document.getElementById('mapCv');setTimeout(()=>{const c=cv();if(!c)return;
   // tocco/clic senza trascinare = destinazione in quel punto (anche in gioco libero, anche lontano dai paesi)
-  const tapAt=(sx,sy)=>{const x=(sx-innerWidth/2)/MAP.sc+MAP.cx,z=(sy-innerHeight/2)/MAP.sc+MAP.cz;mapDest(x,z);};
+  const tapAt=(sx,sy)=>{const x=(sx-innerWidth/2)/MAP.sc+MAP.cx,z=(sy-innerHeight/2)/MAP.sc+MAP.cz;TAPPE.tap(x,z);};
+  document.getElementById('mapStops').onclick=()=>{TAPPE.on=!TAPPE.on;TAPPE.ui();};document.getElementById('mapClr').onclick=()=>TAPPE.clear();
   c.addEventListener('mousedown',e=>{MAP.drag={x:e.clientX,y:e.clientY};MAP.down={x:e.clientX,y:e.clientY};});c.addEventListener('mouseup',e=>{const d=MAP.down;MAP.down=null;if(d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)tapAt(e.clientX,e.clientY);});
   c.addEventListener('touchstart',e=>{const t=e.touches[0];MAP.tdown=e.touches.length===1?{x:t.clientX,y:t.clientY,mv:0}:null;},{passive:true});c.addEventListener('touchmove',e=>{const t=e.touches[0];if(MAP.tdown)MAP.tdown.mv=Math.max(MAP.tdown.mv,Math.hypot(t.clientX-MAP.tdown.x,t.clientY-MAP.tdown.y));},{passive:true});
   c.addEventListener('touchend',e=>{const d=MAP.tdown;MAP.tdown=null;if(d&&d.mv<8&&!e.touches.length)tapAt(d.x,d.y);});addEventListener('mousemove',e=>{if(!MAP.drag)return;MAP.cx-=(e.clientX-MAP.drag.x)/MAP.sc;MAP.cz-=(e.clientY-MAP.drag.y)/MAP.sc;MAP.drag={x:e.clientX,y:e.clientY};mapDraw();});addEventListener('mouseup',()=>MAP.drag=null);
