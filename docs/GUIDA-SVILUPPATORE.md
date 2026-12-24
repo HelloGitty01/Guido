@@ -206,6 +206,12 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Riprendi e notte più viva (v220).**
+  - Menu durante la guida: pulsante «▶ Riprendi la guida» (`hideMenu` in `11`), anche con Esc: si torna dove si era, senza ricominciare.
+  - Lampioni (`furniture` in `14`): chiazze di luce più larghe (7,2 m) e luminose con un gradiente più marcato, alone attorno alla lampada (`lampGlowM`, un `Points` per mattonella).
+  - Semafori: lampade e aloni senza nebbia né tone mapping, aloni più grandi (2,6 m), colori più pieni.
+  - Insegne al neon (`NEON`): tre famiglie con ritmi e tinte diversi (`NEON.ms`), assegnate per posizione; il neon si accende anche su metà di bar, pub, ristoranti, gelaterie, pasticcerie e negozi di moda.
+  - Suoni della città (`AMB` in `07`): di sera la città resta viva (`cact`); nuovi suoni: voci e risate dai locali (`chatter`), musica attutita da un bar (`barMusic`), saracinesche (`shutter`); eventi più frequenti in città.
 - **Notte, parcheggi, anteprima, pioggia in abitacolo (v219).**
   - Fasci dei fari (`beams` in `TRF`): un `InstancedMesh` di chiazze additive sull'asfalto davanti alle auto entro 160 m, col buio.
   - `LOTM` in `TRF`: ogni 6-12 s, se c'è un parcheggio fra 40 e 320 m, un'auto esce da uno stallo libero (libero = senza auto ferma, senza aiuola, non lo stallo di partenza) e raggiunge la strada più vicina lungo un arco di Hermite (`arcPos`) con la freccia, poi entra nel traffico (`place`). Ogni tanto un'auto che passa accanto a un parcheggio con posto libero ci entra e resta parcheggiata (`LOTM.pk`, sparisce quando sei lontano). Le auto in manovra hanno `c.lotMove` e il ciclo principale le salta.

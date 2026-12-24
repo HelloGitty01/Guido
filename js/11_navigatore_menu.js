@@ -164,7 +164,10 @@ const VP=(()=>{const cv=document.getElementById('vehCv');let R=null,S,C,car=null
     if(car){const L=C.userData.L||4.5,hf=Math.atan(Math.tan(15*Math.PI/180)*C.aspect),d=L*0.44/Math.tan(hf)+L*0.15;C.position.set(Math.cos(ang)*d,(C.userData.h||0.7)+d*0.22,Math.sin(ang)*d);C.lookAt(0,C.userData.h||0.7,0);}R.render(S,C);raf=requestAnimationFrame(loop);}
   return{show};})();
 document.getElementById('vehList').addEventListener('click',()=>setTimeout(()=>VP.show(selKey),0));
-function showMenu(){setTimeout(()=>{menuTab(MTAB.cur);RESUME.btn();syncModes();},0);paused=true;RADIO.pause(true);if(window.SIGLA)SIGLA.play();menu.style.display='flex';document.getElementById('go').textContent=started?'Riparti con questo mezzo':"Let's go !";if(AC)AC.suspend();setHorn(false);}
+function showMenu(){setTimeout(()=>{menuTab(MTAB.cur);RESUME.btn();syncModes();},0);paused=true;RADIO.pause(true);if(window.SIGLA)SIGLA.play();menu.style.display='flex';document.getElementById('go').textContent=started?'Riparti con questo mezzo':"Let's go !";{const rb=document.getElementById('resumeBtn');if(rb)rb.style.display=started&&!pl.ended?'':'none';}if(AC)AC.suspend();setHorn(false);}
+// (v220) torna alla guida da dove eri, senza ricominciare
+function hideMenu(){if(!started||pl.ended)return;menu.style.display='none';if(window.SIGLA)SIGLA.stop();paused=false;RADIO.pause(false);const po=document.getElementById('pauseOv');if(po)po.style.display='none';if(AC)AC.resume();}
+document.getElementById('resumeBtn').onclick=hideMenu;
 function togglePause(){if(!started||pl.ended||menu.style.display==='flex'||(NWT&&NWT.loading))return;paused=!paused;RADIO.pause(paused);document.getElementById('pauseOv').style.display=paused?'flex':'none';if(AC){paused?AC.suspend():AC.resume();}setHorn(false);}
 // se la finestra perde il focus (altra finestra, altra scheda, telefono bloccato) il gioco va in pausa da solo; per riprendere si usa il comando di pausa
 function autoPause(){if(started&&!paused&&!pl.ended&&menu.style.display!=='flex'&&!(PHOTO&&PHOTO.on))togglePause();}

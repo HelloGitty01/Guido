@@ -237,6 +237,16 @@ const AMB={on:false,t:0,g:null,
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+1.5);g.gain.linearRampToValueAtTime(v,t+3.5);g.gain.linearRampToValueAtTime(0,t+5.2);o.connect(f).connect(g).connect(this.g);o.start(t);o.stop(t+5.3);},
   scooter(v){const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='sawtooth';f.type='bandpass';f.frequency.value=900;f.Q.value=2;o.frequency.setValueAtTime(70,t);o.frequency.linearRampToValueAtTime(140,t+1.6);o.frequency.linearRampToValueAtTime(95,t+3);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+1);g.gain.linearRampToValueAtTime(0,t+3.2);o.connect(f).connect(g).connect(this.g);o.start(t);o.stop(t+3.3);},
+  // (v220) voci e risate da un locale: brevi raffiche nel registro della voce, a ritmo di conversazione
+  chatter(v){const t=AC.currentTime,n=4+(Math.random()*6|0);for(let i=0;i<n;i++){const t0=t+i*(0.18+Math.random()*0.35),s=AC.createBufferSource();s.buffer=this.wb;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=380+Math.random()*900;f.Q.value=4+Math.random()*4;const g=AC.createGain();const d=0.12+Math.random()*0.25;
+      g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v*(0.5+Math.random()*0.7),t0+0.03);g.gain.linearRampToValueAtTime(0,t0+d);s.connect(f).connect(g).connect(this.g);s.start(t0,Math.random()*2);s.stop(t0+d+0.05);}
+    if(Math.random()<0.3){const t1=t+0.4+Math.random(),o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=260+Math.random()*120;g.gain.setValueAtTime(0,t1);for(let k=0;k<4;k++){g.gain.linearRampToValueAtTime(v*0.35,t1+k*0.11+0.03);g.gain.linearRampToValueAtTime(0,t1+k*0.11+0.09);}o.connect(g).connect(this.g);o.start(t1);o.stop(t1+0.5);}},
+  // musica attutita che esce da un bar: cassa e basso per qualche secondo
+  barMusic(v){const t=AC.currentTime,bpm=96+Math.random()*30,b=60/bpm,notes=[55,55,65.4,49];for(let i=0;i<16;i++){const t0=t+i*b/2;if(i%2===0){const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(110,t0);o.frequency.exponentialRampToValueAtTime(45,t0+0.12);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(0.0005,t0+0.18);o.connect(g).connect(this.g);o.start(t0);o.stop(t0+0.2);}
+      const o2=AC.createOscillator(),g2=AC.createGain(),f=AC.createBiquadFilter();o2.type='sawtooth';o2.frequency.value=notes[(i>>2)%4];f.type='lowpass';f.frequency.value=260;g2.gain.setValueAtTime(v*0.45,t0);g2.gain.exponentialRampToValueAtTime(0.0005,t0+b/2*0.9);o2.connect(f).connect(g2).connect(this.g);o2.start(t0);o2.stop(t0+b/2);}},
+  // saracinesca che si abbassa
+  shutter(v){const t=AC.currentTime,s=AC.createBufferSource();s.buffer=this.wb;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1500;f.Q.value=0.9;const g=AC.createGain(),d=1.2+Math.random()*0.8;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+0.1);
+    for(let k=0;k<d*14;k++)g.gain.setValueAtTime(v*(0.5+0.5*((k%2))),t+0.1+k/14);g.gain.linearRampToValueAtTime(0,t+d);s.connect(f).connect(g).connect(this.g);s.start(t,Math.random()*2);s.stop(t+d+0.1);setTimeout(()=>{try{this.noiseHit(v*1.4,400,1,0.35);}catch(e){}},d*1000);},
   dog(v){const t=AC.currentTime,n=1+(Math.random()*3|0);for(let i=0;i<n;i++){const t0=t+i*(0.35+Math.random()*0.2),o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(420,t0);o.frequency.exponentialRampToValueAtTime(260,t0+0.14);f.type='bandpass';f.frequency.value=800;f.Q.value=1.5;
     g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+0.01);g.gain.exponentialRampToValueAtTime(0.0003,t0+0.18);o.connect(f).connect(g).connect(this.g);o.start(t0);o.stop(t0+0.2);}},
   tick(dt){SIREN.tick();if(!AC||!started||!NW)return;const on=CFG.amb!==false&&!paused&&!pl.ended&&AC.state==='running';if(!this.g){if(!on)return;this.init();}
@@ -246,7 +256,7 @@ const AMB={on:false,t:0,g:null,
     const natK=Math.max(0,Math.min(1,1-(Math.abs(pl.vx||0)-1.4)/5.6));   // di notte tutto più quieto
     this.t-=dt;if(this.t<=0){bellsTick();this.t=0.5;const x=pl.x,z=pl.z,C=NW.cityAt(x,z),ind=NWT&&NWT.indAt&&NWT.indAt(x,z),city=!!C&&!ind,h=pl.terrH||0,rain=WX==='rain';
       let sea=0,lake=0;for(const[a,b]of[[90,0],[-90,0],[0,90],[0,-90],[0,0],[60,60],[-60,-60]]){const w=waterLv(x+a,z+b);if(w){if(w.lv<1)sea++;else lake++;}}
-      const big=C&&C.r1>800;L.city=city?(big?0.06:0.035)*act:0;L.city2=city?(big?0.018:0.01)*act*act:0;L.ind=ind?0.07*(0.55+0.45*day):0;L.hum=ind?0.012*(0.5+0.5*day):0;
+      const big=C&&C.r1>800,cact=0.6+0.4*day;L.city=city?(big?0.07:0.042)*cact:0;L.city2=city?(big?0.022:0.012)*cact:0;   /* (v220) la città non tace col buio */L.ind=ind?0.07*(0.55+0.45*day):0;L.hum=ind?0.012*(0.5+0.5*day):0;
       L.sea=sea?Math.min(0.09,0.025+sea*0.012):0;L.lake=lake?Math.min(0.03,0.008+lake*0.004):0;
       const mt=h>650;L.mt=mt;L.wind=!C&&h>260?Math.min(0.075,0.012+(h-260)/3600)*(rain?1.4:1):(rain?0.012:0.005);
       L.birds=(!C||!big)&&!rain&&day>0.25?(C?0.25:mt?0.6:1)*day:0;L.crick=!C&&day<0.2&&!rain&&h<1100?1:0;
@@ -255,7 +265,7 @@ const AMB={on:false,t:0,g:null,
       this.sea.g.gain.setTargetAtTime(L.sea,t,2);this.lake.g.gain.setTargetAtTime(L.lake,t,2);this.wind.g.gain.setTargetAtTime(L.wind,t,2);this.cic.g.gain.setTargetAtTime(L.cic*natK,t,3);this.ind_=ind;this.city_=city;this.big_=big;}
     this.nb-=dt;if(L.birds&&natK>0.05&&this.nb<=0){this.nb=0.6+Math.random()*3.2/L.birds;this.chirp((0.01+Math.random()*0.014)*(0.5+0.5*day)*natK,L.mt?'m':'');}
     this.nc-=dt;if(L.crick&&natK>0.05&&this.nc<=0){this.nc=0.35+Math.random()*1.0;this.cricket((0.006+Math.random()*0.006)*natK);}
-    this.ne-=dt;if(this.ne<=0){this.ne=1+Math.random()*3;const r=Math.random();
-      if(this.city_){if(r<0.3*act)this.horn(0.006+Math.random()*0.008);else if(r<0.45*act)this.scooter(0.006+Math.random()*0.005);else if(this.big_&&r<0.5)this.siren(0.004+Math.random()*0.004);else if(day<0.3&&r<0.6)this.dog(0.006);}
+    this.ne-=dt;if(this.ne<=0){this.ne=(this.city_?0.7:1)+Math.random()*(this.city_?2.2:3);const r=Math.random(),natK2=Math.max(0.35,natK);   /* voci e musica si sentono meglio andando piano */
+      if(this.city_){const nt=day<0.4;if(r<0.22)this.horn(0.006+Math.random()*0.008);else if(r<0.4)this.scooter(0.006+Math.random()*0.005);else if(this.big_&&r<0.45)this.siren(0.004+Math.random()*0.004);else if(r<(nt?0.68:0.55))this.chatter((nt?0.012:0.007)*natK2);else if(nt&&r<0.8)this.barMusic(0.01*natK2);else if(nt&&r<0.85)this.shutter(0.006);else if(nt&&r<0.92)this.dog(0.006);}
       else if(this.ind_){if(r<0.45*(0.4+0.6*day))this.clank(0.012+Math.random()*0.02);else if(r<0.6*(0.4+0.6*day))this.noiseHit(0.02,3000,0.8,1.6,0.3);else if(r<0.68*day)this.beep(0.006);}
       else if(day<0.3&&r<0.12&&natK>0.3)this.dog(0.004*natK);}}};

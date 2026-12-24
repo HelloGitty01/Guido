@@ -91,6 +91,7 @@ addEventListener('keydown',e=>{if(ctrlWait&&ctrlWait.kind!=='key'&&e.code==='Esc
 const KEYMAP=CTRL.keys;
 const kd=list=>list.some(k=>keys[k]);
 addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;if(e.repeat){keys[e.code]=true;return;}keys[e.code]=true;
+  if(e.code==='Escape'&&menu.style.display==='flex'&&started&&!pl.ended&&typeof hideMenu==='function'){hideMenu();e.preventDefault();return;}
   const A=actOf(e.code);
   if(PHOTO.on){if(e.code==='Escape'||A==='photo')photoToggle();else if(e.code==='Space'||e.code==='Enter')photoShot();e.preventDefault();return;}
   if(MAP.on){if(e.code==='Escape'||A==='map')mapToggle();e.preventDefault();return;}
