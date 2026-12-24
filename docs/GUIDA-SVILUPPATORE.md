@@ -206,6 +206,9 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Ingressi aperti e strade pulite (v217).** In `14`:
+  - `ACCR`/`ACCP`/`nearAcc`: strade di aree di servizio, distributori e piazzole e i loro imbocchi (più le pompe). Il guard rail autostradale (`RAILS.add` con `ground`) si apre per 32 m attorno a ogni imbocco; il guard rail a doppia onda non si mette sulle strade d'accesso né entro 40 m dagli imbocchi.
+  - Sotto bosco (`build` del sottobosco): sassi e cespugli non nascono a meno di 1,6 m dal bordo della carreggiata. Erba alta (`WGRASS`, maschera a celle di 2 m): una cella è erba solo se dista più di 1,3 m dal bordo strada, così il filtro lineare non la fa sbordare sull'asfalto.
 - **Menu Viaggio e ritocchi (v216).**
   - Una sola scheda «Viaggio» (prima «Modalità di gioco» + «Scenario»): in cima «Come vuoi partire?» (`TK` in fondo a `11`, salvato in `CFG.tripK`). «Scegli tu» mostra modalità, partenza, arrivo, ora, meteo e stagione (`.tkFree`); «Strada d'autore» mostra solo i viaggi pronti (`.tkItin`): si sceglie (`ITIN.sel`, `CFG.itin`) e si parte con Let's go (`ITIN.prep` prepara `RESUME.now`). Ogni strada d'autore ha ora, stagione (`sea`) e tempo sereno suoi; nelle partenze libere `startRun` rimette la stagione scelta nel menu. «Realismo» è passato nella scheda Auto.
   - «Let's go» della schermata iniziale apre il menu; tolto il pulsante «Menu». Niente più voce che descrive la strada d'autore alla partenza (resta una scritta).

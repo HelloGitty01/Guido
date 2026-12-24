@@ -100,6 +100,10 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
   const mcache=new Map();
   function roadMat(key,rank){const k=key+rank;if(mcache.has(k))return mcache.get(k);const m=new THREE.MeshStandardMaterial({map:TEX[key],color:key==='pv'?0xc4bfb6:0xffffff,roughness:key==='pv'?0.85:0.92,polygonOffset:true,polygonOffsetFactor:-1-rank*0.5,polygonOffsetUnits:-2-rank*2});addRelief(m,key==='pv'?5:3.5,0.55);mcache.set(k,m);return m;}
   const FUELP=()=>NW.__fuelP||(NW.__fuelP=(NW.J.lms||[]).filter(l=>l[0]==='fuel').map(l=>[l[1],l[2]]));
+  // (v217) imbocchi di aree di servizio, distributori e piazzole: lì il guard rail si apre, così ci si entra in auto
+  const ACCR=R=>/^(Area di servizio|Distributore|Piazzola)/.test(R.n||'');
+  const ACCP=()=>NW.__accP||(NW.__accP=(()=>{const o=[];NW.roads.forEach(R=>{if(!ACCR(R))return;o.push([R.X[0],R.Z[0]],[R.X[R.N-1],R.Z[R.N-1]]);});FUELP().forEach(f=>o.push(f));return o;})());
+  const nearAcc=(x,z,m)=>{for(const p of ACCP())if(Math.abs(p[0]-x)<m&&Math.abs(p[1]-z)<m&&Math.hypot(p[0]-x,p[1]-z)<m)return true;return false;};
   function texKey(R){if(R.c>=9)return 'pv';if(R.c===8)return 'pl';
     const urb=R.__urb??(R.__urb=!!NW.cityAt(R.X[R.N>>1],R.Z[R.N>>1])),two=urb?'r2u':'r2x';
     if(R.c===7)return R.w<6?'r0':two;   // vicoli e strade locali strette: senza mezzeria
@@ -848,6 +852,7 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
           _V.set(-gx/3,1,-gz/3).normalize();_Q.setFromUnitVectors(_U,_V);SH.setMatrixAt(q,_M.compose(_V.set(x+0.3,g+0.1,z-0.2),_Q,_S.set(r*2.2,1,r*2.2)));   // adagiata sul pendio
           if(NW.cityAt(x,z)||hsh(id,21)>cap)return;const g0=HG(x,z),mont=g>480||con,coll=!mont&&g>230,n=mont?7:coll?9:13;
           for(let k=0;k<n;k++){const a2=hsh(id+k*13,2)*6.283,rr=0.5+hsh(id+k,8)*r*0.85,px=x+Math.cos(a2)*rr,pz=z+Math.sin(a2)*rr,py=g+(HG(px,pz)-g0)-0.04,w=hsh(k,id);
+            if((mont&&k%2)||(!mont&&coll&&k%3===0)){const yh0=NW.yh;NW.yh=NaN;const onR=NW.roadAt(px,pz,1.6);NW.yh=yh0;if(onR)continue;}   // (v217) niente sassi né cespugli sulla carreggiata o sul suo bordo
             if(mont){if(k%2)U.stone.push([px,py-0.08,pz,0.25+w*0.5,0.18+w*0.3,a2,[0x8a8780,0x7a776f,0x96928a][k%3]]);else U.tuft.push([px,py,pz,0.35+w*0.3,0.45+w*0.45,a2,w<0.5?0x4f6a34:0x6b7a3c]);}   // sassi e felci
             else if(coll&&k%3===0)U.bush.push([px,py,pz,0.9+w*0.9,0.7+w*0.7,a2,w<0.5?0x34472a:0x4a4f2c]);   // rovi e cespugli
             else U.tuft.push([px,py,pz,0.25+w*0.35,0.55+w*0.75,a2,w<0.45?0xb5a46a:w<0.75?0x8f8f55:0x5f7a3a]);}   // erba alta secca e qualche ortica
@@ -994,7 +999,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     const RAILS={L:{railM:{P:[],I:[]},cortM:{P:[],I:[]}},PO:{railM:[],cortM:[]},
       free(R,x,z,h){for(const q of NW.near(x,z,0.9))if(q.R!==R&&q.d<q.R.w/2+0.9&&Math.abs(q.h-h)<2.6)return false;return true;},
       add(R,a,b,sd,off,style,dy,ground){const M=style==='cort'?'cortM':'railM',G=this.L[M],beams=style==='double'?[[0.47,0.78],[0.98,1.24]]:[[0.47,0.78]];const pts=[];
-        for(let i=a;i<b&&i<R.N;i++){const n=nrm(R,i),x=R.X[i]+n[0]*sd*off,z=R.Z[i]+n[1]*sd*off,h=R.Hh[i]+(dy||0);pts.push({x,z,h,nx:n[0]*sd,nz:n[1]*sd,ok:this.free(R,x,z,h)&&!(ground&&NW.cityAt(x,z))});}
+        for(let i=a;i<b&&i<R.N;i++){const n=nrm(R,i),x=R.X[i]+n[0]*sd*off,z=R.Z[i]+n[1]*sd*off,h=R.Hh[i]+(dy||0);pts.push({x,z,h,nx:n[0]*sd,nz:n[1]*sd,ok:this.free(R,x,z,h)&&!(ground&&NW.cityAt(x,z))&&!(ground&&!ACCR(R)&&R.n!=='Piazzola di sosta'&&nearAcc(x,z,32))});}
         // si accorcia di un passo attorno a ogni interruzione, così la lama non sporge sulla bocca della rampa
         const ok=pts.map((p,k)=>p.ok&&(k===0||pts[k-1].ok)&&(k===pts.length-1||pts[k+1].ok));
         for(const[b0,b1]of beams){let prev=-1;for(let k=0;k<pts.length;k++){if(!ok[k]){prev=-1;continue;}const p=pts[k],base=G.P.length/3;
@@ -1038,7 +1043,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     yield;
     // paletti delineatori ogni 25 m sulle strade extraurbane e montanti del guardrail in autostrada: riferimenti che scorrono ai lati e danno la velocità
     {const D=[],Dl=[],Pst=[],SP=25;
-      for(let q=0;q<l.length;q+=2){const R=NW.roads[l[q]],i=l[q+1];if(R.priv||R.t||R.b||R.c>7)continue;const a=R.cum[i],b=R.cum[i+1],L=b-a;if(L<0.5)continue;
+      for(let q=0;q<l.length;q+=2){const R=NW.roads[l[q]],i=l[q+1];if(R.priv||R.t||R.b||R.c>7||ACCR(R))continue;if(nearAcc((R.X[i]+R.X[i+1])/2,(R.Z[i]+R.Z[i+1])/2,40))continue;const a=R.cum[i],b=R.cum[i+1],L=b-a;if(L<0.5)continue;
         const tx=(R.X[i+1]-R.X[i])/L,tz=(R.Z[i+1]-R.Z[i])/L,nx=-tz,nz=tx;
         if(R.c===0)continue;   // montanti del guard rail autostradale: ora li fa RAILS
         for(let u=Math.ceil(a/SP)*SP;u<b;u+=SP){const f=(u-a)/L,x=R.X[i]+(R.X[i+1]-R.X[i])*f,z=R.Z[i]+(R.Z[i+1]-R.Z[i])*f;if(NW.cityAt(x,z)||NW.nearJ(x,z,16))continue;const h=R.Hh[i]+(R.Hh[i+1]-R.Hh[i])*f,ry=Math.atan2(-tz,tx);
@@ -1064,7 +1069,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       {const GP=[],GN=[],GI=[],POST=[];const PM=new THREE.Mesh(new THREE.BoxGeometry(0.1,1,0.14));const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);
         // profilo della lama (distanza dal palo, quota): la classica "W"
         const PR=[[0,0.44],[0.06,0.52],[0.0,0.6],[0.06,0.68],[0,0.76]];
-        for(let q=0;q<l.length;q+=2){const R=NW.roads[l[q]],i=l[q+1];if(R.priv||R.t||R.b||R.c>7)continue;const a=R.cum[i],b=R.cum[i+1],L=b-a;if(L<0.5)continue;
+        for(let q=0;q<l.length;q+=2){const R=NW.roads[l[q]],i=l[q+1];if(R.priv||R.t||R.b||R.c>7||ACCR(R))continue;if(nearAcc((R.X[i]+R.X[i+1])/2,(R.Z[i]+R.Z[i+1])/2,40))continue;const a=R.cum[i],b=R.cum[i+1],L=b-a;if(L<0.5)continue;
           const xm=(R.X[i]+R.X[i+1])/2,zm=(R.Z[i]+R.Z[i+1])/2;if(NW.cityAt(xm,zm)||NW.nearJ(R.X[i],R.Z[i],16)||NW.nearJ(R.X[i+1],R.Z[i+1],16))continue;if((NW.J.alp||[]).some(a=>Math.hypot(a[0]-xm,a[1]-zm)<160))continue;if(FUELP().some(f=>Math.hypot(f[0]-xm,f[1]-zm)<70))continue;   /* niente guard rail davanti ai distributori: le pompe devono essere raggiungibili */const nearC=urbD(xm,zm)<700;if(!nearC&&(R.c<5||R.c>6))continue;
           const tx=(R.X[i+1]-R.X[i])/L,tz=(R.Z[i+1]-R.Z[i])/L,nx=-tz,nz=tx;
           [1,-1].forEach(sd=>{if(!nearC){const hm=(R.Hh[i]+R.Hh[i+1])/2,gx=xm+nx*sd*(R.w/2+5),gz=zm+nz*sd*(R.w/2+5);if(hm-gH(gx,gz)<2.2)return;}   // in montagna e in collina: solo sul lato a valle
@@ -2965,7 +2970,7 @@ var WGRASS=NWT&&window.NWDATA?(()=>{const D=window.NWDATA,[GX0,GZ0,GS,NX,NZ]=NW.
   const HT=new THREE.DataTexture(a,NX,NZ,THREE.RGBAFormat);HT.needsUpdate=true;
   const MN=128,MS=2,mk=new Uint8Array(MN*MN),buf=new Uint8Array(MN*MN),MT=new THREE.DataTexture(mk,MN,MN,THREE.LuminanceFormat);MT.magFilter=MT.minFilter=THREE.LinearFilter;
   const MB={value:new THREE.Vector4(0,0,MN*MS,MN*MS)};let job=null,mcx=1e9,mcz=1e9;
-  const row=(J,j)=>{for(let i=0;i<MN;i++){const x=J.x0+(i+.5)*MS,z=J.z0+(j+.5)*MS;buf[j*MN+i]=NW.surf(x,z)==='grass'&&!NW.cityAt(x,z)?0:255;}};
+  const row=(J,j)=>{const yh0=NW.yh;NW.yh=NaN;for(let i=0;i<MN;i++){const x=J.x0+(i+.5)*MS,z=J.z0+(j+.5)*MS;buf[j*MN+i]=NW.surf(x,z)==='grass'&&!NW.cityAt(x,z)&&!NW.roadAt(x,z,1.3)?0:255;}NW.yh=yh0;};   // (v217) l'erba alta resta a un metro e mezzo dal bordo strada
   const finish=J=>{mk.set(buf);MT.needsUpdate=true;MB.value.set(J.x0,J.z0,MN*MS,MN*MS);};
   const N=QG.lo?64:128,CS=1.5,CC={value:new THREE.Vector2()},TU={value:0};
   const P=[];for(let k=0;k<5;k++){const an=k/5*6.283+.4,bx=Math.cos(an)*.16,bz=Math.sin(an)*.16,px=-Math.sin(an)*.05,pz=Math.cos(an)*.05;P.push(bx-px,0,bz-pz,bx+px,0,bz+pz,Math.cos(an)*.32,1,Math.sin(an)*.32);}
