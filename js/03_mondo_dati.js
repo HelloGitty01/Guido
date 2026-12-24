@@ -63,6 +63,19 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
       let w=(1-sstep(8,30,Math.abs(sd)))*(1-sstep(lv+1.5,lv+4.5,g));let h=g*(1-w)+(lv+sd*0.12)*w;
       if(sd<0&&g<lv+3)h=Math.min(h,lv-0.25+Math.max(sd,-12)*0.04);else if(sd>1.5)h=Math.max(h,lv+0.08);return h;}return g;};
 
+  // ---------- centro prove segreto (v224): anello di alta velocità, circuito di guida, piazzale dinamico, strada d'accesso dallo svincolo di Valdorna ----------
+  if(!J.__pg){J.__pg=1;const PG=window.PGDEF={cx:18400,cz:16600,h:143.4,ox0:17950,ox1:18850,oz:170,R:170};const h0=PG.h,pts=[],add=(c,o,w,n,P)=>{J.roads.push([c,o,w,0,n,'',0,0,P.flat()]);};
+    // anello: rettilinei di 900 m, curve di raggio 170 m, senso antiorario
+    {const P=[];for(let x=PG.ox0;x<PG.ox1;x+=10)P.push([x,PG.cz-PG.oz,h0]);for(let a=-Math.PI/2;a<Math.PI/2;a+=10/PG.R)P.push([PG.ox1+Math.cos(a)*PG.R,PG.cz+Math.sin(a)*PG.R,h0]);
+     for(let x=PG.ox1;x>PG.ox0;x-=10)P.push([x,PG.cz+PG.oz,h0]);for(let a=Math.PI/2;a<Math.PI*1.5;a+=10/PG.R)P.push([PG.ox0+Math.cos(a)*PG.R,PG.cz+Math.sin(a)*PG.R,h0]);P.push(P[0].slice());add(4,1,13,'Centro prove — anello alta velocità',P);PG.ring=P;}
+    // circuito di guida nell'area interna: curve strette, chicane, tornante
+    {const C=[[18360,16480],[18560,16470],[18700,16490],[18760,16560],[18700,16620],[18610,16600],[18540,16650],[18620,16710],[18740,16720],[18780,16690],[18800,16740],[18640,16760],[18440,16740],[18380,16680],[18460,16620],[18400,16560],[18360,16480]];
+     const P=[];for(let k=0;k<C.length-1;k++){const a=C[k],b=C[k+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/10));for(let q=0;q<n;q++)P.push([a[0]+(b[0]-a[0])*q/n,a[1]+(b[1]-a[1])*q/n,h0]);}P.push(P[0].slice());add(6,0,9,'Centro prove — circuito di guida',P);}
+    // piazzale dinamico (slalom, cambio di corsia, frenata)
+    add(8,0,170,'Centro prove — piazzale dinamico',[[18070,16600,h0],[18110,16600,h0],[18150,16600,h0],[18190,16600,h0],[18230,16600,h0],[18270,16600,h0],[18290,16600,h0]]);
+    // strada interna dal cancello al piazzale (attraversa il rettilineo nord) e strada d'accesso dallo svincolo
+    add(6,0,8,'Centro prove — strada di servizio',[[18120,16860,h0],[18120,16820,h0],[18120,16780,h0],[18120,16740,h0],[18120,16700,h0],[18120,16685,h0]]);
+    {const A=[18034,17225],B=[18120,16860],P=[];const n=Math.ceil(Math.hypot(B[0]-A[0],B[1]-A[1])/10);for(let q=0;q<=n;q++){const t=q/n,s=t*t*(3-2*t);P.push([A[0]+(B[0]-A[0])*t+Math.sin(t*Math.PI)*40,A[1]+(B[1]-A[1])*t,148*(1-s)+h0*s]);}add(6,0,7,'Strada del centro prove',P);}}
   const cities=M.cities;
   // ---------- ferrovia (v223): anello a doppio binario; indice spaziale, quota del piano del ferro, ponti e gallerie ----------
   const RAIL=(()=>{const F=typeof FERR_DATI!=='undefined'?FERR_DATI:null;if(!F)return null;const N=F.N,X=new Float64Array(N),Z=new Float64Array(N),H=new Float32Array(N),BR=new Uint8Array(N),TU=new Uint8Array(N),ST=new Uint8Array(N);
@@ -85,7 +98,7 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
     for(let i=0;i<N;i++){X[i]=p[i*3];Z[i]=p[i*3+1];Hh[i]=p[i*3+2];if(i)cum[i]=cum[i-1]+Math.hypot(X[i]-X[i-1],Z[i]-Z[i-1]);}
     // carreggiate più larghe: in campagna e in montagna +18% (almeno +1 m), in città +0.6 m (gli edifici restano dove sono)
     if(c<8&&c!==0){let u=0,k=0;for(let i=0;i<N;i+=Math.max(1,(N/12)|0)){k++;if(cityAt(X[i],Z[i]))u++;}w=u/k>0.5?w+0.6:Math.max(w*1.18,w+1.0);}
-    return {c,o,w,ms,n,ref,b,t,X,Z,Hh,cum,N};});
+    return {c,o,w,ms,n,ref,b,t,X,Z,Hh,cum,N,priv:/^Centro prove/.test(n||'')?1:0};});
   // (v222) svincoli all'italiana: dove la rampa tocca l'autostrada corre affiancata alla carreggiata, come una corsia in più
   // (corsia di accelerazione per gli ingressi, di decelerazione per le uscite), poi si stacca con una curva a S verso il cavalcavia.
   // Prima la rampa si infilava a ventaglio dentro la carreggiata senza tratto parallelo. I nodi del grafo restano gli stessi.
@@ -247,6 +260,7 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
   function limit(x,z){const q=roadAt(x,z,2);const urb=!!cityAt(x,z)||!!placeAt(x,z);
     if(q){if(q.R.ms)return q.R.ms;const c=q.R.c;return c===0?130:c===1?80:c===2?(q.R.o?110:90):c===3?70:c<=5?(urb?50:90):c===6?(urb?50:70):c===7?50:30;}
     return urb?50:90;}
+  api.pgIn=(x,z)=>x>17715&&x<19085&&z>16335&&z<16895;   // recinto del centro prove: niente alberi, campi, case
   api.rail=RAIL;api.railNear=(x,z,r)=>RAIL?RAIL.near(x,z,r):null;
   return Object.assign(api,{lakeSD,Hg0,BRX,nearJ,sidewalk,SWW,SWH,swRoad,inside,Hg,Hground,H,near,roadAt,surf,limit,lakeAt,lakes,roads,cities,places,placeAt,cityAt,J,M,GX0,GZ0,GX1,GZ1,HC,hk,hash});
 })();

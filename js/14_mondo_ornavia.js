@@ -384,7 +384,7 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
   const crownG=new THREE.IcosahedronGeometry(1,1),trunkG=new THREE.CylinderGeometry(0.12,0.18,1,6).translate(0,0.5,0),firG=new THREE.ConeGeometry(1,1,7).translate(0,0.5,0);
   const crownM=mat(0xffffff,{roughness:1}),firM=mat(0xffffff,{roughness:1}),trkM=mat(0x5b4633);
   // un albero non nasce mai sulla carreggiata (v179): controllo unico per censimento, boschi, filari, piazze e viali (le gallerie non contano)
-  const onRoadW=(x,z,m)=>{if(NW.railNear(x,z,m+7.5))return true;const L=NW.near(x,z,m);for(const q of L)if(!q.R.t&&q.d<q.R.w/2+m)return true;return false;};
+  const onRoadW=(x,z,m)=>{if(NW.railNear(x,z,m+7.5)||NW.pgIn(x,z))return true;const L=NW.near(x,z,m);for(const q of L)if(!q.R.t&&q.d<q.R.w/2+m)return true;return false;};
   // ... e la chioma non entra nelle case (v180): distanza dal bordo dell'edificio più vicino, su una griglia di 50 m costruita alla prima richiesta
   let BGR=null;const nearBld=(x,z,r)=>{if(!BGR){BGR=new Map();NW.J.blds.forEach((b,bi)=>{const g=b[3];if(!g||g.length<6)return;let a=1e9,c=-1e9,d=1e9,e=-1e9;for(let q=0;q<g.length;q+=2){a=Math.min(a,g[q]);c=Math.max(c,g[q]);d=Math.min(d,g[q+1]);e=Math.max(e,g[q+1]);}
       for(let i=Math.floor(a/50);i<=Math.floor(c/50);i++)for(let j=Math.floor(d/50);j<=Math.floor(e/50);j++){const k=i*100003+j;let l=BGR.get(k);if(!l)BGR.set(k,l=[]);l.push(bi);}});}
@@ -865,7 +865,7 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
           _V.set(-gx/3,1,-gz/3).normalize();_Q.setFromUnitVectors(_U,_V);SH.setMatrixAt(q,_M.compose(_V.set(x+0.3,g+0.1,z-0.2),_Q,_S.set(r*2.2,1,r*2.2)));   // adagiata sul pendio
           if(NW.cityAt(x,z)||hsh(id,21)>cap)return;const g0=HG(x,z),mont=g>480||con,coll=!mont&&g>230,n=mont?7:coll?9:13;
           for(let k=0;k<n;k++){const a2=hsh(id+k*13,2)*6.283,rr=0.5+hsh(id+k,8)*r*0.85,px=x+Math.cos(a2)*rr,pz=z+Math.sin(a2)*rr,py=g+(HG(px,pz)-g0)-0.04,w=hsh(k,id);
-            if((mont&&k%2)||(!mont&&coll&&k%3===0)){const yh0=NW.yh;NW.yh=NaN;const onR=NW.roadAt(px,pz,1.6);NW.yh=yh0;if(onR)continue;}if(NW.railNear(px,pz,7.5))continue;   // (v217) niente sassi né cespugli sulla carreggiata o sul suo bordo
+            if((mont&&k%2)||(!mont&&coll&&k%3===0)){const yh0=NW.yh;NW.yh=NaN;const onR=NW.roadAt(px,pz,1.6);NW.yh=yh0;if(onR)continue;}if(NW.railNear(px,pz,7.5)||NW.pgIn(px,pz))continue;   // (v217) niente sassi né cespugli sulla carreggiata o sul suo bordo
             if(mont){if(k%2)U.stone.push([px,py-0.08,pz,0.25+w*0.5,0.18+w*0.3,a2,[0x8a8780,0x7a776f,0x96928a][k%3]]);else U.tuft.push([px,py,pz,0.35+w*0.3,0.45+w*0.45,a2,w<0.5?0x4f6a34:0x6b7a3c]);}   // sassi e felci
             else if(coll&&k%3===0)U.bush.push([px,py,pz,0.9+w*0.9,0.7+w*0.7,a2,w<0.5?0x34472a:0x4a4f2c]);   // rovi e cespugli
             else U.tuft.push([px,py,pz,0.25+w*0.35,0.55+w*0.75,a2,w<0.45?0xb5a46a:w<0.75?0x8f8f55:0x5f7a3a]);}   // erba alta secca e qualche ortica
@@ -1764,7 +1764,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         const a0=Math.atan2(r[3]-r[1],r[2]-r[0]);for(let f=0;f<3;f++){const hs=hsh(bi,f+801);if(hs<0.25)continue;const ang=a0+(hsh(bi,f+811)<0.5?0:Math.PI/2),dist=45+hs*70,dir=a0+f*2.1+hsh(bi,f+821);
           const fx=cx+Math.cos(dir)*dist,fz=cz+Math.sin(dir)*dist,W=50+hsh(bi,f+831)*70,D=30+hsh(bi,f+841)*50,ca=Math.cos(ang),sa=Math.sin(ang);
           const P=(u,v)=>[fx+ca*u-sa*v,fz+sa*u+ca*v];let ok=true;
-          for(let u=-W/2;u<=W/2&&ok;u+=W/4)for(let v=-D/2;v<=D/2&&ok;v+=D/4){const[x,z]=P(u,v);if(NW.lakeAt(x,z)||NW.near(x,z,6).some(o=>o.R.c<10)||NW.railNear(x,z,Math.max(W,D)/4+8)||NW.cityAt(x,z)||urbD(x,z)<14||x<x0-60||x>x0+TS+60||z<z0-60||z>z0+TS+60)ok=false;}
+          for(let u=-W/2;u<=W/2&&ok;u+=W/4)for(let v=-D/2;v<=D/2&&ok;v+=D/4){const[x,z]=P(u,v);if(NW.lakeAt(x,z)||NW.near(x,z,6).some(o=>o.R.c<10)||NW.railNear(x,z,Math.max(W,D)/4+8)||NW.pgIn(x,z)||NW.cityAt(x,z)||urbD(x,z)<14||x<x0-60||x>x0+TS+60||z<z0-60||z>z0+TS+60)ok=false;}
           if(!ok)continue;for(const F of FIELDS)if(Math.hypot(F.x-fx,F.z-fz)<(F.r+Math.hypot(W,D)/2)*0.8){ok=false;break;}if(!ok)continue;
           const kind=['arato','grano','mais','medica','girasoli','grano'][(hsh(bi,f+851)*6)|0],L=BY[kind]||(BY[kind]={P:[],U:[],I:[]}),NU=Math.ceil(W/8),NV=Math.ceil(D/8),s0=L.P.length/3;
           for(let j=0;j<=NV;j++)for(let i=0;i<=NU;i++){const u=-W/2+W*i/NU,v=-D/2+D*j/NV,[x,z]=P(u,v);L.P.push(x-x0,gH(x,z)+0.06,z-z0);L.U.push(u/12,v/12);}
@@ -2158,7 +2158,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     // paesi e periferie generate, alberi, mucche
     const H=[],R=[],tr=[],fr=[];let herd=null;
     const PLOTS=VX.malls().map(M=>[M.x,M.z,75]).concat(VX.civic().map(M=>[M.x,M.z,M.type==='hosp'?50:32]));
-    const free=(x,z,m)=>{if(NW.cityAt(x,z))return false;if(NW.railNear(x,z,m+7.5))return false;for(const P of PLOTS)if(Math.abs(x-P[0])<P[2]&&Math.abs(z-P[1])<P[2])return false;for(const q of NW.near(x,z,m))if(q.R.c<10)return false;const lk=NW.lakeAt(x,z);if(lk&&NW.Hg(x,z)<NW.lakes[lk-1].lv+0.5)return false;return true;};
+    const free=(x,z,m)=>{if(NW.cityAt(x,z))return false;if(NW.railNear(x,z,m+7.5)||NW.pgIn(x,z))return false;for(const P of PLOTS)if(Math.abs(x-P[0])<P[2]&&Math.abs(z-P[1])<P[2])return false;for(const q of NW.near(x,z,m))if(q.R.c<10)return false;const lk=NW.lakeAt(x,z);if(lk&&NW.Hg(x,z)<NW.lakes[lk-1].lv+0.5)return false;return true;};
     for(let k=0;k<320;k++){const x=x0+rnd(k*3+1)*TS,z=z0+rnd(k*3+2)*TS;const pa=NW.placeAt(x,z);if(!pa)continue;const p=pa.p,f=pa.f;
       const dens=p.t===0?0.95:p.t===1?0.85:0.75;if(rnd(k*5+9)>dens*(1-f*f*0.8))continue;
       // vicino a una strada (le case stanno lungo le vie), tranne nelle città grandi
