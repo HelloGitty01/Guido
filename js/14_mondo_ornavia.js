@@ -11,13 +11,13 @@ NWT=(()=>{if(!NW)return null;const HIDE=false;
   const CLUMP=(x,z,h)=>h<6?0:sstep(0.6,0.74,fbm(x/120+5.3,z/120-2.1,2)/0.75);
   // ---------- stagioni: tinte globali per terreno, erba, foglie (scelte nel menu, cambiano senza ricostruire il mondo) ----------
   const SEA={g:{value:new THREE.Vector4(1,1,1,0)},g2:{value:new THREE.Vector4(0,0,0,0)},gr:{value:new THREE.Vector4(1,1,1,0)},lf:{value:new THREE.Vector4(0,0,0,0)},cur:'estate'};
-  window.__SEASON='estate';
+  window.__SEASON='estate';const SNOWR={value:0};window.__SNOWR=SNOWR;
   SEA.set=(k)=>{SEA.cur=k;window.__SEASON=k;const P={
       primavera:{g:[0.84,1.1,0.78,0],g2:[0,0,0,0],gr:[0.82,1.12,0.78,1],lf:[0,0,0,0]},
       estate:{g:[1.04,1.0,0.84,0],g2:[0,0,0,0],gr:[1.1,1.06,0.84,0],lf:[0,0,0,0]},
       autunno:{g:[1.08,0.9,0.72,0],g2:[0.9,0,0,0],gr:[1.18,0.92,0.62,0],lf:[0.92,0,0,0]},
       inverno:{g:[0.88,0.9,0.86,0],g2:[0,0.3,0,0],gr:[1.1,0.98,0.8,0],lf:[0.35,0.72,0,0]}}[k]||null;if(!P)return;
-    SEA.g.value.fromArray(P.g);SEA.g2.value.fromArray(P.g2);SEA.gr.value.fromArray(P.gr);SEA.lf.value.fromArray(P.lf);};
+    SNOWR.value=k==='inverno'?1:0;SEA.g.value.fromArray(P.g);SEA.g2.value.fromArray(P.g2);SEA.gr.value.fromArray(P.gr);SEA.lf.value.fromArray(P.lf);};
   // brina: d'inverno al mattino presto il prato si imbianca
   SEA.tick=()=>{if(SEA.cur!=='inverno'){SEA.g.value.w=0;return;}const H=typeof CLOCK==='number'?CLOCK:12,k=(TIME==='cycle'?(H<6?1:H<10.5?1-(H-6)/4.5:H>19?Math.min(1,(H-19)/3):0):TIME==='night'?0.8:TIME==='day'?0.25:0.4);SEA.g.value.w=0.3*k;};
   window.__setSeason=SEA.set;
@@ -97,7 +97,7 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
     t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;};
   const TEX={pl:roadTex('pl'),r2:roadTex('r2'),r2u:roadTex('r2u'),r2x:(()=>{const t=roadTex('r2x');t.repeat.set(1,12/7.5);return t;})(),r0:roadTex('r0'),pv:roadTex('pv'),m1:roadTex('m',1),m2:roadTex('m',2),m3:roadTex('m',3),m4:roadTex('m',4),r1:roadTex('m',1)};
   const RANK=[9,7,8,7,6,5,4,3,2,1,0];
-  const mcache=new Map();
+  const mcache=new Map();window.__roadMats=mcache;
   function roadMat(key,rank){const k=key+rank;if(mcache.has(k))return mcache.get(k);const m=new THREE.MeshStandardMaterial({map:TEX[key],color:key==='pv'?0xc4bfb6:0xffffff,roughness:key==='pv'?0.85:0.92,polygonOffset:true,polygonOffsetFactor:-1-rank*0.5,polygonOffsetUnits:-2-rank*2});addRelief(m,key==='pv'?5:3.5,0.55);mcache.set(k,m);return m;}
   const FUELP=()=>NW.__fuelP||(NW.__fuelP=(NW.J.lms||[]).filter(l=>l[0]==='fuel').map(l=>[l[1],l[2]]));
   // (v217) imbocchi di aree di servizio, distributori e piazzole: lì il guard rail si apre, così ci si entra in auto
@@ -373,6 +373,9 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
   const roofG=(()=>{const g=new THREE.BufferGeometry();const p=[-.5,0,-.5,.5,0,-.5,0,1,-.5, -.5,0,.5,0,1,.5,.5,0,.5, -.5,0,-.5,0,1,-.5,0,1,.5, -.5,0,-.5,0,1,.5,-.5,0,.5, .5,0,-.5,.5,0,.5,0,1,.5, .5,0,-.5,0,1,.5,0,1,-.5];
     g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();return g;})();
   const houseM=new THREE.MeshStandardMaterial({map:facTex,roughness:0.9}),hroofM=mat(0xffffff,{roughness:0.85,side:THREE.DoubleSide});
+  // (v221) d'inverno in montagna i tetti si imbiancano: la neve si posa sulle falde (normale verso l'alto) sopra i 450 m circa
+  [roofM,hroofM,tileRoofVM,darkRoofM].forEach(m=>{const ck=m.customProgramCacheKey.bind(m),ob=m.onBeforeCompile;m.customProgramCacheKey=()=>'snowroof'+ck();m.onBeforeCompile=sh=>{if(ob)ob(sh);sh.uniforms.uSnw=SNOWR;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vSWY;varying float vSNY;').replace('#include <project_vertex>','#include <project_vertex>\nvSWY=(modelMatrix*vec4(transformed,1.)).y;vSNY=abs(normalize(mat3(modelMatrix)*objectNormal).y);');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uSnw;varying float vSWY;varying float vSNY;').replace('#include <color_fragment>','#include <color_fragment>\n{float sn=uSnw*smoothstep(430.,620.,vSWY)*smoothstep(0.45,0.75,vSNY);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.92,0.94,0.97),sn*0.88);}');};});
   const crownG=new THREE.IcosahedronGeometry(1,1),trunkG=new THREE.CylinderGeometry(0.12,0.18,1,6).translate(0,0.5,0),firG=new THREE.ConeGeometry(1,1,7).translate(0,0.5,0);
   const crownM=mat(0xffffff,{roughness:1}),firM=mat(0xffffff,{roughness:1}),trkM=mat(0x5b4633);
   // un albero non nasce mai sulla carreggiata (v179): controllo unico per censimento, boschi, filari, piazze e viali (le gallerie non contano)
@@ -463,7 +466,7 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
     const CAP=MOBILE||QG.mid?50:110,TOT=MOBILE||QG.mid?60:130,RAD0=MOBILE?140:210,Z=new THREE.Matrix4().makeScale(0,0,0),M4=new THREE.Matrix4(),shown=new Set();let tm=0,HRAD=RAD0;window.HDTQ=l=>{HRAD=RAD0*[1,0.65,0.4][l];};
     // le ombre: solo gli alberi vicini (dove l'ombra si vede); queste copie esistono solo mentre si disegna la mappa delle ombre
     const SHR=80,SHC=[];if(!renderer.shadowMap.__hook){const sm=renderer.shadowMap,o=sm.render.bind(sm);sm.__hook=SHC;sm.render=function(...a){for(const c of sm.__hook)c.visible=true;o(...a);for(const c of sm.__hook)c.visible=false;};}
-    Object.values(V).forEach(v=>{v.sh=v.parts.map(p=>{const im=new THREE.InstancedMesh(p.geo,p.mat,CAP);im.count=0;im.castShadow=true;im.receiveShadow=false;im.frustumCulled=false;im.visible=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(im);renderer.shadowMap.__hook.push(im);return im;});});
+    Object.values(V).forEach(v=>{v.sh=v.parts.map(p=>{const im=new THREE.InstancedMesh(p.geo,p.mat,CAP);im.count=0;im.castShadow=true;im.userData.shKeep=1;im.receiveShadow=false;im.frustumCulled=false;im.visible=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(im);renderer.shadowMap.__hook.push(im);return im;});});
     Object.values(V).forEach(v=>{v.im=v.parts.map(p=>{const im=new THREE.InstancedMesh(p.geo,p.mat,CAP);im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(CAP*3).fill(1),3);im.instanceColor.setUsage(THREE.DynamicDrawUsage);im.count=0;im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(im);return im;});});
     // it: {v,x,z,m(Matrix4),c(Color),im,q,T}
     const add=(T,it)=>{if(!V[it.v]||onRoadW(it.x,it.z,1.0)||nearBld(it.x,it.z,(it.v==='cyp'||it.v==='pop'?0.13:0.27)*Math.max(4,new THREE.Vector3().setFromMatrixColumn(it.m,1).length())))return false;(T.hdt||(T.hdt=[])).push(it);it.T=T;return true;};
@@ -484,8 +487,8 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
         let ns=0;for(let q=0;q<n;q++){const it=L[q][1];now.add(it);v.im.forEach(im=>{im.setMatrixAt(q,it.m);im.setColorAt(q,it.c);});if(L[q][0]<SHR*SHR){v.sh.forEach(im=>im.setMatrixAt(ns,it.m));ns++;}}
         v.sh.forEach(im=>{im.count=ns;im.instanceMatrix.needsUpdate=true;});
         v.im.forEach(im=>{im.count=n;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;});});
-      shown.forEach(it=>{if(!now.has(it)&&it.T.det){if(it.far){}else if(it.im.parent){it.im.setMatrixAt(it.q,it.m0);dirty.add(it.im);}}});
-      now.forEach(it=>{if(!shown.has(it)){if(it.far){}else{if(!it.m0){it.m0=new THREE.Matrix4();it.im.getMatrixAt(it.q,it.m0);}it.im.setMatrixAt(it.q,Z);dirty.add(it.im);}}});
+      shown.forEach(it=>{if(!now.has(it)&&it.T.det){if(it.far||!it.im){}else if(it.im.parent){it.im.setMatrixAt(it.q,it.m0);dirty.add(it.im);}}});
+      now.forEach(it=>{if(!shown.has(it)){if(it.far||!it.im){}else{if(!it.m0){it.m0=new THREE.Matrix4();it.im.getMatrixAt(it.q,it.m0);}it.im.setMatrixAt(it.q,Z);dirty.add(it.im);}}});
       dirty.forEach(im=>im.instanceMatrix.needsUpdate=true);shown.clear();now.forEach(it=>shown.add(it));};
     return Object.keys(V).length?{V,add,drop,update,buildFar}:null;}catch(e){console.warn('alberi HD non preparati',e);return null;}})();
   const PROF=(name,f)=>function(...a){if(!window.__prof)return f.apply(this,a);const t=performance.now(),r=f.apply(this,a),d=performance.now()-t,P=window.__prof,q=P[name]||(P[name]={n:0,tot:0,max:0,list:[]});q.n++;q.tot+=d;q.max=Math.max(q.max,d);if(q.list.length<200)q.list.push(+d.toFixed(1));if(d>3&&typeof PERF!=='undefined')PERF.tag(name,d);return r;};
@@ -3060,7 +3063,7 @@ vec2 gH(vec2 i){vec4 t=texture2D(uHt,(i+.5)/uHN);return vec2((floor(t.r*255.+.5)
   return{frame,mesh};})():null;
 // ombre: le proiettano solo veicoli e persone (v174). Il resto del paesaggio le riceve: l'ombra dell'auto sulla strada resta, ma il passaggio delle ombre
 // non deve più ridisegnare case, alberi e lampioni di tutte le mattonelle
-const SHSWEEP=(()=>{let t=0;const keep=o=>{const u=o.userData||{};return u.veh||u.role!==undefined||u.glb||u.body||u.tailM||u.mixer||u.human||o===pl.g||o===pl.mesh;};
+const SHSWEEP=(()=>{let t=0;const keep=o=>{const u=o.userData||{};return u.shKeep||u.veh||u.role!==undefined||u.glb||u.body||u.tailM||u.mixer||u.human||o===pl.g||o===pl.mesh;};
   return dt=>{if((t-=dt)>0)return;t=1;for(const o of scene.children){if(o.isLight)continue;if(!keep(o)){if(o.castShadow)o.castShadow=false;if(o.isGroup&&!o.userData.shs){o.userData.shs=1;o.traverse(c=>{c.castShadow=false;});}}}};})();
 
 // paesaggio "a manifesto" (v176): case, strade, arredo e terreno lasciano il materiale fisico (PBR, il più caro da disegnare) per uno semplice e opaco.

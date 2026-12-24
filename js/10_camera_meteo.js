@@ -368,7 +368,7 @@ const AUTOQ={base:QG.pr,lvl:0,sc:1,t:[],acc:0,cool:0,good:0,last:0,mir:QG.mir,sh
   STEPS:[{pr:1},{pr:0.92,pd:320},{pr:0.86,mir:2,mf:150,ck:0.8},{pr:0.8,sh:1024,pd:260},{pr:0.76,tr:1,se:3,ck:0.6},{pr:0.72,sh:768,shR:50,mf:110},{pr:0.68,tr:2,mir:4,pd:200,ck:0.45},{pr:0.64,sh:512,shR:40,se:4},{pr:0.6,mir:6,mf:80,pd:160,ck:0.35},{pr:0.55,pd:120,ck:0.25},
     // (v202) gradini per schede video lente: risoluzione più bassa e nebbia più vicina (oltre la nebbia zone e terreno lontano non si disegnano)
     {pr:0.5,vk:0.8},{pr:0.47,vk:0.65},{pr:0.44,vk:0.5}],
-  apply(){const S=this.STEPS,L=this.lvl;let pr=1,mir=1,sh=this.shBase,shR=70,tr=0,pd=380,se=2,mf=200,so=0,ck=1,vk=1;for(let k=0;k<=L;k++){const s=S[k];if(s.pr)pr=s.pr;if(s.mir)mir=s.mir;if(s.sh)sh=Math.min(this.shBase,s.sh);if(s.shR)shR=s.shR;if(s.tr)tr=s.tr;if(s.pd)pd=s.pd;if(s.se)se=s.se;if(s.mf)mf=s.mf;if(s.so)so=1;if(s.ck)ck=s.ck;if(s.vk)vk=s.vk;}QG.carK=ck;if(QG.viewK!==vk){QG.viewK=vk;try{if(typeof applyEnv==='function')applyEnv(true);}catch(e){}}
+  apply(){const S=this.STEPS,L=this.lvl;let pr=1,mir=1,sh=this.shBase,shR=45,tr=0,pd=380,se=2,mf=200,so=0,ck=1,vk=1;for(let k=0;k<=L;k++){const s=S[k];if(s.pr)pr=s.pr;if(s.mir)mir=s.mir;if(s.sh)sh=Math.min(this.shBase,s.sh);if(s.shR)shR=s.shR;if(s.tr)tr=s.tr;if(s.pd)pd=s.pd;if(s.se)se=s.se;if(s.mf)mf=s.mf;if(s.so)so=1;if(s.ck)ck=s.ck;if(s.vk)vk=s.vk;}QG.carK=ck;if(QG.viewK!==vk){QG.viewK=vk;try{if(typeof applyEnv==='function')applyEnv(true);}catch(e){}}
     QG.propD=pd;QG.shE=se;if(rearCam.far!==mf){rearCam.far=mf;rearCam.updateProjectionMatrix();}
     if(pr!==this.sc){this.sc=pr;renderer.setPixelRatio(this.base*pr);renderer.setSize(innerWidth,innerHeight);if(typeof ckLayout==='function'&&CKO.on)ckLayout();}
     QG.mir=Math.max(this.mir,mir);
@@ -632,7 +632,7 @@ const PARTS=(()=>{const N=MOBILE?160:320,pos=new Float32Array(N*3),ph=new Float3
     if(k==='fire'){M.fire.opacity=0.55+0.45*Math.sin(t*2.3);M.fire.size=0.26+0.1*Math.sin(t*3.1);}else if(k==='leaf'){M.leaf.opacity=WX==='rain'?0.5:0.85;}else M.snow.opacity=Math.min(1,RK*1.2);}};})();
 window.__parts=PARTS;
 let rainSnd=null;
-const ENVK={night:{top:0x03060f,mid:0x0a1428,bot:0x141d30,sunI:0.16,sunC:0x8fa6d8,hemiI:0.1,fogC:0x0e1524,fogF:900,cl:0x2a3242,exp:1.0,day:0.12},
+const ENVK={night:{top:0x03060f,mid:0x0a1428,bot:0x141d30,sunI:0.11,sunC:0x8fa6d8,hemiI:0.075,fogC:0x0e1524,fogF:900,cl:0x2a3242,exp:1.0,day:0.12},
   dawn:{top:0x2f4a80,mid:0xc59aa6,bot:0xf2c6a0,sunI:1.0,sunC:0xffc79e,hemiI:0.3,fogC:0xdcbcab,fogF:1500,cl:0xffd8cc,exp:0.95,day:0.7},
   day:{top:0x5b8acb,mid:0xa6c4e2,bot:HORIZON,sunI:1.6,sunC:0xfff0d6,hemiI:0.62,fogC:HORIZON,fogF:1500,cl:0xffffff,exp:0.88,day:1},
   sunset:{top:0x2b4a86,mid:0xd9906a,bot:0xf3b47e,sunI:1.25,sunC:0xffa566,hemiI:0.35,fogC:0xe9b48a,fogF:1500,cl:0xffc9a0,exp:0.95,day:0.75}};
@@ -682,6 +682,8 @@ function applyEnv(tick){if(WX==='var')WXV.start();if(!WXV.on)RK=WX==='rain'?1:0;
   headM.emissive.set(0xffd9a0);headM.emissiveIntensity=night?2.5:0;lastNight=NIGHT;
   if(!pools){pools=new THREE.InstancedMesh(new THREE.PlaneGeometry(11,11).rotateX(-Math.PI/2),poolM,lampPos.length);const o=new THREE.Object3D();lampPos.forEach(([x,z],i)=>{o.position.set(x,CURB+0.04,z);o.updateMatrix();pools.setMatrixAt(i,o.matrix);});scene.add(pools);}
   pools.visible=night||(DUSK&&(WX==='fog'||rk>0.3));
+  // (v221) asfalto bagnato anche sulle strade del mondo: più lucido e più scuro, riflette cielo e luci
+  if(window.__roadMats)window.__roadMats.forEach(m=>{const u=m.userData;if(u.r0===undefined){u.r0=m.roughness;u.c0=m.color.clone();u.e0=m.envMapIntensity;}m.roughness=u.r0*(1-0.62*rk);m.envMapIntensity=u.e0+1.6*rk;m.color.copy(u.c0).multiplyScalar(1-0.3*rk);});
   WET=1-0.3*rk;roadMat.roughness=0.95-0.6*rk;roadMat.color.setRGB(1-0.28*rk,1-0.28*rk,1-0.28*rk);if(!tick)roadMat.needsUpdate=true;
   rain.visible=rk>0.12;rain.material.opacity=0.45*Math.min(1,rk*1.3);
   if(AC&&(tick||WXV.on)){if(rk>0.05&&!rainSnd){const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;rainSnd=AC.createBufferSource();rainSnd.buffer=b;rainSnd.loop=true;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=1800;const g=AC.createGain();g.gain.value=0;rainSnd.connect(f).connect(g).connect(ACOUT());rainSnd.start();rainSnd.g=g;}

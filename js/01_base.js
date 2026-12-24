@@ -251,8 +251,11 @@ function gFixMat(m){if(!m||m.userData.fixed)return m;m.userData.fixed=true;m.aoM
 // (v194) niente ombre del sole, in modo stabile. Dalla v174 il «via le ombre dal paesaggio» (SHSWEEP) le spegneva anche al sole
 // dopo un secondo, e il gioco si è visto così da allora; dalla v188 la qualità automatica le riaccendeva a ogni regolazione:
 // accendi/spegni continuo, ogni materiale compilato due volte (con e senza ombre) e blocchi lunghi sulle schede lente.
-sun.castShadow = false; renderer.shadowMap.enabled = false; sun.shadow.mapSize.set(MOBILE||QG.mid?1024:2048,MOBILE||QG.mid?1024:2048);
-Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:10,far:260});
+// (v221) ombre del sole vicine (auto, persone, alberi entro ~45 m): decise una volta all'avvio, mai accese e spente durante il gioco.
+// Di base solo sui computer non leggeri; la casella «Ombre del sole» in Grafica le cambia (serve ricaricare).
+const SHON=CFG.shadows===true||(CFG.shadows!==false&&!LIGHT&&!MOBILE&&!QG.lo);
+sun.castShadow = SHON; renderer.shadowMap.enabled = SHON; renderer.shadowMap.type=THREE.PCFSoftShadowMap; sun.shadow.mapSize.set(MOBILE||QG.mid?1024:2048,MOBILE||QG.mid?1024:2048);
+Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:10,far:260});sun.shadow.normalBias=0.02;
 sun.shadow.bias=-0.0005; scene.add(sun); scene.add(sun.target);
 
 function mat(c,o={}){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.85,metalness:0},o));}
@@ -269,3 +272,24 @@ const PERF={on:false,el:null,t:[],last:0,acc:0,tags:[],hitch:[],calls:0,tris:0,c
     this.acc+=d;if(this.acc<500)return;this.acc=0;const T=this.t.slice().sort((a,b)=>a-b),avg=this.t.reduce((a,b)=>a+b,0)/this.t.length;
     if(!this.gpu){try{const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');this.gpu=(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)).replace(/ANGLE \(|\)$/g,'').slice(0,70);}catch(e){this.gpu='?';}}
     const cv=renderer.domElement;this.el.textContent=this.gpu+'\n'+cv.width+'×'+cv.height+' (×'+renderer.getPixelRatio().toFixed(2)+')\n'+'fps '+(1000/avg).toFixed(0)+'   livello auto '+(CFG.autoQ===false?'SPENTO (Grafica → Qualità automatica)':typeof AUTOQ!=='undefined'?AUTOQ.lvl+' (ris. ×'+AUTOQ.sc+')':'-')+'   qualità '+QG.q+'   media '+avg.toFixed(1)+' ms   peggiore '+T[T.length-1].toFixed(0)+' ms\nchiamate '+this.calls+'   triangoli '+(this.tris/1e6).toFixed(2)+' M\n'+(()=>{if(!this.cpu.length)return '';const c=this.cpu.reduce((a,b)=>a+b,0)/this.cpu.length;return 'processore '+c.toFixed(1)+' ms su '+avg.toFixed(1)+' → '+(avg>22&&c<avg*0.6?'aspetta la scheda video':avg>22?'limite: processore':'ok')+'\n';})()+(this.hitch.length?'scatti:\n'+this.hitch.join('\n'):'nessuno scatto');}};
+
+// ================= (v221) BAGLIORE DELLE LUCI: la scena si disegna in una texture, le parti più luminose si sfocano a 1/4 della risoluzione e si sommano =================
+// Solo WebGL2 (serve l'antialiasing nella texture) e non sui telefoni; la qualità automatica lo spegne ai primi gradini. La texture ha la stessa codifica dello schermo,
+// così i materiali non vengono compilati una seconda volta.
+const BLOOM=(()=>{const ok=!!renderer.capabilities.isWebGL2&&!MOBILE&&!LIGHT;let W=0,H=0,rtM=null,rtA=null,rtB=null;const V2=new THREE.Vector2();
+  const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),qs=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2));q.frustumCulled=false;qs.add(q);
+  const VS='varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
+  const mk=(u,fs)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:fs,depthTest:false,depthWrite:false,toneMapped:false});
+  const mBr=mk({t:{value:null},th:{value:0.75}},'uniform sampler2D t;uniform float th;varying vec2 vU;void main(){vec3 c=texture2D(t,vU).rgb;float l=max(c.r,max(c.g,c.b));float k=smoothstep(th,th+0.22,l);gl_FragColor=vec4(c*k,1.0);}');
+  const mBl=mk({t:{value:null},d:{value:new THREE.Vector2()}},'uniform sampler2D t;uniform vec2 d;varying vec2 vU;void main(){vec3 s=texture2D(t,vU).rgb*0.227;s+=(texture2D(t,vU+d*1.385).rgb+texture2D(t,vU-d*1.385).rgb)*0.316;s+=(texture2D(t,vU+d*3.231).rgb+texture2D(t,vU-d*3.231).rgb)*0.07;gl_FragColor=vec4(s,1.0);}');
+  const mCo=mk({t:{value:null},b:{value:null},k:{value:0.5}},'uniform sampler2D t;uniform sampler2D b;uniform float k;varying vec2 vU;void main(){vec3 c=texture2D(t,vU).rgb,g=texture2D(b,vU).rgb;gl_FragColor=vec4(c+g*k*(1.0-c*0.5),1.0);}');
+  const pass=(m,to)=>{q.material=m;renderer.setRenderTarget(to);renderer.render(qs,cam);};
+  function size(){renderer.getDrawingBufferSize(V2);if(V2.x===W&&V2.y===H&&rtM)return;W=V2.x;H=V2.y;[rtM,rtA,rtB].forEach(r=>r&&r.dispose());
+    rtM=new THREE.WebGLMultisampleRenderTarget(W,H,{format:THREE.RGBAFormat});rtM.samples=4;rtM.texture.encoding=THREE.sRGBEncoding;
+    const w=Math.max(2,W>>2),h=Math.max(2,H>>2),o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:false};rtA=new THREE.WebGLRenderTarget(w,h,o);rtB=new THREE.WebGLRenderTarget(w,h,o);}
+  return{ok,use(){return ok&&CFG.bloom!==false&&!(typeof AUTOQ!=='undefined'&&AUTOQ.lvl>=3)&&!(typeof BENCH!=='undefined'&&BENCH.on&&QG.noBloom);},
+    render(scene,camera){size();renderer.setRenderTarget(rtM);renderer.render(scene,camera);const IR=renderer.info.render,c0=IR.calls,t0=IR.triangles,p0=IR.points,l0=IR.lines;const night=typeof NIGHT!=='undefined'&&(NIGHT||DAYLV<0.35);
+      mBr.uniforms.t.value=rtM.texture;mBr.uniforms.th.value=night?0.74:0.88;pass(mBr,rtA);
+      const w=rtA.width,h=rtA.height;for(const s of[1,2.2]){mBl.uniforms.t.value=rtA.texture;mBl.uniforms.d.value.set(s/w,0);pass(mBl,rtB);mBl.uniforms.t.value=rtB.texture;mBl.uniforms.d.value.set(0,s/h);pass(mBl,rtA);}
+      mCo.uniforms.t.value=rtM.texture;mCo.uniforms.b.value=rtA.texture;mCo.uniforms.k.value=night?0.6:0.32;pass(mCo,null);IR.calls=c0;IR.triangles=t0;IR.points=p0;IR.lines=l0;}};})();
+window.__bloom=BLOOM;window.__shon=SHON;

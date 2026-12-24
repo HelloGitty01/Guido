@@ -433,3 +433,7 @@ const TK={kind:CFG.tripK==='itin'?'itin':'free',
     const f=document.querySelector('.tkFree'),i=document.querySelector('.tkItin');if(f)f.style.display=k==='free'?'contents':'none';if(i)i.style.display=k==='itin'?'contents':'none';if(k==='free'){try{locCards();destCards();}catch(e){}}},
   need(){const c=document.getElementById('itinCard');if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.style.outline='3px solid #e8794a';setTimeout(()=>c.style.outline='',1400);}}};
 document.querySelectorAll('#tripKind .mode').forEach(b=>b.onclick=()=>TK.set(b.dataset.k));setTimeout(()=>TK.set(TK.kind),0);
+
+// (v221) casella delle ombre: decise all'avvio, quindi si ricarica
+{const e=document.getElementById('cfgSh');if(e){e.checked=SHON;e.onchange=()=>{CFG.shadows=e.checked;savePrefs();if(confirm('Le ombre cambiano ricaricando Guido. Ricarico adesso?'))location.reload();};}
+ const b=document.getElementById('cfgBloom');if(b){b.checked=CFG.bloom!==false&&BLOOM.ok;b.disabled=!BLOOM.ok;b.onchange=()=>{CFG.bloom=b.checked;savePrefs();};}}
