@@ -498,9 +498,9 @@ function updateCamera(dt){
         if(isFinite(hA))tg+=Math.max(-0.1,Math.min(0.1,(Math.atan2(hA-(pl.terrH||0),d)-(pl.slopeP||0))*0.75));}
       pl.ckPitch=(pl.ckPitch??tg)+(tg-(pl.ckPitch??tg))*Math.min(1,dt*2.5);camera.rotateX(pl.ckPitch);}
     camFov(roadV?66:pl.ck&&pl.ck.model?60:72,7,dt);
-    // la testa anticipa la curva: si gira un poco verso dove si sterza e, col navigatore, verso la svolta che arriva (come fa chi guida)
+    // la testa segue un poco il volante (solo quello che fa chi guida, niente anticipo automatico)
     {const v=Math.abs(pl.vx),st=pl.steerIn||0;let yw=-st*(0.16+0.1*Math.max(0,1-v/25))*Math.min(1,Math.max(0,(v-0.5)/4));   /* da fermi la testa non segue il volante: girando lo sterzo la vista non si muove */
-      try{if(route&&route.next&&route.started!==false){const d=route.next.s-(route.ps||0),a=(route.next.ang||0)*57.3;if(d>0&&d<110&&Math.abs(a)>=25&&Math.abs(a)<=150)yw+=-Math.sign(a)*0.2*Math.min(1,(110-d)/60)*Math.max(0.4,1-v/30);}}catch(e){}
+      /* (v225) tolta la rotazione verso la svolta del navigatore: sembrava che l'auto sterzasse da sola prima della curva */
       yw=Math.max(-0.32,Math.min(0.32,yw));pl.ckYaw=(pl.ckYaw??0)+(yw-(pl.ckYaw??0))*Math.min(1,dt*2.2);if(Math.abs(pl.ckYaw)>1e-4)camera.rotateOnWorldAxis(new THREE.Vector3(0,1,0),pl.ckYaw);}
     // guardarsi attorno (levetta destra o tasti): oltre pochi gradi la foto dell'abitacolo lascia il posto all'abitacolo 3D, che si può guardare da ogni lato
     {lookStep(dt);if(Math.abs(LOOK.yaw)>1e-3)camera.rotateOnWorldAxis(_upY,LOOK.yaw);if(Math.abs(LOOK.pitch)>1e-3)camera.rotateX(LOOK.pitch);
@@ -522,6 +522,7 @@ function updateCamera(dt){
     {const cx=pl.x-ch*hz2+sh*lat,cz=pl.z+sh*hz2+ch*lat,gh=NW&&NW.H?NW.H(cx,cz):pl.terrH;pl.camGH=isFinite(gh)?gh:pl.terrH;}   /* il terreno sotto la telecamera: girando attorno all'auto in pendenza non si finisce sotto terra */
     tmpV.set(pl.x-ch*hz2+sh*lat,Math.max(pl.terrH+0.6,pl.camGH+0.8,(pl.yb??pl.terrH)+hy+CAMS.y,pl.wat?pl.wat.lv+1.6:-1e9),pl.z+sh*hz2+ch*lat);camera.position.lerp(tmpV,cd<cd0-0.1||ORB.w>0.05?1-Math.exp(-dt*14):1-Math.exp(-dt*6));
     if(NW&&NW.H){const gh=NW.H(camera.position.x,camera.position.z);if(isFinite(gh)&&camera.position.y<gh+0.5)camera.position.y=gh+0.5;}
+    if(window.__camCeil){const cc=__camCeil(camera.position.x,camera.position.z,pl.yb??pl.terrH)??__camCeil(pl.x,pl.z,pl.yb??pl.terrH);if(cc!=null&&camera.position.y>cc)camera.position.y=cc;}   // (v225) sotto terra la telecamera resta sotto il soffitto
     // si guarda più avanti quando si va veloci e verso l'interno della curva: la strada si legge prima
     {const v=Math.abs(pl.vx),fd=5+Math.min(13,Math.max(0,v-6)*0.45)*(1-pl.camRev),la=pl.h+Math.max(-0.35,Math.min(0.35,(pl.r||0)*0.5))*(1-pl.camRev),lx=pl.x+Math.cos(la)*fd,ly=(pl.yb??pl.terrH)+1.1+Math.sin(pl.slopeP)*fd,lz=pl.z-Math.sin(la)*fd,w=ORB.w;
       pl.lookS=pl.lookS||new THREE.Vector3(lx,ly,lz);pl.lookS.lerp(tmpV.set(lx,ly,lz),Math.min(1,dt*4));camLook.set(pl.lookS.x+(pl.x-pl.lookS.x)*w,pl.lookS.y+(pl.terrH+0.9-pl.lookS.y)*w,pl.lookS.z+(pl.z-pl.lookS.z)*w);}camera.lookAt(camLook);

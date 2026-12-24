@@ -190,7 +190,11 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
       QR.push({R,i,t,d,h:hCurve(R,i,t),side:(x-ax)*ez-(z-az)*ex});}return QR;}
   // terreno spianato attorno alle strade (trincee e rilevati raccordati)
   // (v223) terreno modellato dalla ferrovia: piano di posa sotto la massicciata, poi scarpata (rilevato o trincea) fino al terreno; niente sui ponti e nelle gallerie
-  function Hground(x,z){const g=HgroundR(x,z);if(!RAIL)return g;const q=RAIL.near(x,z,48);if(!q)return g;const j=(q.i+1)%RAIL.N;if((RAIL.BR[q.i]&&RAIL.BR[j])||(RAIL.TU[q.i]&&RAIL.TU[j]))return g;
+  const FLATS=[];
+  function Hground(x,z){let g=HgroundR(x,z);
+    // (v225) piazzali spianati (centri commerciali): il terreno raggiunge la quota del piazzale con una scarpata di 12 m
+    for(const Fq of FLATS){const dx=x-Fq.x,dz=z-Fq.z,a=Math.abs(dx*Fq.tx+dz*Fq.tz)-Fq.ha,b=Math.abs(dx*Fq.nx+dz*Fq.nz)-Fq.hb,d=Math.max(a,b);if(d<12){const w=1-sstep(0,12,d);g=g*(1-w)+Fq.h*w;}}
+    if(!RAIL)return g;const q=RAIL.near(x,z,48);if(!q)return g;const j=(q.i+1)%RAIL.N;if((RAIL.BR[q.i]&&RAIL.BR[j])||(RAIL.TU[q.i]&&RAIL.TU[j]))return g;
     const tgt=q.h-0.95,dh=g-tgt,w=1-sstep(6.4,Math.min(46,6.4+2+1.6*Math.abs(dh)),q.d);return g*(1-w)+tgt*w;}
   function HgroundR(x,z){let g=Hg(x,z);if(!inside(x,z))return g;const L=near(x,z,60);if(!L.length)return g;
     const W=[];for(const q of L){if(q.R.t||q.R.c>=9)continue;const hw=q.R.w/2+1,dh=g-q.h;let w=0;
@@ -236,7 +240,9 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
   const BRX=1.35;   // banchina dei ponti: spazio fra la carreggiata e il parapetto
   function sidewalk(x,z){if(!cityAt(x,z))return null;const L=near(x,z,SWW+0.1);for(const q of L){if(!swRoad(q.R))continue;if(q.d<q.R.w/2)return null;}
     for(const q of L){if(swRoad(q.R)&&q.d>=q.R.w/2&&q.d<q.R.w/2+SWW&&!nearJ(x,z,11))return q.h+SWH;}return null;}
-  function H(x,z){const g=Hground(x,z);if(!inside(x,z))return g;const L0=near(x,z,BRX+0.2),ct=L0.length?!!cityAt(x,z):false,L=L0.filter(q=>q.d<=q.R.w/2+(q.R.b?BRX+0.15:ct&&swRoad(q.R)?0.05:0.6));
+  // (v225) piani carrabili fuori dalla rete stradale (rampe e piani interrati delle autorimesse): si seguono se l'auto è già alla loro quota
+  const DECKS=[],HOLES=[];api.decks=DECKS;api.holes=HOLES;api.flats=FLATS;
+  function H(x,z){if(DECKS.length&&!isNaN(api.yh))for(const D of DECKS){const dh=D.h(x,z);if(dh!=null&&Math.abs(dh-api.yh)<1.8)return dh;}const g=Hground(x,z);if(!inside(x,z))return g;const L0=near(x,z,BRX+0.2),ct=L0.length?!!cityAt(x,z):false,L=L0.filter(q=>q.d<=q.R.w/2+(q.R.b?BRX+0.15:ct&&swRoad(q.R)?0.05:0.6));
     if(!L.length){const sw=sidewalk(x,z);if(sw!=null)return Math.max(g,sw);if(RAIL){const q=RAIL.near(x,z,4.9);if(q&&!RAIL.TU[q.i])return Math.max(RAIL.BR[q.i]?-1e9:g,q.h-0.28);}return g;}
     const yh=api.yh;
     // la strada alla quota dell'auto più vicina al proprio asse (non la più alta): niente gradini agli incroci, niente terreno nascosto

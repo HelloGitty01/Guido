@@ -518,7 +518,7 @@ function collide(dt){if(window.__nocol)return;parkedStep(dt);
       if(o.seg){const ex=o.x2-o.x1,ez=o.z2-o.z1,l2=ex*ex+ez*ez||1;let t=((c.x-o.x1)*ex+(c.z-o.z1)*ez)/l2;t=Math.max(0,Math.min(1,t));
         const qx=o.x1+ex*t,qz=o.z1+ez*t,dx=c.x-qx,dz=c.z-qz,dd=Math.hypot(dx,dz);if(dd<rad+o.r&&dd>1e-4)resolve(dx/dd,dz/dd,rad+o.r-dd,c);}
       else{const dx=c.x-o.x,dz=c.z-o.z,dd=Math.hypot(dx,dz);if(dd<rad+o.r&&dd>1e-4)resolve(dx/dd,dz/dd,rad+o.r-dd,c);}}
-    if(NWT&&c.x>6000){for(const o of NWT.segQ(c.x,c.z)){const ex=o[2]-o[0],ez=o[3]-o[1],l2=ex*ex+ez*ez;let t=l2>1e-6?((c.x-o[0])*ex+(c.z-o[1])*ez)/l2:0;t=t<0?0:t>1?1:t;
+    if(NWT&&c.x>6000){const cyh=pl.yb??pl.terrH;for(const o of NWT.segQ(c.x,c.z)){if(o.length>4&&(cyh<o[4]||cyh>o[5]))continue;const ex=o[2]-o[0],ez=o[3]-o[1],l2=ex*ex+ez*ez;let t=l2>1e-6?((c.x-o[0])*ex+(c.z-o[1])*ez)/l2:0;t=t<0?0:t>1?1:t;
         const qx=o[0]+ex*t,qz=o[1]+ez*t,dx=c.x-qx,dz=c.z-qz,dd=Math.hypot(dx,dz),r2=l2<1?rad+0.35:rad;if(dd<r2&&dd>1e-4)resolve(dx/dd,dz/dd,r2-dd,c);}
       // parapetti dei ponti
       const onFlat=NW.near(c.x,c.z,0).some(o=>!o.R.b&&o.d<o.R.w/2+0.3&&Math.abs(o.h-pl.terrH)<1.5);

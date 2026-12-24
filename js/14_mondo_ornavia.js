@@ -947,6 +947,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       for(let c=0;c<CAND.length;c+=3){const a=CAND[c],b=CAND[c+1],h=CAND[c+2],m=Math.min(Hs[b*N+a],Hs[b*N+a+1],Hs[(b+1)*N+a],Hs[(b+1)*N+a+1]);if(m<h+6.6)HOLE.add(b*n+a);}}
     for(let b=0;b<N;b++)for(let a=0;a<N;a++){const k=b*N+a,hx=(Hs[b*N+Math.min(n,a+1)]-Hs[b*N+Math.max(0,a-1)])/(st*((a>0&&a<n)?2:1)),hz=(Hs[Math.min(n,b+1)*N+a]-Hs[Math.max(0,b-1)*N+a])/(st*((b>0&&b<n)?2:1));
       {const xx=x0+a*st,zz=z0+b*st;if(paved){const sk=smogK(xx,zz),pc=Hs[k]<3.2?[1.15,1.02,0.78]:[1.05*sk,1.03*sk*0.97,1*sk*0.92],ud=urbD(xx,zz),ind=sk<0.985||(NW.cityAt(xx,zz)||{}).st==='industria',f=ind?1-sstep(14,40,ud):1-sstep(12,34,ud);   /* (v213) selciato solo vicino alle case: gli spazi larghi tornano prato, niente distese di pietra vuote */if(ind&&Hs[k]>=3.2){const dk=0.62+0.1*fbm(xx/30,zz/30,2);pc[0]=dk*sk;pc[1]=dk*sk;pc[2]=dk*sk*0.97;}pvA[k]=f+(ind?2:0);if(f>0.995)col.set(pc,k*3);else{const tc=sk<0.97?[0.62*sk,0.58*sk,0.5*sk]:tcol(xx,zz,Hs[k],Math.hypot(hx,hz));col.set(tc.map((v,q)=>v*(1-f)+pc[q]*f),k*3);}}else{col.set(tcol(xx,zz,Hs[k],Math.hypot(hx,hz)),k*3);if(rkA)rkA[k]=TCR;}}}
+    if(NW.holes&&NW.holes.length)for(const Q of NW.holes){if(Q.x1<x0||Q.x0>x0+size||Q.z1<z0||Q.z0>z0+size)continue;for(let b=0;b<n;b++)for(let a=0;a<n;a++){if(Q.in(x0+(a+0.5)*st,z0+(b+0.5)*st))HOLE.add(b*n+a);}}
     const idx=[];for(let b=0;b<n;b++)for(let a=0;a<n;a++){if(HOLE.has(b*n+a))continue;const p=b*N+a,q=p+1,r=p+N,s=r+1;idx.push(p,r,q,q,r,s);}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));if(rkA)g.setAttribute('rk',new THREE.BufferAttribute(rkA,1));if(pvA)g.setAttribute('pv',new THREE.BufferAttribute(pvA,1));g.setIndex(idx);g.computeVertexNormals();
     const m=new THREE.Mesh(g,material);m.position.set(x0,0,z0);m.receiveShadow=true;scene.add(m);return m;}
@@ -1177,7 +1178,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       if(i>a){const p=base+(i-a-1)*2;G.I.push(p,p+1,p+2,p+1,p+3,p+2);}}}
   // ---------- dettagli: edifici veri, paesi, alberi, mucche ----------
   const bseg=new Map(),BC=24;
-  function addSeg(T,x1,z1,x2,z2){const s=[x1,z1,x2,z2];T.segs.push(s);for(let a=Math.floor(Math.min(x1,x2)/BC);a<=Math.floor(Math.max(x1,x2)/BC);a++)for(let b=Math.floor(Math.min(z1,z2)/BC);b<=Math.floor(Math.max(z1,z2)/BC);b++){const k=tk(a,b);let l=bseg.get(k);if(!l)bseg.set(k,l=[]);l.push(s);}}
+  function addSeg(T,x1,z1,x2,z2,y0,y1){const s=y0!=null?[x1,z1,x2,z2,y0,y1]:[x1,z1,x2,z2];T.segs.push(s);for(let a=Math.floor(Math.min(x1,x2)/BC);a<=Math.floor(Math.max(x1,x2)/BC);a++)for(let b=Math.floor(Math.min(z1,z2)/BC);b<=Math.floor(Math.max(z1,z2)/BC);b++){const k=tk(a,b);let l=bseg.get(k);if(!l)bseg.set(k,l=[]);l.push(s);}}
   {const T0={segs:[]};LMS.segs.forEach(q=>addSeg(T0,...q));}
   // ================= VARIETÀ: animali, cartelli, cassonetti, arredo, zone industriali degradate, imprevisti =================
   const VX=(()=>{const SESS=Math.random()*1000|0,LC=c=>new THREE.Color(c).convertSRGBToLinear();
@@ -1516,12 +1517,12 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     // ---------- fuori città: centri commerciali col parcheggio, capannoni, cartelloni, cespugli ----------
     let MALLS=null;const MALLN=['IperValdo','Centro Le Querce','Galleria del Ponte','Valdovia Shopping','Il Mulino','Porta Nord','MegaStore Brenna','Le Fornaci'];
     function malls(){if(MALLS)return MALLS;MALLS=[];NW.cities.forEach((C,ci)=>{if(C.r1<800)return;const want=C.r1>1500?3:1;let got=0;
-      for(let t=0;t<400&&got<want;t++){const a=hsh(ci,t+50)*6.28,d=C.r1*(0.55+0.5*hsh(t,ci+70)),x=C.wx+Math.cos(a)*d,z=C.wz+Math.sin(a)*d;
+      for(let t=0;t<900&&got<want;t++){const a=hsh(ci,t+50)*6.28,d=C.r1*(0.45+0.65*hsh(t,ci+70)),x=C.wx+Math.cos(a)*d,z=C.wz+Math.sin(a)*d;
         let best=null;for(const q of NW.near(x,z,70))if(q.R.c>=2&&q.R.c<=6&&!q.R.t&&!q.R.b&&(!best||q.d<best.d))best=q;if(!best||best.d<45)continue;
         const R=best.R,i=best.i,L=Math.hypot(R.X[i+1]-R.X[i],R.Z[i+1]-R.Z[i])||1,tx=(R.X[i+1]-R.X[i])/L,tz=(R.Z[i+1]-R.Z[i])/L,u=Math.max(0,Math.min(L,(x-R.X[i])*tx+(z-R.Z[i])*tz)),qx=R.X[i]+tx*u,qz=R.Z[i]+tz*u;
         let nx=-tz,nz=tx;if((x-qx)*nx+(z-qz)*nz<0){nx=-nx;nz=-nz;}const cx=qx+nx*(R.w/2+50),cz=qz+nz*(R.w/2+50);let ok=true,hmin=1e9,hmax=-1e9;
-        for(let a2=-1;a2<=1;a2+=0.5)for(let b2=-1;b2<=1;b2+=0.5){const px=cx+tx*a2*48+nx*b2*45,pz=cz+tz*a2*48+nz*b2*45;if(urbD(px,pz)<24||NW.lakeAt(px,pz)||NW.near(px,pz,4).some(q=>q.R.c<10)){ok=false;break;}const h=NW.Hg(px,pz);hmin=Math.min(hmin,h);hmax=Math.max(hmax,h);}
-        if(!ok||hmax-hmin>5||MALLS.some(M=>Math.hypot(M.x-cx,M.z-cz)<250))continue;MALLS.push({x:cx,z:cz,tx,tz,nx,nz,y:(hmin+hmax)/2,n:MALLN[MALLS.length%MALLN.length],ci,k:MALLS.length});got++;}});return MALLS;}
+        for(let a2=-1;a2<=1;a2+=0.5)for(let b2=-1;b2<=1;b2+=0.5){const px=cx+tx*a2*48+nx*b2*45,pz=cz+tz*a2*48+nz*b2*45;if(urbD(px,pz)<18||NW.lakeAt(px,pz)||NW.railNear(px,pz,12)||NW.near(px,pz,4).some(q=>q.R.c<10)){ok=false;break;}const h=NW.Hg(px,pz);hmin=Math.min(hmin,h);hmax=Math.max(hmax,h);}
+        if(!ok||hmax-hmin>8||MALLS.some(M=>Math.hypot(M.x-cx,M.z-cz)<250))continue;MALLS.push({x:cx,z:cz,tx,tz,nx,nz,y:(hmin+hmax)/2,n:MALLN[MALLS.length%MALLN.length],ci,k:MALLS.length});got++;}});return MALLS;}
     window.__malls=()=>malls();
     // ospedali nelle città grandi, caserme dei vigili del fuoco nelle zone industriali
     let CIV=null;function civic(){if(CIV)return CIV;CIV=[];const plot=(cx0,cz0,rmin,rmax,seed,half,type,name,ci,ud0)=>{for(let t=0;t<500;t++){const a=hsh(seed,t+11)*6.28,d=rmin+(rmax-rmin)*hsh(t,seed+3),x=cx0+Math.cos(a)*d,z=cz0+Math.sin(a)*d;
@@ -1623,14 +1624,16 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     function fringe(T,pb){const x0=T.i*TS,z0=T.j*TS,C=NW.cities.find(c=>Math.hypot(c.wx-x0-TS/2,c.wz-z0-TS/2)<c.r1+350);if(!C||C.r1<450)return;
       // centri commerciali
       for(const M of malls()){if(M.x<x0||M.x>=x0+TS||M.z<z0||M.z>=z0+TS)continue;const{x,z,tx,tz,nx,nz,y}=M,ry=Math.atan2(-tz,tx),P=(a,b)=>[x+tx*a+nx*b,z+tz*a+nz*b];
-        const sl=new THREE.Mesh(new THREE.BoxGeometry(96,2,90),am(0x3a3c3f));sl.position.set(x,y-0.85,z);sl.rotation.y=ry;sl.receiveShadow=true;scene.add(sl);T.dobj.push(sl);
+        // piazzale: lastra intera tranne il varco della rampa dell'autorimessa interrata (v225: a 29,5…37,5, b −15…2)
+        for(const[a0,a1,b0,b1]of[[-48,29.5,-45,45],[37.5,48,-45,45],[29.5,37.5,2,45],[29.5,37.5,-45,-15]]){const sl=new THREE.Mesh(new THREE.BoxGeometry(a1-a0,2,b1-b0),am(0x3a3c3f)),[px,pz]=P((a0+a1)/2,(b0+b1)/2);sl.position.set(px,y-0.85,pz);sl.rotation.y=ry;sl.receiveShadow=true;scene.add(sl);T.dobj.push(sl);}
         // edificio in fondo, parcheggio davanti verso la strada
         mallBuild(T,pb,M,P,ry,y);
-        {const c=Math.cos(ry),s2=Math.sin(ry),Q=[[-40,2],[40,2],[40,42],[-40,42]].map(([a,b])=>P(a,b));for(let q=0;q<4;q++)addSeg(T,Q[q][0],Q[q][1],Q[(q+1)%4][0],Q[(q+1)%4][1]);}
+        {const c=Math.cos(ry),s2=Math.sin(ry),Q=[[-40,2],[40,2],[40,42],[-40,42]].map(([a,b])=>P(a,b));for(let q=0;q<4;q++)addSeg(T,Q[q][0],Q[q][1],Q[(q+1)%4][0],Q[(q+1)%4][1],y-0.7,y+60);}   // muri del capannone: solo in superficie (sotto c'è l'autorimessa)
         // stalli, lampioni, carrelli e auto
-        let nc=0;for(let row=0;row<3;row++){const b=-8-row*11;for(let a=-38;a<=38;a+=3){const[px,pz]=P(a,b);pb.add(GB,0xe8e8e0,px,y+0.17,pz,ry,0.12,0.02,5);
+        const rampZ=(a,b)=>a>26&&a<40&&b>-27&&b<3;
+        let nc=0;for(let row=0;row<3;row++){const b=-8-row*11;for(let a=-38;a<=38;a+=3){if(rampZ(a,b))continue;const[px,pz]=P(a,b);pb.add(GB,0xe8e8e0,px,y+0.17,pz,ry,0.12,0.02,5);
             if(a<38&&hsh(a*7+row,M.k+3)<0.42&&nc<22){const[cx2,cz2]=P(a+1.5,b+(row%2?-2.4:2.4)),k0=randType(),k=/bus/.test(k0)?'utilitaria':k0,car=makeCar(k,randColor(),false);car.position.set(cx2,y+0.16,cz2);car.rotation.y=ry+Math.PI/2+(hsh(a,row)<0.5?0:Math.PI);scene.add(car);T.dobj.push(car);nc++;}}
-          for(let a=-30;a<=30;a+=20){const[px,pz]=P(a,b-5.5);pb.add(GC6,0x6a6e72,px,y+4.2,pz,0,0.18,8.4,0.18);pb.add(GB,0xd8d8d8,px,y+8.4,pz,ry,1.4,0.2,0.5);}}
+          for(let a=-30;a<=30;a+=20){if(rampZ(a,b-5.5))continue;const[px,pz]=P(a,b-5.5);pb.add(GC6,0x6a6e72,px,y+4.2,pz,0,0.18,8.4,0.18);pb.add(GB,0xd8d8d8,px,y+8.4,pz,ry,1.4,0.2,0.5);}}
         for(let q=0;q<3;q++){const[px,pz]=P(-12+q*9,-1.5);pb.add(GB,0x9aa0a6,px,y+0.8,pz,ry,0.9,0.5,0.55);}
         // totem col nome all'ingresso
         {const[px,pz]=P(-44,-44);pb.add(GB,0x333333,px,y+4,pz,ry,1.2,8,1.2);const t=plane(T,tm('mall'+M.n,null),px-nx*0.65,y+6.5,pz-nz*0.65,Math.atan2(-nx,-nz),5.5,1.05);t.material.side=THREE.DoubleSide;}}
@@ -3038,7 +3041,7 @@ var WGRASS=NWT&&window.NWDATA?(()=>{const D=window.NWDATA,[GX0,GZ0,GS,NX,NZ]=NW.
   const HT=new THREE.DataTexture(a,NX,NZ,THREE.RGBAFormat);HT.needsUpdate=true;
   const MN=128,MS=2,mk=new Uint8Array(MN*MN),buf=new Uint8Array(MN*MN),MT=new THREE.DataTexture(mk,MN,MN,THREE.LuminanceFormat);MT.magFilter=MT.minFilter=THREE.LinearFilter;
   const MB={value:new THREE.Vector4(0,0,MN*MS,MN*MS)};let job=null,mcx=1e9,mcz=1e9;
-  const row=(J,j)=>{const yh0=NW.yh;NW.yh=NaN;for(let i=0;i<MN;i++){const x=J.x0+(i+.5)*MS,z=J.z0+(j+.5)*MS;buf[j*MN+i]=NW.surf(x,z)==='grass'&&!NW.cityAt(x,z)&&!NW.roadAt(x,z,1.3)&&!NW.railNear(x,z,6.5)?0:255;}NW.yh=yh0;};   // (v217) l'erba alta resta a un metro e mezzo dal bordo strada
+  const row=(J,j)=>{const yh0=NW.yh;NW.yh=NaN;for(let i=0;i<MN;i++){const x=J.x0+(i+.5)*MS,z=J.z0+(j+.5)*MS;buf[j*MN+i]=NW.surf(x,z)==='grass'&&!NW.cityAt(x,z)&&!NW.roadAt(x,z,1.3)&&!NW.railNear(x,z,6.5)&&!(window.__inMall&&__inMall(x,z))?0:255;}NW.yh=yh0;};   // (v217) l'erba alta resta a un metro e mezzo dal bordo strada
   const finish=J=>{mk.set(buf);MT.needsUpdate=true;MB.value.set(J.x0,J.z0,MN*MS,MN*MS);};
   const N=QG.lo?64:128,CS=1.5,CC={value:new THREE.Vector2()},TU={value:0};
   const P=[];for(let k=0;k<5;k++){const an=k/5*6.283+.4,bx=Math.cos(an)*.16,bz=Math.sin(an)*.16,px=-Math.sin(an)*.05,pz=Math.cos(an)*.05;P.push(bx-px,0,bz-pz,bx+px,0,bz+pz,Math.cos(an)*.32,1,Math.sin(an)*.32);}
