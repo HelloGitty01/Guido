@@ -2523,7 +2523,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     function makeOne(ind,force){let c=null;if(force){const i=pool.findIndex(o=>o.kt===force);if(i>=0)c=pool.splice(i,1)[0];}else{if(ind){const i=pool.findIndex(o=>INDK().includes(o.kt));if(i>=0)c=pool.splice(i,1)[0];}if(!c)c=ind?null:pool.findIndex(o=>!o.emk)>=0?pool.splice(pool.findIndex(o=>!o.emk),1)[0]:null;}if(!c){const k=force||(ind?INDK()[(Math.random()*INDK().length)|0]:randTrafType()),T=TYPES[k];c={T,m:(PHYS[k]&&PHYS0[k]?PHYS0[k].m:T.truck?3800:T.bus?11000:1250),kt:k,mesh:makeCar(k,randColor()),honkCd:0,flashT:0,hold:0,a:0,horn:{f:300+Math.random()*340,ratio:1.26,wave:'square',cut:1500+Math.random()*2000,single:Math.random()<0.25,det:0}};scene.add(c.mesh);made++;}c.mesh.visible=true;return c;}
     function place(c,k,s){c.k=k;c.s=s;let l=onE.get(k);if(!l)onE.set(k,l=[]);l.push(c);}
     function unplace(c){const l=onE.get(c.k);if(l){const i=l.indexOf(c);if(i>=0)l.splice(i,1);}}
-    function despawn(c){unplace(c);c.kn=null;c.bs=null;c.bo=0;c.turnSide=null;c.turnT=0;c.lcT=0;c.distract=null;c.dbl=null;c.stuckT=0;c.rt=0;c.brk=0;if(c.mesh.userData.indL)hazards(c.mesh.userData,false);c.mesh.visible=false;const i=list.indexOf(c);if(i>=0)list.splice(i,1);const j=cars.indexOf(c);if(j>=0)cars.splice(j,1);pool.push(c);}
+    function despawn(c){unplace(c);c.yaw=null;c.kn=null;c.bs=null;c.bo=0;c.turnSide=null;c.turnT=0;c.lcT=0;c.distract=null;c.dbl=null;c.stuckT=0;c.rt=0;c.brk=0;if(c.mesh.userData.indL)hazards(c.mesh.userData,false);c.mesh.visible=false;const i=list.indexOf(c);if(i>=0)list.splice(i,1);const j=cars.indexOf(c);if(j>=0)cars.splice(j,1);pool.push(c);}
     function turnR(e,dir,en,ndir){const a=roadPos(e,dir,e.len,0),b=roadPos(en,ndir,0,0),cs=a.dx*b.dx+a.dz*b.dz;if(cs>0.985)return 0;const r=Math.min(cs<-0.5?5:9,e.len*0.42,en.len*0.42);return r<1.5?0:r;}
     function arcPos(A,B,u){u=u<0?0:u>1?1:u;const k=Math.hypot(B.x-A.x,B.z-A.z)*1.05,u2=u*u,u3=u2*u,h00=2*u3-3*u2+1,h10=u3-2*u2+u,h01=-2*u3+3*u2,h11=u3-u2,d00=6*u2-6*u,d10=3*u2-4*u+1,d01=-d00,d11=3*u2-2*u;
       const x=h00*A.x+h10*A.dx*k+h01*B.x+h11*B.dx*k,z=h00*A.z+h10*A.dz*k+h01*B.z+h11*B.dz*k;let dx=d00*A.x+d10*A.dx*k+d01*B.x+d11*B.dx*k,dz=d00*A.z+d10*A.dz*k+d01*B.z+d11*B.dz*k;const l=Math.hypot(dx,dz)||1;
@@ -2803,6 +2803,17 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         const far=Math.hypot(W.x-pl.x,W.z-pl.z);
         if((W.t>(W.fire?320:220)&&!camSees(W.x,W.z,220))||far>950){scene.remove(M);W.objs.forEach(o=>scene.remove(o));W.ppl.forEach(Pp=>scene.remove(Pp.m));if(W.dyn)remDyn(W.dyn);WRECKS.splice(i,1);}}}
     const _burnt=new THREE.Color(0x141110);
+    // (v218) aloni delle luci del traffico: un solo disegno per tutti (punti luminosi), così di notte fari, stop e frecce si vedono anche da lontano
+    const TGN=72*8,TGP=new Float32Array(TGN*3),TGC=new Float32Array(TGN*3),TGG=new THREE.BufferGeometry();TGG.setAttribute('position',new THREE.BufferAttribute(TGP,3));TGG.setAttribute('color',new THREE.BufferAttribute(TGC,3));TGG.setDrawRange(0,0);
+    const TGT=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.18,'rgba(255,255,255,0.85)');gr.addColorStop(0.45,'rgba(255,255,255,0.25)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(cv);})();
+    const TGM=new THREE.PointsMaterial({size:0.9,map:TGT,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true,fog:true});const TGL=new THREE.Points(TGG,TGM);TGL.frustumCulled=false;TGL.renderOrder=3;scene.add(TGL);
+    function glow(){let n=0;const put=(x,y,z,r,g,b)=>{if(n>=TGN)return;TGP[n*3]=x;TGP[n*3+1]=y;TGP[n*3+2]=z;TGC[n*3]=r;TGC[n*3+1]=g;TGC[n*3+2]=b;n++;};
+      for(const c of list){const M=c.mesh;if(!M.visible)continue;const p=M.position;if(Math.abs(p.x-pl.x)>700||Math.abs(p.z-pl.z)>700)continue;const ud=M.userData,y=M.rotation.y,fx=Math.cos(y),fz=-Math.sin(y),rx=-fz,rz=fx,L=((c.T&&c.T.L)||4.2)*0.49,W=((c.T&&c.T.W)||1.75)*0.36,big=c.T&&c.T.L>7;
+        const hy=p.y+(big?0.95:0.62),ty=p.y+(big?1.0:0.82);
+        if(c.dark){for(const sd of[-1,1])put(p.x+fx*L+rx*W*sd,hy,p.z+fz*L+rz*W*sd,1.0,0.92,0.72);}
+        const tk=c.brkL?1.0:c.dark?0.4:0;if(tk>0)for(const sd of[-1,1])put(p.x-fx*L+rx*W*sd,ty,p.z-fz*L+rz*W*sd,tk,0.05*tk,0.03*tk);
+        for(const[mm,sd]of[[ud.indL,-1],[ud.indR,1]]){if(mm&&mm.emissiveIntensity>1){const k=c.dark?1:0.7;put(p.x+fx*L*1.01+rx*(W+0.12)*sd,hy,p.z+fz*L*1.01+rz*(W+0.12)*sd,k,0.45*k,0);put(p.x-fx*L*1.01+rx*(W+0.12)*sd,ty,p.z-fz*L*1.01+rz*(W+0.12)*sd,k,0.45*k,0);}}}
+      TGG.setDrawRange(0,n);if(n){TGG.attributes.position.needsUpdate=true;TGG.attributes.color.needsUpdate=true;}TGM.size=NIGHT||DAYLV<0.35?1.1:0.75;}
     function step(dt){emTick(dt);
       ZB.upd();try{JM.upd();SGM.upd();}catch(e){}wreckStep(dt);
       crashT-=dt;if(crashT<=0)crashT=tryCrash()?150+Math.random()*210:12;
@@ -2825,6 +2836,9 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         const rem=L-c.s;
         if(c.distract&&c.distract.o.k===c.nk&&rem+c.distract.o.s-(c.distract.o.T.L+c.T.L)/2<0.15)crashQ.push([c,c.distract.o]);
         if(gap>rem&&c.stuckT<15){const l2=onE.get(c.nk)||[];for(const o of l2){if(c.distract&&o===c.distract.o)continue;const d=rem+o.s;if(d<gap){gap=d-(o.T.L+c.T.L)/2;vl=o.v;}}}
+        // (v218) curve lungo la strada (tornanti, curvoni): si guarda avanti e si rallenta quanto serve per restare sotto ~3 m/s² di accelerazione laterale
+        {const la=Math.max(14,c.v*2.6),s1=Math.min(L,c.s+la*0.5),s2=Math.min(L,c.s+la);if(s2-c.s>6){const a0=roadPos(e,dir,c.s,0),a1=roadPos(e,dir,s1,0),a2=roadPos(e,dir,s2,0);
+          const ang=Math.max(Math.acos(Math.max(-1,Math.min(1,a0.dx*a1.dx+a0.dz*a1.dz))),Math.acos(Math.max(-1,Math.min(1,a0.dx*a2.dx+a0.dz*a2.dz))));if(ang>0.08){const Rc=(s2-c.s)/ang;v0=Math.min(v0,Math.max(4.5,Math.sqrt(3.0*Rc)));}}}
         // curva all'incrocio
         if(rem<40){const e2=E[c.nk>>1],R2=NW.roads[e2.ri];if(R2!==R){const pa=roadPos(e,dir,Math.max(0,L-6),0),pb=roadPos(e2,c.nk&1,Math.min(6,e2.len),0),cs=pa.dx*pb.dx+pa.dz*pb.dz;if(cs<0.7)v0=Math.min(v0,4+(rem/40)*v0*0.6+(cs+1)*3);}}
         // incrocio occupato: precedenza a chi arriva prima
@@ -2863,6 +2877,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         if(R.o&&R.w>=9&&R.ref!=='CV'&&lead&&gap<28&&lead.v<v0*0.8&&c.v>3&&!(c.lcT>0)&&!c.dbl&&!c.distract&&rem>30){const nl=nLanes(R),tl=c.lane>0?c.lane-1:(nl>1?1:0);let free=true;for(const o of l){if(o!==c&&o.lane===tl&&o.s>c.s-14&&o.s<c.s+26){free=false;break;}}if(free){c.lcSide=tl>c.lane?1:-1;c.lane=tl;c.lcT=4.5;}}
         {const ud=c.mesh.userData;if(ud.doors&&(c.bs||ud.doorOpen))ud.doors(!!(c.bs&&c.bs.ph===1&&c.bs.t>0.6),dt);}
         {const ud=c.mesh.userData;if(ud.indL&&!c.dbl){const side=c.bs?(c.bs.ph===2?-1:c.bs.ph===1?0:1):c.lcT>2?c.lcSide:c.turnT>0?c.turnSideP:(c.turnSide&&rem<45?c.turnSide:0),on=!!side&&((simT*1.5+(c.k%7)*0.13)%1<0.5);ud.indL.emissiveIntensity=on&&side<0?3:0;ud.indR.emissiveIntensity=on&&side>0?3:0;}}
+        {const ud=c.mesh.userData,dark=NIGHT||DAYLV<0.35||WX==='fog'||RK>0.5;c.dark=dark;c.brkL=(c.a<-1.1&&c.v>0.3)||(c.v<0.3&&(red||c.hold>0));if(ud.headM){const v=dark?2.8:0.15;if(ud.headM.emissiveIntensity!==v)ud.headM.emissiveIntensity=v;}if(ud.tailM){const v=c.brkL?2.8:dark?1.0:0.12;if(ud.tailM.emissiveIntensity!==v)ud.tailM.emissiveIntensity=v;}}   /* (v218) fari, luci di posizione e stop del traffico */
         // mai fermi per sempre: dopo un po' si ignorano le precedenze bloccate; se nessuno guarda l'auto sparisce, altrimenti passa piano
         if(c.stuckT>45){gap=gapP;vl=0;v0=Math.min(v0,3.5);}
         if(c.distract){const D2=c.distract,gd=(D2.o.k===c.k?D2.o.s-c.s:rem+D2.o.s)-(D2.o.T.L+c.T.L)/2;if(gd<45&&!D2.bk&&D2.o.v>3){D2.bk=1;D2.o.brk=1.3+Math.random()*1.2;}gap=1e9;v0=Math.max(v0,c.v+2,12);}
@@ -2879,7 +2894,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         // curve raccordate: negli ultimi/primi metri di ogni tratto l'auto segue un arco (curva di Hermite) invece di girare a 90°
         if(c.pk!=null&&c.s<c.pr){const ep=E[c.pk>>1],A=roadPos(ep,c.pk&1,ep.len-c.pr,c.plofs),B=roadPos(e2,c.k&1,c.pr,c.lofs);q=arcPos(A,B,(c.pr+c.s)/(2*c.pr));}
         else{c.pk=null;if(c.nk!=null){const en=E[c.nk>>1],r=turnR(e2,c.k&1,en,c.nk&1),rm=e2.len-c.s;if(r>0&&rm<r){const A=roadPos(e2,c.k&1,e2.len-r,c.lofs),B=roadPos(en,c.nk&1,r,laneOff(NW.roads[en.ri],c));q=arcPos(A,B,(r-rm)/(2*r));}}}
-        if(!q)q=roadPos(e2,c.k&1,c.s,(c.bo||0)+c.lofs+(c.dbl?Math.min(0.8,(c.dblO=(c.dblO||0)+dt*0.5)):(c.dblO=Math.max(0,(c.dblO||0)-dt*0.5))));c.dx=q.dx;c.dz=q.dz;c.mesh.position.set(q.x,q.h+0.02,q.z);c.mesh.rotation.y=Math.atan2(-q.dz,q.dx);
+        if(!q)q=roadPos(e2,c.k&1,c.s,(c.bo||0)+c.lofs+(c.dbl?Math.min(0.8,(c.dblO=(c.dblO||0)+dt*0.5)):(c.dblO=Math.max(0,(c.dblO||0)-dt*0.5))));c.dx=q.dx;c.dz=q.dz;c.mesh.position.set(q.x,q.h+0.02,q.z);{const ty=Math.atan2(-q.dz,q.dx);if(c.yaw==null)c.yaw=ty;let dy=ty-c.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const Lv=(c.T&&c.T.L)||4.2;if(Math.abs(dy)>1.3)c.yaw=ty;else c.yaw+=dy*Math.min(1,dt*Math.max(2.2,(c.v||0)*2.4/Lv+1.2));c.mesh.rotation.y=c.yaw;}   /* (v218) niente scatti ai vertici della strada */
         // in salita e in discesa l'auto segue la pendenza (con un po' di inerzia)
         // vicino al giocatore l'auto poggia sul fondo vero (anche nelle curve raccordate e sui dossi): altezza e pendenza dal muso alla coda, niente auto sospese in discesa
         {let gp=Math.atan(Math.max(-0.3,Math.min(0.3,q.g||0)));const pp=c.mesh.position;if(Math.abs(pp.x-pl.x)<1200&&Math.abs(pp.z-pl.z)<1200){const hl=((c.T&&c.T.L)||4)*0.42;
@@ -2890,6 +2905,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           {const ud=c.mesh.userData;if(ud.glb&&ud.wheels&&Math.abs(pp.x-pl.x)+Math.abs(pp.z-pl.z)<160){const a=(c.v||0)*dt/((c.T&&c.T.wr)||0.31);for(const w of ud.wheels){const sp=w.children[0];if(sp&&sp.name==='WSPIN')sp.rotation.z-=a;}}}
           c.pit=(c.pit||0)+(gp-(c.pit||0))*Math.min(1,dt*6);c.mesh.rotation.z=c.pit;}knock(c,dt);}
       despQ.forEach(c=>{if(list.includes(c))despawn(c);});while(crashQ.length){const[a,b]=crashQ.pop();crash(a,b);}
+      glow();
       tlUpdate();
       // pedoni sui marciapiedi delle città e dei paesi: uomini, donne, anziani, bambini per mano, cani al guinzaglio
       pT-=dt;const inTown=NW.cityAt(pl.x,pl.z),pTarget=inTown?Math.round((MOBILE?22:40)*Math.min(1.4,CFG.traf??1)*LIGK):0;

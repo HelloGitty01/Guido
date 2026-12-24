@@ -206,6 +206,10 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Traffico più naturale e luci (v218).** In `TRF` (`14`):
+  - Curve lungo il tratto: ogni auto guarda avanti (14 m o 2,6 s) e limita la velocità a √(3·R) (circa 3 m/s² laterali, minimo 4,5 m/s): rallenta prima dei tornanti e dei curvoni, non solo agli incroci.
+  - Sterzata morbida: la carrozzeria ruota verso la direzione della strada con un po' di inerzia (`c.yaw`, più lenta per i mezzi lunghi), niente scatti ai vertici della polilinea; scatto diretto solo oltre 75° (ricomparse).
+  - Luci: prima il traffico di Valdovia non accendeva mai fari e stop (lo faceva solo il vecchio traffico di `10`). Ora col buio, la nebbia o la pioggia fitta fari accesi e luci di posizione; stop accesi quando frena o è fermo al rosso. Aloni (`glow`, un solo `THREE.Points` additivo per tutte le auto entro 700 m) su fari, stop e frecce, così si vedono anche da lontano.
 - **Ingressi aperti e strade pulite (v217).** In `14`:
   - `ACCR`/`ACCP`/`nearAcc`: strade di aree di servizio, distributori e piazzole e i loro imbocchi (più le pompe). Il guard rail autostradale (`RAILS.add` con `ground`) si apre per 32 m attorno a ogni imbocco; il guard rail a doppia onda non si mette sulle strade d'accesso né entro 40 m dagli imbocchi.
   - Sotto bosco (`build` del sottobosco): sassi e cespugli non nascono a meno di 1,6 m dal bordo della carreggiata. Erba alta (`WGRASS`, maschera a celle di 2 m): una cella è erba solo se dista più di 1,3 m dal bordo strada, così il filtro lineare non la fa sbordare sull'asfalto.
