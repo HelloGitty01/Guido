@@ -384,7 +384,7 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
   const crownG=new THREE.IcosahedronGeometry(1,1),trunkG=new THREE.CylinderGeometry(0.12,0.18,1,6).translate(0,0.5,0),firG=new THREE.ConeGeometry(1,1,7).translate(0,0.5,0);
   const crownM=mat(0xffffff,{roughness:1}),firM=mat(0xffffff,{roughness:1}),trkM=mat(0x5b4633);
   // un albero non nasce mai sulla carreggiata (v179): controllo unico per censimento, boschi, filari, piazze e viali (le gallerie non contano)
-  const onRoadW=(x,z,m)=>{const L=NW.near(x,z,m);for(const q of L)if(!q.R.t&&q.d<q.R.w/2+m)return true;return false;};
+  const onRoadW=(x,z,m)=>{if(NW.railNear(x,z,m+7.5))return true;const L=NW.near(x,z,m);for(const q of L)if(!q.R.t&&q.d<q.R.w/2+m)return true;return false;};
   // ... e la chioma non entra nelle case (v180): distanza dal bordo dell'edificio più vicino, su una griglia di 50 m costruita alla prima richiesta
   let BGR=null;const nearBld=(x,z,r)=>{if(!BGR){BGR=new Map();NW.J.blds.forEach((b,bi)=>{const g=b[3];if(!g||g.length<6)return;let a=1e9,c=-1e9,d=1e9,e=-1e9;for(let q=0;q<g.length;q+=2){a=Math.min(a,g[q]);c=Math.max(c,g[q]);d=Math.min(d,g[q+1]);e=Math.max(e,g[q+1]);}
       for(let i=Math.floor(a/50);i<=Math.floor(c/50);i++)for(let j=Math.floor(d/50);j<=Math.floor(e/50);j++){const k=i*100003+j;let l=BGR.get(k);if(!l)BGR.set(k,l=[]);l.push(bi);}});}
@@ -865,7 +865,7 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
           _V.set(-gx/3,1,-gz/3).normalize();_Q.setFromUnitVectors(_U,_V);SH.setMatrixAt(q,_M.compose(_V.set(x+0.3,g+0.1,z-0.2),_Q,_S.set(r*2.2,1,r*2.2)));   // adagiata sul pendio
           if(NW.cityAt(x,z)||hsh(id,21)>cap)return;const g0=HG(x,z),mont=g>480||con,coll=!mont&&g>230,n=mont?7:coll?9:13;
           for(let k=0;k<n;k++){const a2=hsh(id+k*13,2)*6.283,rr=0.5+hsh(id+k,8)*r*0.85,px=x+Math.cos(a2)*rr,pz=z+Math.sin(a2)*rr,py=g+(HG(px,pz)-g0)-0.04,w=hsh(k,id);
-            if((mont&&k%2)||(!mont&&coll&&k%3===0)){const yh0=NW.yh;NW.yh=NaN;const onR=NW.roadAt(px,pz,1.6);NW.yh=yh0;if(onR)continue;}   // (v217) niente sassi né cespugli sulla carreggiata o sul suo bordo
+            if((mont&&k%2)||(!mont&&coll&&k%3===0)){const yh0=NW.yh;NW.yh=NaN;const onR=NW.roadAt(px,pz,1.6);NW.yh=yh0;if(onR)continue;}if(NW.railNear(px,pz,7.5))continue;   // (v217) niente sassi né cespugli sulla carreggiata o sul suo bordo
             if(mont){if(k%2)U.stone.push([px,py-0.08,pz,0.25+w*0.5,0.18+w*0.3,a2,[0x8a8780,0x7a776f,0x96928a][k%3]]);else U.tuft.push([px,py,pz,0.35+w*0.3,0.45+w*0.45,a2,w<0.5?0x4f6a34:0x6b7a3c]);}   // sassi e felci
             else if(coll&&k%3===0)U.bush.push([px,py,pz,0.9+w*0.9,0.7+w*0.7,a2,w<0.5?0x34472a:0x4a4f2c]);   // rovi e cespugli
             else U.tuft.push([px,py,pz,0.25+w*0.35,0.55+w*0.75,a2,w<0.45?0xb5a46a:w<0.75?0x8f8f55:0x5f7a3a]);}   // erba alta secca e qualche ortica
@@ -1764,7 +1764,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         const a0=Math.atan2(r[3]-r[1],r[2]-r[0]);for(let f=0;f<3;f++){const hs=hsh(bi,f+801);if(hs<0.25)continue;const ang=a0+(hsh(bi,f+811)<0.5?0:Math.PI/2),dist=45+hs*70,dir=a0+f*2.1+hsh(bi,f+821);
           const fx=cx+Math.cos(dir)*dist,fz=cz+Math.sin(dir)*dist,W=50+hsh(bi,f+831)*70,D=30+hsh(bi,f+841)*50,ca=Math.cos(ang),sa=Math.sin(ang);
           const P=(u,v)=>[fx+ca*u-sa*v,fz+sa*u+ca*v];let ok=true;
-          for(let u=-W/2;u<=W/2&&ok;u+=W/4)for(let v=-D/2;v<=D/2&&ok;v+=D/4){const[x,z]=P(u,v);if(NW.lakeAt(x,z)||NW.near(x,z,6).some(o=>o.R.c<10)||NW.cityAt(x,z)||urbD(x,z)<14||x<x0-60||x>x0+TS+60||z<z0-60||z>z0+TS+60)ok=false;}
+          for(let u=-W/2;u<=W/2&&ok;u+=W/4)for(let v=-D/2;v<=D/2&&ok;v+=D/4){const[x,z]=P(u,v);if(NW.lakeAt(x,z)||NW.near(x,z,6).some(o=>o.R.c<10)||NW.railNear(x,z,Math.max(W,D)/4+8)||NW.cityAt(x,z)||urbD(x,z)<14||x<x0-60||x>x0+TS+60||z<z0-60||z>z0+TS+60)ok=false;}
           if(!ok)continue;for(const F of FIELDS)if(Math.hypot(F.x-fx,F.z-fz)<(F.r+Math.hypot(W,D)/2)*0.8){ok=false;break;}if(!ok)continue;
           const kind=['arato','grano','mais','medica','girasoli','grano'][(hsh(bi,f+851)*6)|0],L=BY[kind]||(BY[kind]={P:[],U:[],I:[]}),NU=Math.ceil(W/8),NV=Math.ceil(D/8),s0=L.P.length/3;
           for(let j=0;j<=NV;j++)for(let i=0;i<=NU;i++){const u=-W/2+W*i/NU,v=-D/2+D*j/NV,[x,z]=P(u,v);L.P.push(x-x0,gH(x,z)+0.06,z-z0);L.U.push(u/12,v/12);}
@@ -2158,7 +2158,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     // paesi e periferie generate, alberi, mucche
     const H=[],R=[],tr=[],fr=[];let herd=null;
     const PLOTS=VX.malls().map(M=>[M.x,M.z,75]).concat(VX.civic().map(M=>[M.x,M.z,M.type==='hosp'?50:32]));
-    const free=(x,z,m)=>{if(NW.cityAt(x,z))return false;for(const P of PLOTS)if(Math.abs(x-P[0])<P[2]&&Math.abs(z-P[1])<P[2])return false;for(const q of NW.near(x,z,m))if(q.R.c<10)return false;const lk=NW.lakeAt(x,z);if(lk&&NW.Hg(x,z)<NW.lakes[lk-1].lv+0.5)return false;return true;};
+    const free=(x,z,m)=>{if(NW.cityAt(x,z))return false;if(NW.railNear(x,z,m+7.5))return false;for(const P of PLOTS)if(Math.abs(x-P[0])<P[2]&&Math.abs(z-P[1])<P[2])return false;for(const q of NW.near(x,z,m))if(q.R.c<10)return false;const lk=NW.lakeAt(x,z);if(lk&&NW.Hg(x,z)<NW.lakes[lk-1].lv+0.5)return false;return true;};
     for(let k=0;k<320;k++){const x=x0+rnd(k*3+1)*TS,z=z0+rnd(k*3+2)*TS;const pa=NW.placeAt(x,z);if(!pa)continue;const p=pa.p,f=pa.f;
       const dens=p.t===0?0.95:p.t===1?0.85:0.75;if(rnd(k*5+9)>dens*(1-f*f*0.8))continue;
       // vicino a una strada (le case stanno lungo le vie), tranne nelle città grandi
@@ -2891,6 +2891,8 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           const ang=Math.max(Math.acos(Math.max(-1,Math.min(1,a0.dx*a1.dx+a0.dz*a1.dz))),Math.acos(Math.max(-1,Math.min(1,a0.dx*a2.dx+a0.dz*a2.dz))));if(ang>0.08){const Rc=(s2-c.s)/ang;v0=Math.min(v0,Math.max(4.5,Math.sqrt(3.0*Rc)));}}}
         // curva all'incrocio
         if(rem<40){const e2=E[c.nk>>1],R2=NW.roads[e2.ri];if(R2!==R){const pa=roadPos(e,dir,Math.max(0,L-6),0),pb=roadPos(e2,c.nk&1,Math.min(6,e2.len),0),cs=pa.dx*pb.dx+pa.dz*pb.dz;if(cs<0.7)v0=Math.min(v0,4+(rem/40)*v0*0.6+(cs+1)*3);}}
+        // (v223) passaggio a livello chiuso: ci si ferma davanti alle sbarre
+        if(window.__lcGap){const g2=window.__lcGap(e,dir,c.s);if(g2<gap){gap=g2;vl=0;}}
         // incrocio occupato: precedenza a chi arriva prima
         const node=dir?e.a:e.b,TL=nodeTL.get(node);if(c.em){if(lead&&gap<28){c.emPass=1;gap=1e9;}else if(!lead||gap>40)c.emPass=0;}if(TL&&rem<32&&!c.em){const st=tlState(TL,tlGroup(TL,c.dx||0,c.dz||0));if(st==='R'||(st==='Y'&&rem>7)){gap=Math.min(gap,rem-(cwEnd(c,dir)?9.2:6));vl=0;red=true;}}
         else if(rem<12&&R.c>1&&!c.em&&!MINOR.has(c.k)){const lk=lock.get(node);if(lk&&lk.c!==c&&simT-lk.t<4&&list.includes(lk.c)&&(lk.c.stuckT||0)<4&&c.stuckT<10){gap=Math.min(gap,rem-3);vl=0;c.wait+=dt;}else if(c.stuckT<4||!lk||lk.c===c)lock.set(node,{c,t:simT});}
@@ -3036,7 +3038,7 @@ var WGRASS=NWT&&window.NWDATA?(()=>{const D=window.NWDATA,[GX0,GZ0,GS,NX,NZ]=NW.
   const HT=new THREE.DataTexture(a,NX,NZ,THREE.RGBAFormat);HT.needsUpdate=true;
   const MN=128,MS=2,mk=new Uint8Array(MN*MN),buf=new Uint8Array(MN*MN),MT=new THREE.DataTexture(mk,MN,MN,THREE.LuminanceFormat);MT.magFilter=MT.minFilter=THREE.LinearFilter;
   const MB={value:new THREE.Vector4(0,0,MN*MS,MN*MS)};let job=null,mcx=1e9,mcz=1e9;
-  const row=(J,j)=>{const yh0=NW.yh;NW.yh=NaN;for(let i=0;i<MN;i++){const x=J.x0+(i+.5)*MS,z=J.z0+(j+.5)*MS;buf[j*MN+i]=NW.surf(x,z)==='grass'&&!NW.cityAt(x,z)&&!NW.roadAt(x,z,1.3)?0:255;}NW.yh=yh0;};   // (v217) l'erba alta resta a un metro e mezzo dal bordo strada
+  const row=(J,j)=>{const yh0=NW.yh;NW.yh=NaN;for(let i=0;i<MN;i++){const x=J.x0+(i+.5)*MS,z=J.z0+(j+.5)*MS;buf[j*MN+i]=NW.surf(x,z)==='grass'&&!NW.cityAt(x,z)&&!NW.roadAt(x,z,1.3)&&!NW.railNear(x,z,6.5)?0:255;}NW.yh=yh0;};   // (v217) l'erba alta resta a un metro e mezzo dal bordo strada
   const finish=J=>{mk.set(buf);MT.needsUpdate=true;MB.value.set(J.x0,J.z0,MN*MS,MN*MS);};
   const N=QG.lo?64:128,CS=1.5,CC={value:new THREE.Vector2()},TU={value:0};
   const P=[];for(let k=0;k<5;k++){const an=k/5*6.283+.4,bx=Math.cos(an)*.16,bz=Math.sin(an)*.16,px=-Math.sin(an)*.05,pz=Math.cos(an)*.05;P.push(bx-px,0,bz-pz,bx+px,0,bz+pz,Math.cos(an)*.32,1,Math.sin(an)*.32);}

@@ -64,6 +64,22 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
       if(sd<0&&g<lv+3)h=Math.min(h,lv-0.25+Math.max(sd,-12)*0.04);else if(sd>1.5)h=Math.max(h,lv+0.08);return h;}return g;};
 
   const cities=M.cities;
+  // ---------- ferrovia (v223): anello a doppio binario; indice spaziale, quota del piano del ferro, ponti e gallerie ----------
+  const RAIL=(()=>{const F=typeof FERR_DATI!=='undefined'?FERR_DATI:null;if(!F)return null;const N=F.N,X=new Float64Array(N),Z=new Float64Array(N),H=new Float32Array(N),BR=new Uint8Array(N),TU=new Uint8Array(N),ST=new Uint8Array(N);
+    for(let i=0;i<N;i++){X[i]=F.pts[i*3];Z[i]=F.pts[i*3+1];H[i]=F.pts[i*3+2];}F.br.forEach(([a,b])=>{for(let i=a;i<=b;i++)BR[i]=1;});F.tu.forEach(([a,b])=>{for(let i=a;i<=b;i++)TU[i%N]=1;});F.st.forEach(s=>{for(let k=-14;k<=14;k++)ST[(s.i+k+N)%N]=1;});
+    const C=50,G=new Map(),hk4=(a,b)=>a*100003+b;for(let i=0;i<N;i++){const j=(i+1)%N,a0=Math.floor(Math.min(X[i],X[j])/C),a1=Math.floor(Math.max(X[i],X[j])/C),b0=Math.floor(Math.min(Z[i],Z[j])/C),b1=Math.floor(Math.max(Z[i],Z[j])/C);
+      for(let a=a0;a<=a1;a++)for(let b=b0;b<=b1;b++){const k=hk4(a,b);let l=G.get(k);if(!l)G.set(k,l=[]);l.push(i);}}
+    // punto del binario più vicino entro r: indice, frazione, distanza, quota, lato
+    function near(x,z,r){const ci=Math.floor(x/C),cj=Math.floor(z/C),rr=Math.ceil(r/C);let best=null;
+      for(let a=-rr;a<=rr;a++)for(let b=-rr;b<=rr;b++){const l=G.get(hk4(ci+a,cj+b));if(!l)continue;for(const i of l){const j=(i+1)%N,ex=X[j]-X[i],ez=Z[j]-Z[i],l2=ex*ex+ez*ez||1;let t=((x-X[i])*ex+(z-Z[i])*ez)/l2;t=t<0?0:t>1?1:t;
+        const dx=x-X[i]-ex*t,dz=z-Z[i]-ez*t,d=Math.hypot(dx,dz);if(d<r&&(!best||d<best.d))best={i,t,d,h:H[i]+(H[j]-H[i])*t,sd:Math.sign(ex*dz-ez*dx)||1};}}return best;}
+    return {F,N,X,Z,H,BR,TU,ST,near,len:N*10};})();
+  // edifici sul tracciato o sulle banchine delle stazioni: non si costruiscono
+  if(RAIL&&!J.__ferB){J.__ferB=1;const n0=J.blds.length;J.blds=J.blds.filter(b=>{const r=b[3];if(!r||r.length<6)return true;let cx=0,cz=0,n=r.length/2;for(let q=0;q<n;q++){cx+=r[q*2];cz+=r[q*2+1];}cx/=n;cz/=n;let R=0;for(let q=0;q<n;q++)R=Math.max(R,Math.hypot(r[q*2]-cx,r[q*2+1]-cz));
+      const q0=RAIL.near(cx,cz,R+30);if(!q0)return true;const lim=RAIL.ST[q0.i]?24:9;if(q0.d<lim)return false;for(let q=0;q<n;q++){const p=RAIL.near(r[q*2],r[q*2+1],lim);if(p)return false;}
+      for(let q=0;q<n;q++){const ax=r[q*2],az=r[q*2+1],bx=r[(q+1)%n*2],bz=r[(q+1)%n*2+1];for(let f=0.25;f<1;f+=0.25)if(RAIL.near(ax+(bx-ax)*f,az+(bz-az)*f,lim))return false;}return true;});J.__ferBn=n0-J.blds.length;
+    // cartelloni, chioschi e altri oggetti del paesaggio sopra i binari: via
+    if(J.lms)J.lms=J.lms.filter(l=>!(typeof l[1]==='number'&&typeof l[2]==='number'&&RAIL.near(l[1],l[2],RAIL.ST[(RAIL.near(l[1],l[2],30)||{i:0}).i]?22:11)));}
   // ---------- strade ----------
   const roads=J.roads.map(([c,o,w,ms,n,ref,b,t,p])=>{const N=p.length/3,X=new Float64Array(N),Z=new Float64Array(N),Hh=new Float32Array(N),cum=new Float32Array(N);
     for(let i=0;i<N;i++){X[i]=p[i*3];Z[i]=p[i*3+1];Hh[i]=p[i*3+2];if(i)cum[i]=cum[i-1]+Math.hypot(X[i]-X[i-1],Z[i]-Z[i-1]);}
@@ -160,7 +176,10 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
       let t=((x-ax)*ex+(z-az)*ez)/l2;t=t<0?0:t>1?1:t;const d=Math.hypot(x-ax-t*ex,z-az-t*ez);if(d>R.w/2+lim)continue;
       QR.push({R,i,t,d,h:hCurve(R,i,t),side:(x-ax)*ez-(z-az)*ex});}return QR;}
   // terreno spianato attorno alle strade (trincee e rilevati raccordati)
-  function Hground(x,z){let g=Hg(x,z);if(!inside(x,z))return g;const L=near(x,z,60);if(!L.length)return g;
+  // (v223) terreno modellato dalla ferrovia: piano di posa sotto la massicciata, poi scarpata (rilevato o trincea) fino al terreno; niente sui ponti e nelle gallerie
+  function Hground(x,z){const g=HgroundR(x,z);if(!RAIL)return g;const q=RAIL.near(x,z,48);if(!q)return g;const j=(q.i+1)%RAIL.N;if((RAIL.BR[q.i]&&RAIL.BR[j])||(RAIL.TU[q.i]&&RAIL.TU[j]))return g;
+    const tgt=q.h-0.95,dh=g-tgt,w=1-sstep(6.4,Math.min(46,6.4+2+1.6*Math.abs(dh)),q.d);return g*(1-w)+tgt*w;}
+  function HgroundR(x,z){let g=Hg(x,z);if(!inside(x,z))return g;const L=near(x,z,60);if(!L.length)return g;
     const W=[];for(const q of L){if(q.R.t||q.R.c>=9)continue;const hw=q.R.w/2+1,dh=g-q.h;let w=0;
       if(dh>=0)w=1-sstep(hw+3,Math.min(hw+15+1.6*dh,57),q.d);   // entro il raggio di ricerca (60 m): oltre, il terreno saltava di colpoelse w=q.R.b?0:(1-sstep(hw+0.6,Math.min(hw+2.6+2*(-dh),56),q.d))*(1-sstep(7,13,-dh));   // rilevato: banchina piana poi scarpata 1:2 (fino a una decina di metri; oltre servirebbe un viadotto)
       if(w>0)W.push([w,q.h-0.1]);}
@@ -205,7 +224,7 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
   function sidewalk(x,z){if(!cityAt(x,z))return null;const L=near(x,z,SWW+0.1);for(const q of L){if(!swRoad(q.R))continue;if(q.d<q.R.w/2)return null;}
     for(const q of L){if(swRoad(q.R)&&q.d>=q.R.w/2&&q.d<q.R.w/2+SWW&&!nearJ(x,z,11))return q.h+SWH;}return null;}
   function H(x,z){const g=Hground(x,z);if(!inside(x,z))return g;const L0=near(x,z,BRX+0.2),ct=L0.length?!!cityAt(x,z):false,L=L0.filter(q=>q.d<=q.R.w/2+(q.R.b?BRX+0.15:ct&&swRoad(q.R)?0.05:0.6));
-    if(!L.length){const sw=sidewalk(x,z);return sw!=null?Math.max(g,sw):g;}
+    if(!L.length){const sw=sidewalk(x,z);if(sw!=null)return Math.max(g,sw);if(RAIL){const q=RAIL.near(x,z,4.9);if(q&&!RAIL.TU[q.i])return Math.max(RAIL.BR[q.i]?-1e9:g,q.h-0.28);}return g;}
     const yh=api.yh;
     // la strada alla quota dell'auto più vicina al proprio asse (non la più alta): niente gradini agli incroci, niente terreno nascosto
     {let best=null,bs=1e9;const kp=api.keep;for(const q of L){if(!isNaN(yh)&&Math.abs(q.h-yh)>(kp&&kp.has(q.R)?3.2:1.6))continue;if(isNaN(yh)&&q.h>g+2.5)continue;const s=q.d/(q.R.w/2+0.6);if(s<bs){bs=s;best=q;}}if(best){if(api.rec)api.rec.add(best.R);return best.h+0.05;}}   // la strada su cui si sta viaggiando si segue anche se la quota cambia di colpo: dal cavalcavia non si "cade" dentro
@@ -228,6 +247,7 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
   function limit(x,z){const q=roadAt(x,z,2);const urb=!!cityAt(x,z)||!!placeAt(x,z);
     if(q){if(q.R.ms)return q.R.ms;const c=q.R.c;return c===0?130:c===1?80:c===2?(q.R.o?110:90):c===3?70:c<=5?(urb?50:90):c===6?(urb?50:70):c===7?50:30;}
     return urb?50:90;}
+  api.rail=RAIL;api.railNear=(x,z,r)=>RAIL?RAIL.near(x,z,r):null;
   return Object.assign(api,{lakeSD,Hg0,BRX,nearJ,sidewalk,SWW,SWH,swRoad,inside,Hg,Hground,H,near,roadAt,surf,limit,lakeAt,lakes,roads,cities,places,placeAt,cityAt,J,M,GX0,GZ0,GX1,GZ1,HC,hk,hash});
 })();
 

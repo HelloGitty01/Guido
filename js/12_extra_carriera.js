@@ -166,6 +166,10 @@ function mapDraw(){if(!MAP.on)return;const cv=document.getElementById('mapCv'),W
     vis.sort((a,b)=>b.c-a.c);g.lineCap='round';g.lineJoin='round';
     for(let pass=0;pass<2;pass++)vis.forEach(R=>{const w=Math.max(1.2*dp,R.w*sc*(R.c===0?1.1:1));g.lineWidth=pass?w:w+2*dp;g.strokeStyle=pass?(R.c===0?'#f2b632':R.c===1?'#ecd78a':R.c>8?'#e4dfd4':'#ffffff'):'rgba(70,70,70,.7)';
       g.beginPath();for(let i=0;i<R.N;i++){const[x,z]=tp(R.X[i],R.Z[i]);i?g.lineTo(x,z):g.moveTo(x,z);}g.stroke();});}
+  // (v223) ferrovia: linea nera con traversine bianche, stazioni e treni
+  if(NW.rail){const R=NW.rail;g.lineCap='butt';for(const[c,w,da]of[['#2a2a2a',Math.max(3*dp,9*sc),null],['#f2f2f2',Math.max(1.2*dp,3.4*sc),[6*dp,6*dp]]]){g.strokeStyle=c;g.lineWidth=w;g.setLineDash(da||[]);g.beginPath();for(let i=0;i<=R.N;i++){const k=i%R.N,[x,z]=tp(R.X[k],R.Z[k]);i?g.lineTo(x,z):g.moveTo(x,z);}g.stroke();}g.setLineDash([]);
+    R.F.st.forEach(S=>{const[a,b]=tp(R.X[S.i],R.Z[S.i]);g.fillStyle='#1d4f91';g.strokeStyle='#fff';g.lineWidth=2*dp;g.beginPath();g.arc(a,b,7*dp,0,7);g.fill();g.stroke();if(MAP.sc>0.05){g.font='600 '+(11*dp)+'px sans-serif';g.textAlign='center';g.textBaseline='top';g.lineWidth=3*dp;g.strokeStyle='rgba(0,0,0,.6)';g.strokeText('Stazione di '+S.n,a,b+9*dp);g.fillStyle='#dfe8ff';g.fillText('Stazione di '+S.n,a,b+9*dp);}});
+    if(window.__ferr)__ferr.trains.forEach(T=>{const p=__ferr.at(T.s,0),[a,b]=tp(p.x,p.z);g.fillStyle='#e23c3c';g.beginPath();g.arc(a,b,5*dp,0,7);g.fill();});}
   EXP.init();EXP.draw(g,tp,sc);TAPPE.draw(g,tp,dp);
   {const L=BELV.L||[];g.font=(15*dp)+'px sans-serif';g.textAlign='center';g.textBaseline='middle';L.forEach(o=>{const[a,b]=tp(o.x,o.z);g.fillStyle='rgba(107,62,34,.9)';g.beginPath();g.arc(a,b,10*dp,0,7);g.fill();g.fillStyle='#fff';g.fillText('⛰',a,b+dp);});}
   if(route&&route.P){g.strokeStyle='#2f8cff';g.lineWidth=5*dp;g.lineCap='round';g.beginPath();route.P.pts.forEach((p,i)=>{const[a,b]=tp(p[0],p[1]);i?g.lineTo(a,b):g.moveTo(a,b);});g.stroke();const[dx,dz]=tp(route.dest.x,route.dest.z);g.fillStyle='#e23c3c';g.beginPath();g.arc(dx,dz,8*dp,0,7);g.fill();}
@@ -450,7 +454,7 @@ const SIMB={L:[],built:false,
     for(let i=Math.floor(a/40);i<=Math.floor(b/40);i++)for(let j=Math.floor(c/40);j<=Math.floor(d/40);j++){const k=i+','+j;let l=this.grid.get(k);if(!l)this.grid.set(k,l=[]);l.push([a,b,c,d]);}});},
   nearB(x,z,m){for(let i=Math.floor((x-m)/40);i<=Math.floor((x+m)/40);i++)for(let j=Math.floor((z-m)/40);j<=Math.floor((z+m)/40);j++){const l=this.grid.get(i+','+j);if(l)for(const[a,b,c,d]of l)if(x>a-m&&x<b+m&&z>c-m&&z<d+m)return true;}return false;},
   wet(x,z){return !!waterLv(x,z)&&NW.Hg(x,z)<(waterLv(x,z).lv||0)+0.3;},
-  ok(x,z,r,shore){const yh0=NW.yh;NW.yh=NaN;const rd=NW.near(x,z,r+3).some(q=>q.R.c<10&&!q.R.t);NW.yh=yh0;if(rd)return false;if(this.nearB(x,z,r+3))return false;
+  ok(x,z,r,shore){const yh0=NW.yh;NW.yh=NaN;const rd=NW.near(x,z,r+3).some(q=>q.R.c<10&&!q.R.t);NW.yh=yh0;if(rd)return false;if(NW.railNear&&NW.railNear(x,z,r+12))return false;if(this.nearB(x,z,r+3))return false;
     let lo=1e9,hi=-1e9;for(let a=0;a<6.28;a+=0.785)for(const f of[0.4,1]){const px=x+Math.cos(a)*r*f,pz=z+Math.sin(a)*r*f;if(this.wet(px,pz))return false;const h=NW.Hg(px,pz);lo=Math.min(lo,h);hi=Math.max(hi,h);}
     if(hi-lo>Math.max(1.5,r*0.22))return false;for(const P of window.__PIAZ||[])if(Math.hypot(P.x-x,P.z-z)<P.S/2+r+6)return false;
     for(const[k,ring]of NW.J.areas||[]){if(k!==3)continue;if(Math.hypot(ring[0]-x,ring[1]-z)<r+60){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let q=0;q<ring.length;q+=2){a=Math.min(a,ring[q]);b=Math.max(b,ring[q]);c=Math.min(c,ring[q+1]);d=Math.max(d,ring[q+1]);}if(x>a-r&&x<b+r&&z>c-r&&z<d+r)return false;}}
@@ -524,7 +528,7 @@ const FIORI={on:false,C:new Map(),pts:null,N:3000,last:'',t:0,
     const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#fff';x.beginPath();x.arc(16,16,13,0,7);x.fill();
     const m=new THREE.PointsMaterial({size:0.5,vertexColors:true,map:new THREE.CanvasTexture(c),alphaTest:0.5,transparent:false});this.pts=new THREE.Points(g,m);this.pts.frustumCulled=false;scene.add(this.pts);},
   cell(i,j,sea){const P=this.PAL[sea],out=[];if(!P||!P.d)return out;const patch=this.h(Math.floor(i/3)+0.37,Math.floor(j/3)+0.71);if(patch>P.d)return out;
-    const yh0=NW.yh;NW.yh=NaN;try{for(let k=0;k<26;k++){const x=(i+this.h(i*7+k,j))*12,z=(j+this.h(i,j*7+k))*12;if(NW.cityAt&&NW.cityAt(x,z))continue;if(NW.near(x,z,3).some(q=>q.R.c<10&&!q.R.t))continue;if(SIMB.nearB(x,z,5))continue;const y=NW.Hg(x,z);if(y>1300)continue;const w=waterLv(x,z);if(w&&y<(w.lv||0)+0.5)continue;
+    const yh0=NW.yh;NW.yh=NaN;try{for(let k=0;k<26;k++){const x=(i+this.h(i*7+k,j))*12,z=(j+this.h(i,j*7+k))*12;if(NW.cityAt&&NW.cityAt(x,z))continue;if(NW.railNear&&NW.railNear(x,z,6.5))continue;if(NW.near(x,z,3).some(q=>q.R.c<10&&!q.R.t))continue;if(SIMB.nearB(x,z,5))continue;const y=NW.Hg(x,z);if(y>1300)continue;const w=waterLv(x,z);if(w&&y<(w.lv||0)+0.5)continue;
       let r=this.h(x,z),col=P.c[0];for(const cc of P.c){if(r<cc[3]){col=cc;break;}r-=cc[3];}const v=0.85+this.h(z,x)*0.3;out.push(x,y+0.28+this.h(x+1,z)*0.25,z,col[0]*v,col[1]*v,col[2]*v);}}finally{NW.yh=yh0;}return out;},
   tick(dt){if(!started||!NW||!NWT||QG.lo)return;if(!SIMB.grid)SIMB.bInit();this.init();const sea=window.__SEASON||'estate',p=camera.position;
     if(sea!==this.last){this.C.clear();this.last=sea;}const ci=Math.floor(p.x/12),cj=Math.floor(p.z/12),R=6;let made=0,dirty=sea!==this.lastB;this.lastB=sea;
