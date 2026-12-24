@@ -206,6 +206,11 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Menu Viaggio e ritocchi (v216).**
+  - Una sola scheda «Viaggio» (prima «Modalità di gioco» + «Scenario»): in cima «Come vuoi partire?» (`TK` in fondo a `11`, salvato in `CFG.tripK`). «Scegli tu» mostra modalità, partenza, arrivo, ora, meteo e stagione (`.tkFree`); «Strada d'autore» mostra solo i viaggi pronti (`.tkItin`): si sceglie (`ITIN.sel`, `CFG.itin`) e si parte con Let's go (`ITIN.prep` prepara `RESUME.now`). Ogni strada d'autore ha ora, stagione (`sea`) e tempo sereno suoi; nelle partenze libere `startRun` rimette la stagione scelta nel menu. «Realismo» è passato nella scheda Auto.
+  - «Let's go» della schermata iniziale apre il menu; tolto il pulsante «Menu». Niente più voce che descrive la strada d'autore alla partenza (resta una scritta).
+  - Cartello «Rallenta» (`#slowW`) più piccolo e in alto, sotto le indicazioni del navigatore.
+  - Suoni della natura (`AMB` in `07`): uccelli, grilli, cicale e cani dosati da `natK`, pieni sotto i 5 km/h e spenti sopra i 25.
 - **Nuvole senza lilla (v215).** Nel cielo (`skyMat`, stile dipinto) il ventre dei cumuli era un lilla a gradino netto (0,70/0,68/0,86): ora grigio-azzurro mescolato al colore del cielo, che sfuma nella luce (passaggio 0,28-0,66 invece di 0,42-0,50); bordi un po' più morbidi (0,10 invece di 0,045). Stesso ventre grigio-azzurro negli sbuffi disegnati su canvas (`cloudTex`).
 - **Giro con tappe, piazze e arredo mobile (v214).**
   - `TAPPE` in `12`: pulsante «Giro con tappe» sulla mappa; in modalità tappe ogni tocco aggiunge una tappa (cerchi numerati e linea tratteggiata). Il navigatore va alla prima (`mapDest(x,z,true)`); all'arrivo (`updateNav` chiama `TAPPE.arrive()`) riparte verso la successiva; all'ultima finisce come un arrivo normale. Un tocco senza modalità tappe azzera il giro. «Cancella giro» toglie tutto.

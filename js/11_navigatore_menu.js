@@ -142,7 +142,7 @@ document.querySelectorAll('#modeGrid .mode').forEach(b=>b.onclick=()=>{const sm=
 setTimeout(syncModes,0);
 // ---- menu a schede ----
 const MTAB={cur:'gioco'};
-function menuTab(t){MTAB.cur=t;if(t==='part')setTimeout(()=>{locCards();destCards();},0);document.querySelectorAll('#mTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('#menu .tabp').forEach(p=>p.classList.toggle('on',p.dataset.t===t));if(t==='auto')VP.show(selKey);if(t==='cart'){PCARD.album();FLAGS.album();}try{localStorage.setItem('sim_tab',t);}catch(e){}}
+function menuTab(t){MTAB.cur=t;if(t==='gioco')setTimeout(()=>{locCards();destCards();},0);document.querySelectorAll('#mTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('#menu .tabp').forEach(p=>p.classList.toggle('on',p.dataset.t===t));if(t==='auto')VP.show(selKey);if(t==='cart'){PCARD.album();FLAGS.album();}try{localStorage.setItem('sim_tab',t);}catch(e){}}
 document.querySelectorAll('#mTabs button').forEach(b=>b.onclick=()=>menuTab(b.dataset.t));
 // ---- anteprima 3D dell'auto scelta: un piccolo studio fotografico che gira lentamente ----
 const VP=(()=>{const cv=document.getElementById('vehCv');let R=null,S,C,car=null,key=null,raf=0,last=0,ang=0.6;
@@ -247,7 +247,7 @@ devShow();
 document.getElementById('ctrlClose').onclick=()=>{ctrlWait=null;document.getElementById('ctrlOv').style.display='none';};
 document.getElementById('ctrlReset').onclick=()=>{CTRL=JSON.parse(JSON.stringify(CTRL_DEF));Object.keys(KEYMAP).forEach(k=>delete KEYMAP[k]);Object.assign(KEYMAP,CTRL.keys);CTRL.keys=KEYMAP;saveCtrl();ctrlUI();};
 [['cfgRap','rap',1],['cfgRit','rit',1],['cfgPrap','prap',0.8],['cfgPdrap','pdrap',1.6],['cfgPret','pret',2.5],['cfgVamb','vAmb',1],['cfgVtraf','vTraf',1],['cfgVhorn','vHorn',0.5],['cfgPprec','pprec',1.2],['cfgJdz','jdz',0.12],['cfgJgain','jgain',1],['cfgMsens','msens',1],['cfgMprec','mprec',1],['cfgMrap','mrap',1],['cfgTrap','trap',CFG.rap??1],['cfgTprec','tprec',CFG.prec??1]].forEach(([id,k,d])=>{const el=document.getElementById(id);if(!el)return;el.value=CFG[k]??d;el.oninput=()=>{CFG[k]=+el.value;savePrefs();};});
-if(PREF.mode)selMode.value=PREF.mode;if(PREF.dest&&[...selDest.options].some(o=>o.value===PREF.dest))selDest.value=PREF.dest;if(PREF.time)selTime.value=PREF.time;if(PREF.wx)selWx.value=PREF.wx;{const ss=document.getElementById('selSea');if(ss){if(PREF.sea)ss.value=PREF.sea;const seaOf=v=>{if(v!=='auto')return v;const m=new Date().getMonth();return m<2||m===11?'inverno':m<5?'primavera':m<8?'estate':'autunno';};const ap=()=>{if(window.__setSeason)__setSeason(seaOf(ss.value));try{savePrefs();}catch(e){}};ss.onchange=ap;setTimeout(()=>{if(window.__setSeason)__setSeason(seaOf(ss.value));},0);}}selMode.onchange&&selMode.onchange();
+if(PREF.mode)selMode.value=PREF.mode;if(PREF.dest&&[...selDest.options].some(o=>o.value===PREF.dest))selDest.value=PREF.dest;if(PREF.time)selTime.value=PREF.time;if(PREF.wx)selWx.value=PREF.wx;{const ss=document.getElementById('selSea');if(ss){if(PREF.sea)ss.value=PREF.sea;const seaOf=v=>{if(v!=='auto')return v;const m=new Date().getMonth();return m<2||m===11?'inverno':m<5?'primavera':m<8?'estate':'autunno';};window.__seaOf=seaOf;const ap=()=>{if(window.__setSeason)__setSeason(seaOf(ss.value));try{savePrefs();}catch(e){}};ss.onchange=ap;setTimeout(()=>{if(window.__setSeason)__setSeason(seaOf(ss.value));},0);}}selMode.onchange&&selMode.onchange();
 document.getElementById('seedLbl').textContent=SEED;{if(NW){const ss=document.getElementById('selStart');ss.innerHTML='';NW.cities.filter(c=>!c.v).forEach(c=>{const o=document.createElement('option');o.textContent=c.n;ss.appendChild(o);});(NW.J.alp||[]).forEach(a=>{const o=document.createElement('option');o.textContent=a[2];ss.appendChild(o);});}document.getElementById('seedRow').style.display=WORLD_NW?'none':'';
 if(WORLD_NW){document.getElementById('lblStart').style.display='';const ss=document.getElementById('selStart');try{const v=localStorage.getItem('sim_start');if(v)ss.value=v;}catch(e){}ss.onchange=()=>{try{localStorage.setItem('sim_start',ss.value);}catch(e){}fillVia();};
     const sv=document.getElementById('selVia'),vr=document.getElementById('viaRes');sv.value='';
@@ -270,7 +270,7 @@ document.getElementById('loadWorld').onclick=()=>{const n=parseInt(document.getE
 // mezzi delle missioni: il taxi per il tassista, il furgone LCT per le consegne; non si scelgono dal garage
 const MISSION={prev:null};
 function startRun(){if(window.SIGLA)SIGLA.stop();CRU.on=false;endBtn.style.display='block';document.getElementById('sideBtns').style.display='flex';document.getElementById('pauseBtn').style.display='block';document.getElementById('carBtn').style.display='block';document.getElementById('radioBtn').style.display='block';{const nb=document.getElementById('navMuteBtn');nb.style.display='block';nb.textContent=CFG.navMute?'🔇 Voce':'🔊 Voce';};savePrefs();document.getElementById('pauseOv').style.display='none';
-  ITIN.cur=ITIN.want;ITIN.want=null;TAPPE.list=[];TAPPE.on=false;MODE=ITIN.cur?'nav':document.getElementById('selMode').value;TIME=ITIN.cur?'cycle':document.getElementById('selTime').value;WX=document.getElementById('selWx').value;WXV.on=false;if(WX==='var')WXV.start();
+  ITIN.cur=ITIN.want;ITIN.want=null;TAPPE.list=[];TAPPE.on=false;MODE=ITIN.cur?'nav':document.getElementById('selMode').value;TIME=ITIN.cur?'cycle':document.getElementById('selTime').value;WX=ITIN.cur?'clear':document.getElementById('selWx').value;WXV.on=false;if(WX==='var')WXV.start();if(window.__setSeason&&window.__seaOf)__setSeason(ITIN.cur?ITIN.cur.sea:__seaOf(document.getElementById('selSea').value));
   document.getElementById('jobBtn').style.display=MODE==='career'?'block':'none';CAR.on=false;JOB.drop(true);if(POL.c)POL.end(false);POL.trail=[];EVT.list.forEach(e=>EVT.remove(e));EVT.list=[];if(MODE==='career'){CAR.load();CAR.on=true;if(!CAR.s.own[selKey])selKey='utilitaria';}
   if(PHYS[selKey]&&PHYS[selKey].mission)selKey=(PREF&&PREF.veh&&PHYS[PREF.veh]&&!PHYS[PREF.veh].mission)?PREF.veh:'utilitaria';
   if(MODE==='deliv'){MISSION.prev=selKey;selKey='zil';}else if(MODE==='taxi'){MISSION.prev=selKey;selKey='taxi';CAR.load();CAR.on=true;}else MISSION.prev=null;
@@ -304,7 +304,7 @@ function startDrive(){runStart=simT;try{TRIP.pts=[];}catch(e){}if(MA.reset)MA.re
   if(MODE==='career')setTimeout(()=>say('Carriera: hai '+CAR.fmt(CAR.s.money)+'. Premi K, o il tasto Lavori, per vedere le offerte.'),1500);
   startGhost();if(ghost)setTimeout(()=>{pl.navMsg='Auto fantasma: il tuo record';pl.navMsgT=3;},2500);
 }
-document.getElementById('go').onclick=()=>{if(MOB&&CFG.touchCtl==='tilt'){tiltAsk();TL.z=null;}startRun();
+document.getElementById('go').onclick=()=>{if(TK.kind==='itin'){if(!ITIN.sel){TK.need();return;}ITIN.prep(ITIN.sel);}if(MOB&&CFG.touchCtl==='tilt'){tiltAsk();TL.z=null;}startRun();
   if(isTouch){[['pauseBtn',12],['carBtn',104],['radioBtn',242],['navMuteBtn',392]].forEach(([id,x])=>{const b=document.getElementById(id);b.style.left='calc('+x+'px + var(--sl))';b.style.top='58px';});document.getElementById('tbtn').style.display='flex';const h=document.getElementById('hint');h.style.display='block';setTimeout(()=>h.style.display='none',5000);}};
 
 let last=performance.now(),clusterT=0,physAcc=0,frameN=0,screenT=0;const PH=1/240;
@@ -395,22 +395,29 @@ WQ.start();
 // ================= STRADE D'AUTORE: viaggi già pronti sulle strade più belle di Valdovia (v206) =================
 // Ognuno è una strada con un nome: si parte da un capo con la luce giusta, il navigatore porta all'altro capo.
 const ITIN={want:null,cur:null,
-  L:[{n:'La Litoranea',road:'Strada Litoranea',from:'Lido Serena',clk:18.3,i:'🌅',d:'Lungo il mare da Lido Serena verso Porto Calvino, con il sole che scende sull\'acqua'},
-     {n:'Strada del Lago',road:'Strada del Lago',from:'Ravenzo',clk:8.1,i:'🏞',d:'Sulla riva del Lago di Ravenzo, nella luce chiara del mattino'},
-     {n:'Passo del Gallo',road:'Passo del Gallo',up:true,clk:7.2,i:'⛰',d:'Tornanti fino a quasi mille metri, con la foschia che resta in valle'},
-     {n:'Strada delle Malghe',road:'Strada delle Malghe',up:true,clk:15.8,i:'🌲',d:'Verso Pievalta fra pascoli e abeti, nel pomeriggio'},
-     {n:'Strada dei Colli',road:'Strada dei Colli',from:'San Rocco Terme',clk:17.4,i:'🍇',d:'Colline e vigne attorno a San Rocco Terme, luce dorata'},
-     {n:'Panoramica Ovest',road:'Strada Panoramica Ovest',clk:19.6,i:'🌆',d:'La strada alta sopra la pianura, quando si accendono le luci dei paesi'}],
+  L:[{n:'La Litoranea',road:'Strada Litoranea',from:'Lido Serena',clk:18.3,sea:'estate',i:'🌅',d:'Lungo il mare da Lido Serena verso Porto Calvino, con il sole che scende sull\'acqua'},
+     {n:'Strada del Lago',road:'Strada del Lago',from:'Ravenzo',clk:8.1,sea:'primavera',i:'🏞',d:'Sulla riva del Lago di Ravenzo, nella luce chiara del mattino'},
+     {n:'Passo del Gallo',road:'Passo del Gallo',up:true,clk:7.2,sea:'autunno',i:'⛰',d:'Tornanti fino a quasi mille metri, con la foschia che resta in valle'},
+     {n:'Strada delle Malghe',road:'Strada delle Malghe',up:true,clk:15.8,sea:'estate',i:'🌲',d:'Verso Pievalta fra pascoli e abeti, nel pomeriggio'},
+     {n:'Strada dei Colli',road:'Strada dei Colli',from:'San Rocco Terme',clk:17.4,sea:'autunno',i:'🍇',d:'Colline e vigne attorno a San Rocco Terme, luce dorata'},
+     {n:'Panoramica Ovest',road:'Strada Panoramica Ovest',clk:19.6,sea:'inverno',i:'🌆',d:'La strada alta sopra la pianura, quando si accendono le luci dei paesi'}],
   // i due capi della strada: estremità non condivise fra i suoi tratti, le più lontane fra loro
   ends(it){if(!NW)return null;const S=NW.roads.filter(R=>R.n===it.road&&R.c<10&&R.N>1);if(!S.length)return null;const E=[];S.forEach(R=>{E.push({x:R.X[0],z:R.Z[0],R,i:0,h:R.Hh[0]});E.push({x:R.X[R.N-1],z:R.Z[R.N-1],R,i:R.N-1,h:R.Hh[R.N-1]});});
     let F=E.filter(e=>!E.some(o=>o!==e&&o.R!==e.R&&Math.abs(o.x-e.x)+Math.abs(o.z-e.z)<4));if(F.length<2)F=E;let a=null,b=null,bd=-1;
     for(let p=0;p<F.length;p++)for(let q=p+1;q<F.length;q++){const d=(F[p].x-F[q].x)**2+(F[p].z-F[q].z)**2;if(d>bd){bd=d;a=F[p];b=F[q];}}
     const C=it.from&&NW.cities.find(c=>c.n===it.from);if(C){if(Math.hypot(b.x-C.wx,b.z-C.wz)<Math.hypot(a.x-C.wx,a.z-C.wz))[a,b]=[b,a];}else if(it.up&&b.h<a.h)[a,b]=[b,a];return{a,b};},
   ok(it){try{return !!this.ends(it);}catch(e){return false;}},
-  start(it){const E=this.ends(it);if(!E)return;const{a}=E,R=a.R,j=a.i===0?1:R.N-2,ux0=R.X[j]-a.x,uz0=R.Z[j]-a.z,l=Math.hypot(ux0,uz0)||1,ux=ux0/l,uz=uz0/l,off=R.o?0:R.w/4;
+  prep(it){const E=this.ends(it);if(!E)return;const{a}=E,R=a.R,j=a.i===0?1:R.N-2,ux0=R.X[j]-a.x,uz0=R.Z[j]-a.z,l=Math.hypot(ux0,uz0)||1,ux=ux0/l,uz=uz0/l,off=R.o?0:R.w/4;
     const x=a.x+ux*6-uz*off,z=a.z+uz*6+ux*off;this.want=it;this.E=E;document.getElementById('selMode').value='nav';
-    RESUME.now={x,z,h:Math.atan2(-uz,ux),time:'cycle',clk:it.clk};const go=document.getElementById('go');if(go)go.click();},
-  go(){const it=this.cur,E=this.E;if(!it||!E)return;CLOCK=it.clk;applyEnv();setTimeout(()=>{try{mapDest(E.b.x,E.b.z);}catch(e){console.warn('itinerario',e);}say(it.n+'. '+it.d+'.');},600);},
-  cards(){const box=document.getElementById('itinList');if(!box||!NW)return;box.innerHTML='';this.L.forEach(it=>{if(!this.ok(it))return;const b=document.createElement('button');b.className='mode';b.innerHTML='<i>'+it.i+'</i><b>'+it.n+'</b><span>'+it.d+'</span>';b.onclick=()=>this.start(it);box.appendChild(b);});
+    RESUME.now={x,z,h:Math.atan2(-uz,ux),time:'cycle',clk:it.clk};},
+  go(){const it=this.cur,E=this.E;if(!it||!E)return;CLOCK=it.clk;applyEnv();setTimeout(()=>{try{mapDest(E.b.x,E.b.z);}catch(e){console.warn('itinerario',e);}pl.navMsg=it.n+' · '+it.d;pl.navMsgT=6;},600);},
+  cards(){const box=document.getElementById('itinList');if(!box||!NW)return;box.innerHTML='';this.L.forEach(it=>{if(!this.ok(it))return;const b=document.createElement('button');b.className='mode';const hh=Math.floor(it.clk),mm=Math.round((it.clk-hh)*60);b.innerHTML='<i>'+it.i+'</i><b>'+it.n+'</b><span>'+it.d+'</span><span style="opacity:.7;font-size:12px;margin-top:4px">'+it.sea[0].toUpperCase()+it.sea.slice(1)+' · ore '+hh+':'+String(mm).padStart(2,'0')+'</span>';b.onclick=()=>{this.sel=it;CFG.itin=it.n;try{savePrefs();}catch(e){}box.querySelectorAll('.mode').forEach(x=>x.classList.toggle('sel',x===b));};if(CFG.itin===it.n){this.sel=it;b.classList.add('sel');}box.appendChild(b);});
     const c=document.getElementById('itinCard');if(c)c.style.display=box.children.length?'':'none';}};
 setTimeout(()=>ITIN.cards(),0);window.__itin=ITIN;
+
+// (v216) scheda Viaggio: o una strada d'autore (con ora, stagione e tempo suoi) o «Scegli tu» (modalità, partenza, ora, meteo, stagione)
+const TK={kind:CFG.tripK==='itin'?'itin':'free',
+  set(k){this.kind=k;CFG.tripK=k;try{savePrefs();}catch(e){}document.querySelectorAll('#tripKind .mode').forEach(b=>b.classList.toggle('sel',b.dataset.k===k));
+    const f=document.querySelector('.tkFree'),i=document.querySelector('.tkItin');if(f)f.style.display=k==='free'?'contents':'none';if(i)i.style.display=k==='itin'?'contents':'none';if(k==='free'){try{locCards();destCards();}catch(e){}}},
+  need(){const c=document.getElementById('itinCard');if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.style.outline='3px solid #e8794a';setTimeout(()=>c.style.outline='',1400);}}};
+document.querySelectorAll('#tripKind .mode').forEach(b=>b.onclick=()=>TK.set(b.dataset.k));setTimeout(()=>TK.set(TK.kind),0);

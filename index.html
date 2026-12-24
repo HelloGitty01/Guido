@@ -230,8 +230,8 @@
   #splash button:hover{background:rgba(255,255,255,.12)!important}
   /* menu sopra le riprese dal vivo */
   #menu{background:linear-gradient(90deg,rgba(6,8,11,.86) 0,rgba(6,8,11,.62) 52%,rgba(6,8,11,.28) 100%)!important;color:var(--txt)!important}
-  #slowW{position:fixed;top:22%;left:50%;transform:translateX(-50%);z-index:12;display:none;align-items:center;gap:12px;padding:10px 18px;border-radius:12px;background:rgba(255,196,0,.92);color:#1a1a1a;font:800 20px Nunito,system-ui;box-shadow:0 4px 16px rgba(0,0,0,.45);pointer-events:none;animation:slowP .8s ease-in-out infinite alternate}
-  #slowW i{font-style:normal;font-size:30px;line-height:1}#slowW em{font-style:normal;font-weight:700;font-size:16px;background:#fff;border:4px solid #c8161d;border-radius:20px;padding:2px 10px}
+  #slowW{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:12;display:none;align-items:center;gap:8px;padding:5px 12px;border-radius:10px;background:rgba(255,196,0,.9);color:#1a1a1a;font:800 15px Nunito,system-ui;box-shadow:0 4px 16px rgba(0,0,0,.45);pointer-events:none;animation:slowP .8s ease-in-out infinite alternate}
+  #slowW i{font-style:normal;font-size:20px;line-height:1}body.mob #slowW{top:calc(46px + env(safe-area-inset-top,0px));font-size:13px;padding:4px 10px}body.mob #slowW i{font-size:17px}body.mob #slowW em{font-size:12px;border-width:3px}#slowW em{font-style:normal;font-weight:700;font-size:13px;background:#fff;border:3px solid #c8161d;border-radius:16px;padding:1px 8px}
   @keyframes slowP{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.06)}}
   body.ov1 #extSpd{color:#ffb020}body.ov2 #extSpd{color:#ff4a3a}body.ov1 #limSign{box-shadow:0 0 0 3px #ffb020,0 2px 8px rgba(0,0,0,.5)}body.ov2 #limSign{box-shadow:0 0 0 4px #ff4a3a,0 0 18px #ff4a3a;animation:limP .5s ease-in-out infinite alternate}
   @keyframes limP{from{transform:scale(1)}to{transform:scale(1.12)}}
@@ -433,7 +433,7 @@
 </head>
 <body>
 <script>try{if(JSON.parse(localStorage.getItem('sim_cfg')||'{}').paint!==false)document.body.classList.add('paint');}catch(e){document.body.classList.add('paint');}</script>
-<div id="splash" class="vid"><video id="introV" class="introV" src="video/intro.mp4" poster="video/intro_inizio.jpg" muted playsinline autoplay preload="auto"></video><div class="grade"></div><div class="lbT"></div><div class="lbB"></div><img alt="Guido" class="logo" src="img/logo_plate.webp"><div class="sub">Driving in Valdovia</div><div id="loadBox"><div class="bar"><i id="ldBar"></i></div></div><div class="st" id="ldTxt">Accendo il motore… <b>0%</b></div><button id="splGo">Let's go !</button><button id="splMenu">Menu</button><div class="copy">© 2026 · Hopthop Studio</div></div>
+<div id="splash" class="vid"><video id="introV" class="introV" src="video/intro.mp4" poster="video/intro_inizio.jpg" muted playsinline autoplay preload="auto"></video><div class="grade"></div><div class="lbT"></div><div class="lbB"></div><img alt="Guido" class="logo" src="img/logo_plate.webp"><div class="sub">Driving in Valdovia</div><div id="loadBox"><div class="bar"><i id="ldBar"></i></div></div><div class="st" id="ldTxt">Accendo il motore… <b>0%</b></div><button id="splGo">Let's go !</button><div class="copy">© 2026 · Hopthop Studio</div></div>
 <script>(()=>{const v=document.getElementById('introV');if(!v)return;   // filmato iniziale (10 s): parte da solo, senza audio; finito resta fermo sull'ultima immagine col titolo
   const fine=()=>{v.poster='video/intro_fine.jpg';document.getElementById('splash').classList.add('fine');};v.addEventListener('ended',fine);
   const p=v.play();if(p&&p.catch)p.catch(()=>{v.removeAttribute('src');v.load();fine();});})();</script>
@@ -442,26 +442,28 @@
 <style>#ctrlBody table{width:100%;border-collapse:collapse}#ctrlBody td{padding:3px 4px;border-bottom:1px solid #222b36}#ctrlBody button{min-width:110px}#ctrlBody h3{margin:12px 0 4px;font-size:15px}</style>
 <div id="menu"><div class="mwrap">
   <header class="brand"><img alt="Guido" src="img/logo_plate.webp" class="logo"><div class="cta top"><button id="go">Let's go !</button><button id="contBtn" class="sm" style="display:none">↻ Continua da dove eri</button><button id="exitBtn" class="sm">⏻ Esci</button></div></header>
-  <nav class="tabs" id="mTabs"><button data-t="gioco" class="on">Modalità di gioco</button><button data-t="part">Scenario</button><button data-t="auto">Auto</button><button data-t="grafica">Grafica</button><button data-t="audio">Audio e musica</button><button data-t="comandi">Controlli</button><button data-t="cart">Album</button><button data-t="info">Info</button></nav>
+  <nav class="tabs" id="mTabs"><button data-t="gioco" class="on">Viaggio</button><button data-t="auto">Auto</button><button data-t="grafica">Grafica</button><button data-t="audio">Audio e musica</button><button data-t="comandi">Controlli</button><button data-t="cart">Album</button><button data-t="info">Info</button></nav>
   <div class="mgrid tabp on" data-t="gioco">
-    <section class="card span modes"><h2>Modalità di gioco</h2><div class="modeGrid" id="modeGrid"><button class="mode" data-m="free"><i>🚗</i><b>Guida libera</b><span>Gira per Valdovia senza meta, con la radio</span></button><button class="mode" data-m="nav"><i>🧭</i><b>In viaggio</b><span>Scegli una meta: il navigatore ti accompagna</span></button></div><div style="display:none"><select id="selMode"><option value="free">Guida libera</option><option value="nav">Da A a B col navigatore</option></select></div>
+    <section class="card span"><h2>Come vuoi partire?</h2><div class="modeGrid" id="tripKind"><button class="mode" data-k="free"><i>🗺</i><b>Scegli tu</b><span>Modalità, partenza, ora, meteo e stagione</span></button><button class="mode" data-k="itin"><i>🛣</i><b>Strada d'autore</b><span>Un viaggio già pronto, con la sua luce</span></button></div></section>
+    <div class="tkFree" style="display:contents">
+<section class="card span modes"><h2>Modalità di gioco</h2><div class="modeGrid" id="modeGrid"><button class="mode" data-m="free"><i>🚗</i><b>Guida libera</b><span>Gira per Valdovia senza meta, con la radio</span></button><button class="mode" data-m="nav"><i>🧭</i><b>In viaggio</b><span>Scegli una meta: il navigatore ti accompagna</span></button></div><div style="display:none"><select id="selMode"><option value="free">Guida libera</option><option value="nav">Da A a B col navigatore</option></select></div>
       <div class="row" id="lbView"></div></section>
-    <section class="card span" id="itinCard"><h2>Strade d'autore</h2><p class="note">Viaggi già pronti sulle strade più belle di Valdovia, ognuno con la sua luce. Un clic e si parte.</p><div class="modeGrid" id="itinList"></div></section>
-    <section class="card span"><h2>Realismo</h2>
-      <div class="row col"><label>Controlli elettronici <select id="selAids"><option value="1">ABS, antislittamento e stabilità</option><option value="0">Solo ABS e antislittamento</option></select></label><label>Limitatore <select id="selLim"><option value="0">Spento</option><option value="1">Ai limiti della strada</option></select></label><label>Traffico <select id="selTraf"><option value="0">Nessuno</option><option value="0.5">Poco</option><option value="1">Normale</option><option value="1.7">Tanto</option></select></label><label>Carburante <select id="selFuel"><option value="0">Infinito</option><option value="1">Consumo realistico</option><option value="2">Consumo arcade (×6)</option></select></label></div>
-    </section>
-  </div>
-  <div class="mgrid tabp" data-t="part">
-    <section class="card span"><h2>Partenza</h2><div class="loc" id="locList"></div><div class="locInfo" id="locInfo"></div><div style="display:none"><div class="row"><label id="lblStart">Partenza <select id="selStart"><option>Milano</option><option>Como</option><option>Biella</option></select></label><input id="selVia" type="hidden" value=""><span id="lblVia" style="display:none"></span></div><div id="viaRes" style="display:none"></div><div class="row" id="seedRow"><span>Mondo n° <b id="seedLbl"></b></span><button id="newWorld" class="sm">Nuovo mondo</button><input id="seedIn" placeholder="numero" size="7"><button id="loadWorld" class="sm">Carica</button></div></div></section>
-    <section class="card span" id="destCard"><h2>Arrivo</h2><p class="note" id="destNote">Serve nella modalità "In viaggio": scegli dove arrivare.</p><div class="destGrid" id="destList"></div><div style="display:none"><label id="lblDest">Destinazione <select id="selDest"></select></label></div></section>
-    <section class="card span"><h2>Ora e meteo</h2>
+<section class="card span"><h2>Partenza</h2><div class="loc" id="locList"></div><div class="locInfo" id="locInfo"></div><div style="display:none"><div class="row"><label id="lblStart">Partenza <select id="selStart"><option>Milano</option><option>Como</option><option>Biella</option></select></label><input id="selVia" type="hidden" value=""><span id="lblVia" style="display:none"></span></div><div id="viaRes" style="display:none"></div><div class="row" id="seedRow"><span>Mondo n° <b id="seedLbl"></b></span><button id="newWorld" class="sm">Nuovo mondo</button><input id="seedIn" placeholder="numero" size="7"><button id="loadWorld" class="sm">Carica</button></div></div></section>
+<section class="card span" id="destCard"><h2>Arrivo</h2><p class="note" id="destNote">Serve nella modalità "In viaggio": scegli dove arrivare.</p><div class="destGrid" id="destList"></div><div style="display:none"><label id="lblDest">Destinazione <select id="selDest"></select></label></div></section>
+<section class="card span"><h2>Ora e meteo</h2>
       <div class="row"><label>Ora <select id="selTime"><option value="day">Giorno</option><option value="sunset">Tramonto</option><option value="night">Notte</option><option value="cycle">Ciclo giorno-notte</option></select></label><label>Meteo <select id="selWx"><option value="var">Variabile</option><option value="clear">Sereno</option><option value="rain">Pioggia</option><option value="fog">Nebbia</option></select></label></div>
       <div class="row"><label>Stagione <select id="selSea"><option value="auto" selected>Secondo il calendario</option><option value="primavera">Primavera</option><option value="estate">Estate</option><option value="autunno">Autunno</option><option value="inverno">Inverno</option></select></label></div>
       <div class="row"><label>Il ciclo parte alle <select id="selCycS"><option value="5.5">5:30 (alba)</option><option value="9">9:00</option><option value="17.5">17:30 (verso il tramonto)</option><option value="21">21:00 (notte)</option></select></label><label>Durata del giorno <select id="selCyc"><option value="2">12 minuti</option><option value="1">24 minuti</option><option value="0.5">48 minuti</option></select></label></div>
     </section>
-
+    </div>
+    <div class="tkItin" style="display:none">
+<section class="card span" id="itinCard"><h2>Strade d'autore</h2><p class="note">Viaggi già pronti sulle strade più belle di Valdovia: ognuno ha la sua ora, la sua stagione e il suo tempo. Scegline uno e premi Let's go.</p><div class="modeGrid" id="itinList"></div></section>
+    </div>
   </div>
   <div class="mgrid tabp" data-t="auto">
+<section class="card span"><h2>Realismo</h2>
+      <div class="row col"><label>Controlli elettronici <select id="selAids"><option value="1">ABS, antislittamento e stabilità</option><option value="0">Solo ABS e antislittamento</option></select></label><label>Limitatore <select id="selLim"><option value="0">Spento</option><option value="1">Ai limiti della strada</option></select></label><label>Traffico <select id="selTraf"><option value="0">Nessuno</option><option value="0.5">Poco</option><option value="1">Normale</option><option value="1.7">Tanto</option></select></label><label>Carburante <select id="selFuel"><option value="0">Infinito</option><option value="1">Consumo realistico</option><option value="2">Consumo arcade (×6)</option></select></label></div>
+    </section>
     <section class="card span"><h2>Scegli l'auto</h2><div class="vehWrap"><div class="veh" id="vehList"></div><div class="vehPrev"><canvas id="vehCv"></canvas><div id="vehName"></div></div></div><div class="note">Ognuna ha massa, motore, rapporti, freni e baricentro della sua categoria. In corsa la cambi col tasto V.</div></section>
     <section class="card span"><h2>Assetto: <span id="tuneCar"></span></h2><div id="tuneBox" class="tune"></div>
       <div class="row"><button id="tuneSave" class="sm">Salva assetto</button><button id="tuneReset" class="sm">Ripristina originale</button><span class="note" id="tuneNote"></span></div></section>
@@ -563,7 +565,7 @@
 <ul style="padding-left:18px;margin:0"><li>Sigla dei menu: "Miles Under the Sun"</li><li>Guido Radio: "Promessa sull'asfalto" · "Compass on the Dash" · "Miles Under the Sun" · jingle "Valdovia Drive Time" e "Valdovia Calling" · "Broken Radio" – mangmaru · "Radio Active" – BearStockMusic · "Radio Jingle" – Alex Morgan · "Got a Space Shuttle Parked in My Yard" (cover) – Tim Kraaijvanger</li></ul>
 <p style="opacity:.7;margin:10px 0 0">Licenza CC BY 4.0: creativecommons.org/licenses/by/4.0 · Tutto il resto (mondo, fisica, audio, plancia) è generato dal programma.</p>
 </div></div></section><section class="card span sup supSm"><h2>♥ Supporta Guido !</h2><p>Guido è gratis e senza pubblicità. Se ti diverte, offrici da bere !</p><a class="supBtn" href="https://buy.stripe.com/eVqaEZanK0EKcA38ZcejK01" target="_blank" rel="noopener">🍹 Offrici da bere</a></section></div>
-  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v215 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
+  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v216 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
 </div></div>
 <div id="hud"></div>
 <canvas id="mini" width="200" height="200" style="position:fixed;right:12px;top:56px;width:170px;height:170px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:none;pointer-events:none;z-index:2"></canvas>
@@ -613,10 +615,9 @@ window.HDIMG={};
       // il filmato dal vivo prende il posto delle foto: il menu compare quando si entra
       // v180: niente filmato dal vivo (troppo pesante sui computer modesti): una foto ferma; il menu compare quando si entra
       if(mn)mn.style.display='none';
-      const close=()=>{sp.style.opacity=0;if(window.__ckIntro)setTimeout(()=>__ckIntro.stop(),600);if(mn)mn.style.display='flex';setTimeout(()=>{sp.remove();if(window.SIGLA)SIGLA.vol(1500);},600);removeEventListener('keydown',kd);};const kd=e=>{if(e.code==='Enter'||e.code==='Space'){e.preventDefault();drive();}else if(e.code==='Escape'){e.preventDefault();close();}};
-      // (v204) «Let's go» porta subito in strada (da dove eri rimasto, o da casa); «Menu» per scegliere modalità, auto e scenario
-      const drive=()=>{close();setTimeout(()=>{const c=document.getElementById('contBtn');if(c&&c.style.display!=='none')c.click();else document.getElementById('go').click();},30);};
-      const bm=document.getElementById('splMenu');if(bm){bm.style.display='block';bm.onclick=close;}
+      const close=()=>{sp.style.opacity=0;if(window.__ckIntro)setTimeout(()=>__ckIntro.stop(),600);if(mn)mn.style.display='flex';setTimeout(()=>{sp.remove();if(window.SIGLA)SIGLA.vol(1500);},600);removeEventListener('keydown',kd);};const kd=e=>{if(e.code==='Enter'||e.code==='Space'||e.code==='Escape'){e.preventDefault();close();}};
+      // (v216) «Let's go» apre il menu (lì si sceglie il viaggio)
+      const drive=close;
       bt.onclick=drive;addEventListener('keydown',kd);}),30);};
   if(!THREE.GLTFLoader){go();return;}
   const LD=new THREE.GLTFLoader();if(window.MeshoptDecoder)LD.setMeshoptDecoder(MeshoptDecoder);

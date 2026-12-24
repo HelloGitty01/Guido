@@ -241,7 +241,9 @@ const AMB={on:false,t:0,g:null,
     g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+0.01);g.gain.exponentialRampToValueAtTime(0.0003,t0+0.18);o.connect(f).connect(g).connect(this.g);o.start(t0);o.stop(t0+0.2);}},
   tick(dt){SIREN.tick();if(!AC||!started||!NW)return;const on=CFG.amb!==false&&!paused&&!pl.ended&&AC.state==='running';if(!this.g){if(!on)return;this.init();}
     const t=AC.currentTime;this.g.gain.setTargetAtTime(on?(view==='cockpit'?0.55:1)*Math.max(0.25,1-Math.abs(pl.vx)/38)*(CFG.vAmb??1):0,t,0.4);if(!on)return;
-    const day=Math.max(0,Math.min(1,DAYLV)),act=0.35+0.65*day,L=this.lv;   // di notte tutto più quieto
+    const day=Math.max(0,Math.min(1,DAYLV)),act=0.35+0.65*day,L=this.lv;
+    // (v216) uccelli, grilli, cicale e cani si sentono solo da fermi o andando pianissimo: pieni sotto i 5 km/h, spariti sopra i 25
+    const natK=Math.max(0,Math.min(1,1-(Math.abs(pl.vx||0)-1.4)/5.6));   // di notte tutto più quieto
     this.t-=dt;if(this.t<=0){bellsTick();this.t=0.5;const x=pl.x,z=pl.z,C=NW.cityAt(x,z),ind=NWT&&NWT.indAt&&NWT.indAt(x,z),city=!!C&&!ind,h=pl.terrH||0,rain=WX==='rain';
       let sea=0,lake=0;for(const[a,b]of[[90,0],[-90,0],[0,90],[0,-90],[0,0],[60,60],[-60,-60]]){const w=waterLv(x+a,z+b);if(w){if(w.lv<1)sea++;else lake++;}}
       const big=C&&C.r1>800;L.city=city?(big?0.06:0.035)*act:0;L.city2=city?(big?0.018:0.01)*act*act:0;L.ind=ind?0.07*(0.55+0.45*day):0;L.hum=ind?0.012*(0.5+0.5*day):0;
@@ -250,10 +252,10 @@ const AMB={on:false,t:0,g:null,
       L.birds=(!C||!big)&&!rain&&day>0.25?(C?0.25:mt?0.6:1)*day:0;L.crick=!C&&day<0.2&&!rain&&h<1100?1:0;
       const warm=WX==='clear'&&day>0.7&&!C&&h<550&&!sea;L.cic=warm?0.016*(day-0.7)/0.3:0;
       this.city.g.gain.setTargetAtTime(L.city,t,1.5);this.city2.g.gain.setTargetAtTime(L.city2,t,1.5);this.ind.g.gain.setTargetAtTime(L.ind,t,1.5);this.hum.g.gain.setTargetAtTime(L.hum,t,2);
-      this.sea.g.gain.setTargetAtTime(L.sea,t,2);this.lake.g.gain.setTargetAtTime(L.lake,t,2);this.wind.g.gain.setTargetAtTime(L.wind,t,2);this.cic.g.gain.setTargetAtTime(L.cic,t,3);this.ind_=ind;this.city_=city;this.big_=big;}
-    this.nb-=dt;if(L.birds&&this.nb<=0){this.nb=0.6+Math.random()*3.2/L.birds;this.chirp((0.01+Math.random()*0.014)*(0.5+0.5*day),L.mt?'m':'');}
-    this.nc-=dt;if(L.crick&&this.nc<=0){this.nc=0.35+Math.random()*1.0;this.cricket(0.006+Math.random()*0.006);}
+      this.sea.g.gain.setTargetAtTime(L.sea,t,2);this.lake.g.gain.setTargetAtTime(L.lake,t,2);this.wind.g.gain.setTargetAtTime(L.wind,t,2);this.cic.g.gain.setTargetAtTime(L.cic*natK,t,3);this.ind_=ind;this.city_=city;this.big_=big;}
+    this.nb-=dt;if(L.birds&&natK>0.05&&this.nb<=0){this.nb=0.6+Math.random()*3.2/L.birds;this.chirp((0.01+Math.random()*0.014)*(0.5+0.5*day)*natK,L.mt?'m':'');}
+    this.nc-=dt;if(L.crick&&natK>0.05&&this.nc<=0){this.nc=0.35+Math.random()*1.0;this.cricket((0.006+Math.random()*0.006)*natK);}
     this.ne-=dt;if(this.ne<=0){this.ne=1+Math.random()*3;const r=Math.random();
       if(this.city_){if(r<0.3*act)this.horn(0.006+Math.random()*0.008);else if(r<0.45*act)this.scooter(0.006+Math.random()*0.005);else if(this.big_&&r<0.5)this.siren(0.004+Math.random()*0.004);else if(day<0.3&&r<0.6)this.dog(0.006);}
       else if(this.ind_){if(r<0.45*(0.4+0.6*day))this.clank(0.012+Math.random()*0.02);else if(r<0.6*(0.4+0.6*day))this.noiseHit(0.02,3000,0.8,1.6,0.3);else if(r<0.68*day)this.beep(0.006);}
-      else if(day<0.3&&r<0.12)this.dog(0.004);}}};
+      else if(day<0.3&&r<0.12&&natK>0.3)this.dog(0.004*natK);}}};
