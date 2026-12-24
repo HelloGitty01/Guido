@@ -70,6 +70,30 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
     // carreggiate più larghe: in campagna e in montagna +18% (almeno +1 m), in città +0.6 m (gli edifici restano dove sono)
     if(c<8&&c!==0){let u=0,k=0;for(let i=0;i<N;i+=Math.max(1,(N/12)|0)){k++;if(cityAt(X[i],Z[i]))u++;}w=u/k>0.5?w+0.6:Math.max(w*1.18,w+1.0);}
     return {c,o,w,ms,n,ref,b,t,X,Z,Hh,cum,N};});
+  // (v222) svincoli all'italiana: dove la rampa tocca l'autostrada corre affiancata alla carreggiata, come una corsia in più
+  // (corsia di accelerazione per gli ingressi, di decelerazione per le uscite), poi si stacca con una curva a S verso il cavalcavia.
+  // Prima la rampa si infilava a ventaglio dentro la carreggiata senza tratto parallelo. I nodi del grafo restano gli stessi.
+  {const MW=roads.filter(R=>R.c===0&&!R.t),sm=u=>u<=0?0:u>=1?1:u*u*(3-2*u);let nR=0;const WHY={};const no=k=>{WHY[k]=(WHY[k]||0)+1;};window.__rampWhy=WHY;
+   const vtx=new Map(),vk=(x,z)=>Math.round(x*2)+','+Math.round(z*2);MW.forEach(M=>{for(let i=0;i<M.N;i++)vtx.set(vk(M.X[i],M.Z[i]),[M,i]);});
+   roads.forEach(R=>{if(R.c!==1||!R.o||R.b||R.t||R.N<3||!/^(Uscita|Ingresso)/.test(R.n||''))return;
+     let e=-1,hit=null;for(const k of[0,R.N-1]){const h=vtx.get(vk(R.X[k],R.Z[k]));if(h){e=k;hit=h;break;}}if(!hit)return no('nohit');const[M,mi]=hit;if(M.b)return no('mb');
+     const entry=e===R.N-1,dir=entry?-1:1;   // ingresso: il tratto affiancato sta a monte del nodo; uscita: a valle (l'autostrada è a senso unico, indici crescenti)
+     // percorso lungo l'autostrada a partire dal nodo: ascissa, punto, tangente, quota
+     const P=[];let s=0;for(let i=mi;i>=0&&i<M.N;i+=dir){if(i!==mi)s+=Math.hypot(M.X[i]-M.X[i-dir],M.Z[i]-M.Z[i-dir]);P.push([s,M.X[i],M.Z[i],M.Hh[i]]);if(s>420)break;}
+     if(P.length<3)return no('short');const at=q=>{let k=0;while(k<P.length-2&&P[k+1][0]<q)k++;const a=P[k],b=P[k+1],L=b[0]-a[0]||1,t=Math.max(0,Math.min(1,(q-a[0])/L));const tx=(b[1]-a[1])/L,tz=(b[2]-a[2])/L;return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,tx,tz,a[3]+(b[3]-a[3])*t];};
+     const f=e===0?R.N-1:0,FX=R.X[f],FZ=R.Z[f],FH=R.Hh[f];
+     // proiezione dell'altro capo (verso il cavalcavia) sull'autostrada
+     let sF=0,oF=0,bd=1e9;for(let q=0;q<=P[P.length-1][0];q+=2){const[x,z,tx,tz]=at(q),d=(FX-x)*tx+(FZ-z)*tz;if(Math.abs(d)<bd){bd=Math.abs(d);sF=q;oF=(FX-x)*(-tz)+(FZ-z)*tx;}}
+     if(bd>3)return no('bd');if(sF<170)return no('sF'+(sF|0));if(Math.abs(oF)<20)return no('oF');const sd=Math.sign(oF),oA=Math.abs(oF),offP=M.w/2+R.w/2-0.6;
+     const Lt=55,Ls=Math.min(Math.max(105,oA*1.7),sF-Lt-40),Lp=sF-Lt-Ls;if(Lp<35)return no('Lp');
+     const pts=[];const step=6,n=Math.ceil(sF/step);for(let k=0;k<=n;k++){const q=sF*k/n,[x,z,tx,tz,hm]=at(q);let o,h;
+       if(q<Lt){o=offP*sm(q/Lt);h=hm;}else if(q<Lt+Lp){o=offP;h=hm;}else{const u=(q-Lt-Lp)/Ls,w=sm(u);o=offP+(oA-offP)*w;h=hm+(FH-at(sF)[4]+(at(sF)[4]-hm))*w;}
+       pts.push([x-tz*o*sd,z+tx*o*sd,h]);}
+     pts[0]=[M.X[mi],M.Z[mi],M.Hh[mi]];pts[pts.length-1]=[FX,FZ,FH];if(entry)pts.reverse();
+     // le quote del tratto a S: salita regolare dalla quota dell'autostrada a quella del capo verso il cavalcavia
+     const N0=R.N,N=pts.length;R.X=Float64Array.from(pts.map(p=>p[0]));R.Z=Float64Array.from(pts.map(p=>p[1]));R.Hh=Float32Array.from(pts.map(p=>p[2]));R.N=N;R.cum=new Float32Array(N);for(let i=1;i<N;i++)R.cum[i]=R.cum[i-1]+Math.hypot(R.X[i]-R.X[i-1],R.Z[i]-R.Z[i-1]);
+     const mp=new Int32Array(N0);for(let i=0;i<N0;i++)mp[i]=Math.round(i/(N0-1)*(N-1));R.imap=R.imap?R.imap.map(v=>mp[v]):mp;R.acc={exit:!entry,M,mi,sd};nR++;});
+   (window.__rampe=nR);}
   // curve raccordate: nella realtà una strada non cambia mai direzione con uno spigolo, se non agli incroci.
   // Ogni vertice interno che non è condiviso con un'altra strada diventa un arco di cerchio, con il raggio minimo della sua categoria
   // (limitato dalla lunghezza dei tratti adiacenti). Ponti e gallerie restano come sono.
@@ -154,6 +178,24 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
   roads.forEach(R=>{if(R.b||R.t||R.c>=10||R.N<3)return;const H=R.Hh,cum=R.cum,N=R.N;for(let i=0;i<N-1;i++){const l=cum[i+1]-cum[i],dh=Math.abs(H[i+1]-H[i]);if(!(dh>1.0&&dh/Math.max(l,0.3)>0.45))continue;
       const D=Math.min(30,cum[N-1]*0.3);let a=i,b=i+1;while(a>0&&cum[i]-cum[a-1]<D)a--;while(b<N-1&&cum[b+1]-cum[i+1]<D)b++;const ha=H[a],hb=H[b],ca=cum[a],cb=cum[b];if(cb-ca<1)continue;
       for(let k=a+1;k<b;k++){const f=(cum[k]-ca)/(cb-ca);H[k]=ha+(hb-ha)*(f*f*(3-2*f));}i=b-1;}});
+  // (v222) superfici sovrapposte alla stessa quota circa (rampe che si affiancano all'autostrada, innesti di svincoli e aree di servizio):
+  // dove due carreggiate si coprono a vicenda devono avere la stessa quota, altrimenti l'auto trova un gradino di 1–2 m e "cade" sull'altra.
+  // La strada meno importante si adegua a quella più importante; la correzione sfuma lungo la strada in 40 m. Ponti e gallerie non si toccano.
+  {const C=20,G=new Map(),hk3=(a,b)=>a*100003+b;roads.forEach((R,ri)=>{if(R.c>=10||R.t)return;for(let i=0;i<R.N;i++){const k=hk3(Math.floor(R.X[i]/C),Math.floor(R.Z[i]/C));let l=G.get(k);if(!l)G.set(k,l=[]);l.push(ri,i);}});
+   const key=(x,z)=>Math.round(x*2)+','+Math.round(z*2),cnt=new Map();roads.forEach(R=>{const seen=new Set();for(let i=0;i<R.N;i++){const k=key(R.X[i],R.Z[i]);if(seen.has(k))continue;seen.add(k);cnt.set(k,(cnt.get(k)||0)+1);}});
+   const strong=(R,ri)=>[R.b?0:1,R.c,ri];const weaker=(A,ai,B,bi)=>{const a=strong(A,ai),b=strong(B,bi);for(let k=0;k<3;k++)if(a[k]!==b[k])return a[k]>b[k];return false;};
+   for(let pass=0;pass<2;pass++)roads.forEach((R,ri)=>{if(R.b||R.t||R.c>=10||R.N<2)return;const N=R.N,dl=new Float32Array(N),has=new Uint8Array(N);let any=false;
+     for(let i=0;i<N;i++){if(cnt.get(key(R.X[i],R.Z[i]))>1)continue;const x=R.X[i],z=R.Z[i],h=R.Hh[i],ci=Math.floor(x/C),cj=Math.floor(z/C);let best=null,bd=0;
+       for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=G.get(hk3(ci+a,cj+b));if(!l)continue;for(let q=0;q<l.length;q+=2){const rj=l[q];if(rj===ri)continue;const S=roads[rj];if(!weaker(R,ri,S,rj))continue;const j=l[q+1];
+         for(const s0 of[j-1,j]){if(s0<0||s0>=S.N-1)continue;const ax=S.X[s0],az=S.Z[s0],ex=S.X[s0+1]-ax,ez=S.Z[s0+1]-az,l2=ex*ex+ez*ez;if(l2<1e-6)continue;let t=((x-ax)*ex+(z-az)*ez)/l2;t=t<0?0:t>1?1:t;const d=Math.hypot(x-ax-ex*t,z-az-ez*t);
+           if(d>(R.w+S.w)/2-0.8)continue;const hs=S.Hh[s0]+(S.Hh[s0+1]-S.Hh[s0])*t,dh=hs-h;if(Math.abs(dh)<0.12||Math.abs(dh)>4.5)continue;
+           // solo strade quasi parallele o dentro la carreggiata dell'altra: un incrocio a raso vero ha già il nodo in comune
+           const j2=i<N-1?i:i-1,ux=R.X[j2+1]-R.X[j2],uz=R.Z[j2+1]-R.Z[j2],cs=Math.abs(ux*ex+uz*ez)/Math.sqrt((ux*ux+uz*uz)*l2+1e-9);if(cs<0.7&&d>S.w/2)continue;
+           if(!best||Math.abs(dh)>Math.abs(bd)){best=1;bd=dh;}}}}
+       if(best){dl[i]=bd;has[i]=1;any=true;}}
+     if(!any)return;const cum=R.cum,out=new Float32Array(N);for(let i=0;i<N;i++){if(has[i]){out[i]=dl[i];continue;}if(cnt.get(key(R.X[i],R.Z[i]))>1)continue;let v=0,w=0;
+       for(let k=0;k<N;k++){if(!has[k])continue;const d=Math.abs(cum[k]-cum[i]);if(d>40)continue;const f=0.5+0.5*Math.cos(Math.PI*d/40);if(f>w){w=f;v=dl[k]*f;}}out[i]=v;}
+     for(let i=0;i<N;i++)R.Hh[i]+=out[i];});}
   const api={yh:NaN};
   // incroci del grafo stradale (per interrompere i marciapiedi)
   const JNx=[],JNz=[],jh=new Map();{const nd=J.nodes||[];for(let i=0;i<nd.length;i+=2){const k=hk(Math.floor(nd[i]/50),Math.floor(nd[i+1]/50));let l=jh.get(k);if(!l)jh.set(k,l=[]);l.push(nd[i],nd[i+1]);}}

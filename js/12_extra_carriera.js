@@ -444,7 +444,7 @@ window.__far=FARLIFE;
 // faro a Porto Calvino, ruota panoramica a Lido Serena, castello a Castellago, vasche termali fumanti a San Rocco Terme, torre civica a Montecastro.
 // Il posto si cerca all'avvio: niente case, strade, acqua, parcheggi né piazze sotto; faro e ruota vicino al mare. Sono anche ostacoli veri.
 const SIMB={L:[],built:false,
-  S:[{c:'Porto Calvino',k:'faro',r:6,shore:1},{c:'Lido Serena',k:'ruota',r:15,shore:1},{c:'Castellago',k:'castello',r:20,shore:0,hill:1},{c:'San Rocco Terme',k:'terme',r:15},{c:'Montecastro',k:'torre',r:5}],
+  S:[{c:'Porto Calvino',k:'faro',r:6,shore:1},{c:'Lido Serena',k:'ruota',r:15,shore:1},{c:'Castellago',k:'castello',r:20,shore:0,hill:1},{c:'San Rocco Terme',k:'terme',r:15},{c:'Montecastro',k:'torre',r:5},{c:'Valdorna',k:'gratt',r:17}],
   grid:null,
   bInit(){if(this.grid)return;this.grid=new Map();(NW.J.blds||[]).forEach(B=>{const r=B[3];if(!r||r.length<6)return;let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let q=0;q<r.length;q+=2){a=Math.min(a,r[q]);b=Math.max(b,r[q]);c=Math.min(c,r[q+1]);d=Math.max(d,r[q+1]);}
     for(let i=Math.floor(a/40);i<=Math.floor(b/40);i++)for(let j=Math.floor(c/40);j<=Math.floor(d/40);j++){const k=i+','+j;let l=this.grid.get(k);if(!l)this.grid.set(k,l=[]);l.push([a,b,c,d]);}});},
@@ -490,8 +490,30 @@ const SIMB={L:[],built:false,
   torre(p){const g=new THREE.Group(),B=this.M(0x9a5a38),S=this.M(0xcbbd9f);this.box(g,6,30,6,B,0,0,0);this.box(g,6.6,0.6,6.6,S,0,30,0);for(let k=-1;k<=1;k++)for(const sd of[-1,1]){this.box(g,1.2,1.6,0.8,B,k*2.2,30.6,sd*2.9);this.box(g,0.8,1.6,1.2,B,sd*2.9,30.6,k*2.2);}
     const cf=new THREE.MeshStandardMaterial({color:0xf3efe6,emissive:0xfff0c8,emissiveIntensity:0});for(let k=0;k<4;k++){const c=new THREE.Mesh(new THREE.CircleGeometry(1.4,24),cf);const a=k*Math.PI/2;c.position.set(Math.sin(a)*3.02,24,Math.cos(a)*3.02);c.rotation.y=a;g.add(c);const h=new THREE.Mesh(new THREE.BoxGeometry(0.12,1.1,0.05),this.M(0x222222));h.position.set(Math.sin(a)*3.06,24.4,Math.cos(a)*3.06);h.rotation.y=a;g.add(h);}
     this.box(g,2,3.4,0.4,this.M(0x3a2c22),0,0,3.05);g.userData.tick=(dt,night)=>{cf.emissiveIntensity=night?1.2:0;};return g;},
+  gratt(p){const g=new THREE.Group(),H=118;const tex=canvasTex(256,(x,n)=>{x.fillStyle='#2a3a4c';x.fillRect(0,0,n,n);for(let r=0;r<32;r++)for(let c=0;c<16;c++){const v=40+Math.random()*30|0;x.fillStyle=`rgb(${v},${v+18},${v+38})`;x.fillRect(c*16+1,r*8+1,14,6);}});
+    const lit=canvasTex(256,(x,n)=>{x.fillStyle='#000';x.fillRect(0,0,n,n);for(let r=0;r<32;r++)for(let c=0;c<16;c++){if(Math.random()<0.45){const w=200+Math.random()*55|0;x.fillStyle=`rgb(${w},${w-25|0},${w-80|0})`;x.fillRect(c*16+1,r*8+1,14,6);}}});
+    tex.repeat.set(2,6);lit.repeat.set(2,6);const gm=new THREE.MeshStandardMaterial({map:tex,metalness:0.65,roughness:0.18,envMapIntensity:1.4,emissiveMap:lit,emissive:0xffffff,emissiveIntensity:0});
+    const fr=this.M(0xd9dde2,{metalness:0.6,roughness:0.35});
+    // torre a gradoni: base larga, fusto, coronamento con antenna e luce rossa
+    const parts=[[28,40,28],[24,44,24],[19,30,19]];let y=0;for(const[w,h,d]of parts){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),gm);b.position.y=y+h/2;b.castShadow=true;g.add(b);this.box(g,w+0.6,0.8,d+0.6,fr,0,y+h-0.4,0);y+=h;}
+    this.box(g,14,6,14,fr,0,y,0);const an=this.cyl(g,0.35,0.6,22,fr,0,y+6,0,8);
+    const red=new THREE.MeshBasicMaterial({color:0xff2a1a});const rl=new THREE.Mesh(new THREE.SphereGeometry(0.7,8,6),red);rl.position.y=y+28.5;g.add(rl);
+    this.box(g,34,1.2,34,this.M(0x9a948a),0,0,0);g.userData.tick=(dt,night)=>{gm.emissiveIntensity=night?1.1:0;rl.visible=night?(performance.now()%1600)<800:false;};return g;},
   tick(dt){if(!this.built){if(started&&NW&&NWT&&!NWT.loading)this.build();return;}const night=NIGHT||DAYLV<0.35,c=camera.position;for(const m of this.L){const d=Math.abs(m.p.x-c.x)+Math.abs(m.p.z-c.z),v=d<5000;if(m.g.visible!==v)m.g.visible=v;if(v&&m.g.userData.tick)m.g.userData.tick(dt,night);}}};
 window.__simb=SIMB;
+// ================= PANNELLI DISTANZIOMETRICI (v222): prima di ogni uscita autostradale, a 300, 200 e 100 m, i tre cartelli verdi con 3, 2 e 1 barra bianca obliqua =================
+const DISTZ={done:false,
+  tex(n){return canvasTex(128,(g)=>{g.canvas.height=256;g.fillStyle='#1f6e3d';g.fillRect(0,0,128,256);g.strokeStyle='#fff';g.lineWidth=6;g.strokeRect(5,5,118,246);g.fillStyle='#fff';
+    const y0=128-(n-1)*36;for(let k=0;k<n;k++){g.save();g.translate(64,y0+k*72);g.rotate(-0.5);g.fillRect(-52,-12,104,24);g.restore();}});},
+  tick(){if(this.done||!started||!NW)return;this.done=true;try{const T=[1,2,3].map(n=>this.tex(n)),pole=new THREE.MeshStandardMaterial({color:0x8a8e92,metalness:0.5,roughness:0.5}),G=new THREE.Group();let n=0;
+    for(const R of NW.roads){const A=R.acc;if(!A||!A.exit)continue;const M=A.M;
+      for(const[d,k]of[[300,3],[200,2],[100,1]]){let s=0,i=A.mi;while(i>0&&s<d){s+=Math.hypot(M.X[i]-M.X[i-1],M.Z[i]-M.Z[i-1]);i--;}if(s<d-15)continue;
+        const tx=M.X[i+1]-M.X[i],tz=M.Z[i+1]-M.Z[i],l=Math.hypot(tx,tz)||1,nx=-tz/l*A.sd,nz=tx/l*A.sd,o=M.w/2+2.4,x=M.X[i]+nx*o,z=M.Z[i]+nz*o,h=M.Hh[i];
+        const g=new THREE.Group();g.position.set(x,h,z);g.rotation.y=Math.atan2(-tx/l,-tz/l);
+        const pn=new THREE.Mesh(new THREE.PlaneGeometry(0.9,1.8),new THREE.MeshStandardMaterial({map:T[k-1],roughness:0.5,emissiveMap:T[k-1],emissive:0xffffff,emissiveIntensity:0.08}));pn.position.y=1.9;g.add(pn);
+        const bk=new THREE.Mesh(new THREE.BoxGeometry(0.92,1.82,0.05),pole);bk.position.set(0,1.9,-0.04);g.add(bk);const p=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,2.8,6),pole);p.position.set(0,1.4,-0.08);g.add(p);G.add(g);n++;
+        if(NWT&&NWT.addDyn)NWT.addDyn([[x-0.3,z,x+0.3,z]]);}}
+    scene.add(G);window.__distz=n;}catch(e){console.warn('distanziometrici',e);}}};
 // ================= FIORI DI CAMPO (v221): prati fioriti attorno all'auto, a macchie, secondo la stagione =================
 // primavera papaveri rossi con margherite e qualche fiordaliso; estate gialli e viola più radi; autunno pochi colchici; inverno niente.
 // Celle di 12 m calcolate una volta (posizioni fisse, così non "ballano"), al massimo 3 per fotogramma; niente fiori su strade, case, acqua.

@@ -126,11 +126,16 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
     const flags=[];
     return {u,uC,flags,update:(dt,x,y,zz)=>{update(dt,x,y,zz);for(let i=flags.length-1;i>=0;i--){const f=flags[i];if(!f.parent){flags.splice(i,1);continue;}let d=-dir-f.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));f.rotation.y+=d*Math.min(1,dt*0.8)+Math.sin(simT*1.7+i)*0.004;}},get s(){return st;},get dir(){return dir;}};})();
   window.__WIND=WIND;
-  const WAVT={value:0},waveMat=(amp)=>{const m=waterM.clone();m.onBeforeCompile=sh=>{sh.uniforms.uT=WAVT;sh.uniforms.uAmp={value:amp};
+  const WAVT={value:0},WNIGHT={value:0},waveMat=(amp)=>{const m=waterM.clone();m.onBeforeCompile=sh=>{sh.uniforms.uT=WAVT;sh.uniforms.uAmp={value:amp};const SU=skyMat.uniforms;sh.uniforms.wSky=SU.mid;sh.uniforms.wSun=SU.uSun;sh.uniforms.wSunC=SU.uSunC;sh.uniforms.wNight=WNIGHT;
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWp=(modelMatrix*vec4(transformed,1.0)).xyz;');
-      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uT;uniform float uAmp;varying vec3 vWp;\nvec2 wv(vec2 p,vec2 d,float f,float sp){float ph=dot(p,d)*f+uT*sp;return d*cos(ph)*f;}').replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uT;uniform float uAmp;varying vec3 vWp;uniform vec3 wSky;uniform vec3 wSun;uniform vec3 wSunC;uniform float wNight;\nvec2 wv(vec2 p,vec2 d,float f,float sp){float ph=dot(p,d)*f+uT*sp;return d*cos(ph)*f;}').replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
       {vec2 p=vWp.xz;vec2 g=wv(p,normalize(vec2(1.0,0.35)),0.21,1.7)*0.55+wv(p,normalize(vec2(-0.4,1.0)),0.37,2.3)*0.35+wv(p,normalize(vec2(0.8,-0.7)),0.83,3.1)*0.18+wv(p,normalize(vec2(-0.9,-0.2)),1.9,4.6)*0.07;
-       vec3 wn=normalize(vec3(-g.x*uAmp,1.0,-g.y*uAmp));normal=normalize((viewMatrix*vec4(wn,0.0)).xyz);}`);};m.customProgramCacheKey=()=>'wave';return m;};
+       vec3 wn=normalize(vec3(-g.x*uAmp,1.0,-g.y*uAmp));normal=normalize((viewMatrix*vec4(wn,0.0)).xyz);}`).replace('#include <tonemapping_fragment>',`
+      /* (v222) riflessi: verso l'orizzonte l'acqua specchia il cielo (Fresnel), e sotto il sole una scia di luce che tremola con le onde */
+      {vec3 Vw=normalize(cameraPosition-vWp);vec3 Nw=normalize(inverseTransformDirection(normal,viewMatrix));float fr=pow(1.0-clamp(dot(Nw,Vw),0.0,1.0),4.0);
+       gl_FragColor.rgb=mix(gl_FragColor.rgb,wSky*(1.0-0.75*wNight),fr*0.6);vec3 Rw=reflect(-Vw,Nw);float sp=pow(max(dot(Rw,normalize(wSun)),0.0),220.0)+0.25*pow(max(dot(Rw,normalize(wSun)),0.0),40.0);
+       gl_FragColor.rgb+=wSunC*sp*1.4*(1.0-wNight);}
+      #include <tonemapping_fragment>`);};m.customProgramCacheKey=()=>'wave';return m;};
   NW.waveAmp=L=>/mare/i.test(L.n||'')||L.lv<=0.5?1.0:0.28;
   const riverM=new THREE.MeshStandardMaterial({color:0x3a6170,roughness:0.15,metalness:0.1,envMapIntensity:1,polygonOffset:true,polygonOffsetFactor:-0.5,polygonOffsetUnits:-1});
   const portM=mat(0xb5b0a4,{roughness:0.85}),concM=mat(0x9a968e,{roughness:0.9,side:THREE.DoubleSide}),deckM=mat(0x77756f,{roughness:0.92,side:THREE.DoubleSide}),tunM=new THREE.MeshStandardMaterial({color:0x4a4846,roughness:0.95,side:THREE.DoubleSide}),lampM=new THREE.MeshBasicMaterial({color:0xffe2a0});
@@ -1767,7 +1772,8 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           if(pb&&(kind==='grano'||kind==='medica')){const nb=3+((hsh(bi,f+861)*8)|0);for(let k=0;k<nb;k++){const[x,z]=P((hsh(k,bi+f)-0.5)*W*0.8,(hsh(k+40,bi+f)-0.5)*D*0.8),g=gH(x,z),r=hsh(k,bi)*3.14;
               pb.add(GC,0xd2ae5c,x,g+0.68,z,r,1.36,1.25,1.36,0,Math.PI/2);addSeg(T,x-0.6,z,x+0.6,z);}}
           if(pb&&kind==='arato'&&gH(fx,fz)>120&&gH(fx,fz)<700&&hsh(bi,f+871)<0.6){// vigneto: filari di viti sui pali, seguono il terreno a tratti di 6 m
-            for(let v=-D/2+2;v<D/2-1;v+=2.6)for(let u=-W/2+2;u<W/2-2;u+=6){const[x,z]=P(u+3,v),g=gH(x,z);pb.add(GB,0x4e6b2c,x,g+1.05,z,Math.atan2(-sa,ca),6,0.9,0.55);pb.add(GB,0x5a4430,x,g+0.35,z,Math.atan2(-sa,ca),6,0.7,0.12);}}
+            const VS=window.__SEASON||'estate',VC=VS==='autunno'?[0x9a3a1c,0xb8782a,0x7a241a,0xc49a30,0x8a5a20]:VS==='inverno'?[0x5a4632]:VS==='primavera'?[0x7a9e3c,0x6e9236]:[0x4e6b2c,0x56722e],VH=VS==='inverno'?0.35:0.9;   /* (v222) vigne che cambiano con la stagione: rosse e dorate in autunno, spoglie d'inverno */
+            for(let v=-D/2+2;v<D/2-1;v+=2.6)for(let u=-W/2+2;u<W/2-2;u+=6){const[x,z]=P(u+3,v),g=gH(x,z);pb.add(GB,VC[Math.abs((u*7+v*13+x)|0)%VC.length],x,g+(VS==='inverno'?0.85:1.05),z,Math.atan2(-sa,ca),6,VH,VS==='inverno'?0.25:0.55);pb.add(GB,0x5a4430,x,g+0.35,z,Math.atan2(-sa,ca),6,0.7,0.12);}}
           FIELDS.push({x:fx,z:fz,r:Math.hypot(W,D)/2,ca,sa,W,D,T:T.key});}}
       for(const k in BY){const L=BY[k],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(L.P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(L.U,2));g.setIndex(L.I);g.computeVertexNormals();
         const m=new THREE.Mesh(g,fieldMat(k));m.position.set(x0,0,z0);m.receiveShadow=true;scene.add(m);T.dobj.push(m);}}
@@ -2438,7 +2444,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     if(!HIDE&&(n>0||force)){const fi=Math.floor(cx/FS),fj=Math.floor(cz/FS);for(let a=-FR;a<=FR;a++)for(let b=-FR;b<=FR;b++){const i=fi+a,j=fj+b;if(!okTile(i*FS,j*FS,FS))continue;if(!far.has(tk(i,j))){buildFar(i,j);if(!force)break;}}}
     far.forEach((F,k)=>{const fi=Math.floor(cx/FS),fj=Math.floor(cz/FS);if(Math.abs(F.i-fi)>FR+1||Math.abs(F.j-fj)>FR+1){scene.remove(F.m);F.m.geometry.dispose();far.delete(k);}});
     cullTiles();FARC.update(cx,cz,110*(QG.propD||380)/380);if(GRASS&&started)GRASS.update(dt);
-    if(HDT)HDT.update(dt,force);if(!window.__noFuse)FUSE.step();WAVT.value+=dt;WIND.update(dt,camera.position.x,camera.position.y,camera.position.z);SEA.tick();
+    if(HDT)HDT.update(dt,force);if(!window.__noFuse)FUSE.step();WAVT.value+=dt;WNIGHT.value+=((NIGHT?1:0)-WNIGHT.value)*Math.min(1,dt);WIND.update(dt,camera.position.x,camera.position.y,camera.position.z);SEA.tick();
     // (v192) persone animate ferme (pensiline, tavolini): ognuna ha ~350 ossa ricalcolate a ogni fotogramma. Oltre 110 m non si disegnano
     // (sono alte una decina di pixel), tra 45 e 110 m l'animazione va a un terzo dei fotogrammi.
     for(const a of anims){const m=a.m,p=m.position,d=Math.hypot(p.x-cx,p.z-cz),ud=m.userData;
