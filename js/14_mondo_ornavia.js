@@ -1516,13 +1516,13 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     const Q=[];function tile(T){if(!Q.includes(T))Q.push(T);}
     // ---------- fuori città: centri commerciali col parcheggio, capannoni, cartelloni, cespugli ----------
     let MALLS=null;const MALLN=['IperValdo','Centro Le Querce','Galleria del Ponte','Valdovia Shopping','Il Mulino','Porta Nord','MegaStore Brenna','Le Fornaci'];
-    function malls(){if(MALLS)return MALLS;MALLS=[];NW.cities.forEach((C,ci)=>{if(C.r1<800)return;const want=C.r1>1500?3:1;let got=0;
-      for(let t=0;t<900&&got<want;t++){const a=hsh(ci,t+50)*6.28,d=C.r1*(0.45+0.65*hsh(t,ci+70)),x=C.wx+Math.cos(a)*d,z=C.wz+Math.sin(a)*d;
-        let best=null;for(const q of NW.near(x,z,70))if(q.R.c>=2&&q.R.c<=6&&!q.R.t&&!q.R.b&&(!best||q.d<best.d))best=q;if(!best||best.d<45)continue;
+    function malls(){if(MALLS)return MALLS;MALLS=[];NW.cities.forEach((C,ci)=>{if(C.r1<800)return;const want=1;let got=0;   /* (v227) uno solo per città, molto grande */
+      for(let t=0;t<1400&&got<want;t++){const a=hsh(ci,t+50)*6.28,d=C.r1*(0.45+0.75*hsh(t,ci+70)),x=C.wx+Math.cos(a)*d,z=C.wz+Math.sin(a)*d;
+        let best=null;for(const q of NW.near(x,z,110))if(q.R.c>=2&&q.R.c<=6&&!q.R.t&&!q.R.b&&(!best||q.d<best.d))best=q;if(!best||best.d<85)continue;
         const R=best.R,i=best.i,L=Math.hypot(R.X[i+1]-R.X[i],R.Z[i+1]-R.Z[i])||1,tx=(R.X[i+1]-R.X[i])/L,tz=(R.Z[i+1]-R.Z[i])/L,u=Math.max(0,Math.min(L,(x-R.X[i])*tx+(z-R.Z[i])*tz)),qx=R.X[i]+tx*u,qz=R.Z[i]+tz*u;
-        let nx=-tz,nz=tx;if((x-qx)*nx+(z-qz)*nz<0){nx=-nx;nz=-nz;}const cx=qx+nx*(R.w/2+50),cz=qz+nz*(R.w/2+50);let ok=true,hmin=1e9,hmax=-1e9;
-        for(let a2=-1;a2<=1;a2+=0.5)for(let b2=-1;b2<=1;b2+=0.5){const px=cx+tx*a2*48+nx*b2*45,pz=cz+tz*a2*48+nz*b2*45;if(urbD(px,pz)<18||NW.lakeAt(px,pz)||NW.railNear(px,pz,12)||NW.near(px,pz,4).some(q=>q.R.c<10)){ok=false;break;}const h=NW.Hg(px,pz);hmin=Math.min(hmin,h);hmax=Math.max(hmax,h);}
-        if(!ok||hmax-hmin>8||MALLS.some(M=>Math.hypot(M.x-cx,M.z-cz)<250))continue;MALLS.push({x:cx,z:cz,tx,tz,nx,nz,y:(hmin+hmax)/2,n:MALLN[MALLS.length%MALLN.length],ci,k:MALLS.length});got++;}});return MALLS;}
+        let nx=-tz,nz=tx;if((x-qx)*nx+(z-qz)*nz<0){nx=-nx;nz=-nz;}const cx=qx+nx*(R.w/2+92),cz=qz+nz*(R.w/2+92);let ok=true,hmin=1e9,hmax=-1e9;
+        for(let a2=-1;a2<=1;a2+=0.25)for(let b2=-1;b2<=1;b2+=0.25){const px=cx+tx*a2*92+nx*b2*78,pz=cz+tz*a2*92+nz*b2*78;if(urbD(px,pz)<18||NW.lakeAt(px,pz)||NW.railNear(px,pz,12)||NW.near(px,pz,4).some(q=>q.R.c<10)){ok=false;break;}const h=NW.Hg(px,pz);hmin=Math.min(hmin,h);hmax=Math.max(hmax,h);}
+        if(!ok||hmax-hmin>8||MALLS.some(M=>Math.hypot(M.x-cx,M.z-cz)<250))continue;MALLS.push({x:cx,z:cz,tx,tz,nx,nz,rw:R.w,big:1,y:(hmin+hmax)/2,n:MALLN[MALLS.length%MALLN.length],ci,k:MALLS.length});got++;}});return MALLS;}
     window.__malls=()=>malls();
     // ospedali nelle città grandi, caserme dei vigili del fuoco nelle zone industriali
     let CIV=null;function civic(){if(CIV)return CIV;CIV=[];const plot=(cx0,cz0,rmin,rmax,seed,half,type,name,ci,ud0)=>{for(let t=0;t<500;t++){const a=hsh(seed,t+11)*6.28,d=rmin+(rmax-rmin)*hsh(t,seed+3),x=cx0+Math.cos(a)*d,z=cz0+Math.sin(a)*d;
@@ -1530,7 +1530,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         const R=best.R,i=best.i,L=Math.hypot(R.X[i+1]-R.X[i],R.Z[i+1]-R.Z[i])||1,tx=(R.X[i+1]-R.X[i])/L,tz=(R.Z[i+1]-R.Z[i])/L,u=Math.max(0,Math.min(L,(x-R.X[i])*tx+(z-R.Z[i])*tz)),qx=R.X[i]+tx*u,qz=R.Z[i]+tz*u;
         let nx=-tz,nz=tx;if((x-qx)*nx+(z-qz)*nz<0){nx=-nx;nz=-nz;}const cx=qx+nx*(R.w/2+(NW.swRoad(R)?NW.SWW:1)+half+1),cz=qz+nz*(R.w/2+(NW.swRoad(R)?NW.SWW:1)+half+1);let ok=true,hmin=1e9,hmax=-1e9;
         for(let a2=-1;a2<=1;a2+=0.5)for(let b2=-1;b2<=1;b2+=0.5){const px=cx+tx*a2*half+nx*b2*half,pz=cz+tz*a2*half+nz*b2*half;if(urbD(px,pz)<(ud0||18)||NW.lakeAt(px,pz)||NW.near(px,pz,3).some(q=>q.R.c<10)){ok=false;break;}const h=NW.Hg(px,pz);hmin=Math.min(hmin,h);hmax=Math.max(hmax,h);}
-        if(!ok||hmax-hmin>3||malls().some(M=>Math.hypot(M.x-cx,M.z-cz)<130)||CIV.some(M=>Math.hypot(M.x-cx,M.z-cz)<150))continue;CIV.push({type,x:cx,z:cz,tx,tz,nx,nz,y:(hmin+hmax)/2,n:name,ci});return true;}return false;};
+        if(!ok||hmax-hmin>3||malls().some(M=>Math.hypot(M.x-cx,M.z-cz)<175)||CIV.some(M=>Math.hypot(M.x-cx,M.z-cz)<150))continue;CIV.push({type,x:cx,z:cz,tx,tz,nx,nz,y:(hmin+hmax)/2,n:name,ci});return true;}return false;};
       NW.cities.forEach((C,ci)=>{if(C.r1>=800&&!plot(C.wx,C.wz,C.r1*0.3,C.r1*0.85,ci*7+1,30,'hosp','Ospedale '+C.n,ci,14))plot(C.wx,C.wz,C.r1*0.5,C.r1*1.15,ci*7+2,30,'hosp','Ospedale '+C.n,ci,10);});
       LMX.smog.forEach((S,i)=>{plot(S.x,S.z,S.r*0.2,S.r*1.3,i*5+3,18,'vvf','Vigili del Fuoco',i,9);});
       NW.cities.forEach((C,ci)=>{if(C.st==='industria'&&!CIV.some(M=>M.type==='vvf'&&Math.hypot(M.x-C.wx,M.z-C.wz)<C.r1*1.5))plot(C.wx,C.wz,C.r1*0.3,C.r1*1.1,ci*3+9,18,'vvf','Vigili del Fuoco',ci,9);});return CIV;}
@@ -1623,7 +1623,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         posters([[-28,1.9,3.2,1.6,M.k+3],[28,1.9,3.2,1.6,M.k+5]]);}}
     function fringe(T,pb){const x0=T.i*TS,z0=T.j*TS,C=NW.cities.find(c=>Math.hypot(c.wx-x0-TS/2,c.wz-z0-TS/2)<c.r1+350);if(!C||C.r1<450)return;
       // centri commerciali
-      for(const M of malls()){if(M.x<x0||M.x>=x0+TS||M.z<z0||M.z>=z0+TS)continue;const{x,z,tx,tz,nx,nz,y}=M,ry=Math.atan2(-tz,tx),P=(a,b)=>[x+tx*a+nx*b,z+tz*a+nz*b];
+      for(const M of malls()){if(M.big||M.x<x0||M.x>=x0+TS||M.z<z0||M.z>=z0+TS)continue;const{x,z,tx,tz,nx,nz,y}=M,ry=Math.atan2(-tz,tx),P=(a,b)=>[x+tx*a+nx*b,z+tz*a+nz*b];
         // piazzale: lastra intera tranne il varco della rampa dell'autorimessa interrata (v225: a 29,5…37,5, b −15…2)
         for(const[a0,a1,b0,b1]of[[-48,29.5,-45,45],[37.5,48,-45,45],[29.5,37.5,2,45],[29.5,37.5,-45,-15]]){const sl=new THREE.Mesh(new THREE.BoxGeometry(a1-a0,2,b1-b0),am(0x3a3c3f)),[px,pz]=P((a0+a1)/2,(b0+b1)/2);sl.position.set(px,y-0.85,pz);sl.rotation.y=ry;sl.receiveShadow=true;scene.add(sl);T.dobj.push(sl);}
         // edificio in fondo, parcheggio davanti verso la strada
@@ -1640,7 +1640,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       // parcheggi pubblici a raso nelle città grandi, ogni tanto
       if(C.r1>=800&&rx(T,4400)<0.35){const l=segT.get(T.key)||[];for(let q=0;q<l.length;q+=2){const R=NW.roads[l[q]],i=l[q+1];if(R.c<4||R.c>7||R.t||R.b||R.o)continue;const L=R.cum[i+1]-R.cum[i];if(L<15)continue;
           const tx=(R.X[i+1]-R.X[i])/L,tz=(R.Z[i+1]-R.Z[i])/L,mx0=(R.X[i]+R.X[i+1])/2,mz0=(R.Z[i]+R.Z[i+1])/2;let done=false;
-          for(const sd of [1,-1]){const nx=-tz*sd,nz=tx*sd,off=R.w/2+(NW.swRoad(R)?NW.SWW:1)+13,cx=mx0+nx*off,cz=mz0+nz*off;if(!NW.cityAt(cx,cz)||malls().some(M=>Math.hypot(M.x-cx,M.z-cz)<120))continue;
+          for(const sd of [1,-1]){const nx=-tz*sd,nz=tx*sd,off=R.w/2+(NW.swRoad(R)?NW.SWW:1)+13,cx=mx0+nx*off,cz=mz0+nz*off;if(!NW.cityAt(cx,cz)||malls().some(M=>Math.hypot(M.x-cx,M.z-cz)<160))continue;
             let ok=true,hmin=1e9,hmax=-1e9;for(let a=-1;a<=1;a+=0.5)for(let b=-1;b<=1;b+=0.5){const px=cx+tx*a*20+nx*b*13,pz=cz+tz*a*20+nz*b*13;if(urbD(px,pz)<22||NW.lakeAt(px,pz)||NW.near(px,pz,3).some(o=>o.R.c<10)){ok=false;break;}const h=NW.Hg(px,pz);hmin=Math.min(hmin,h);hmax=Math.max(hmax,h);}
             if(!ok||hmax-hmin>2.5||NW.nearJ(cx,cz,30))continue;const y=(hmin+hmax)/2,ry=Math.atan2(-tz,tx),P=(a,b)=>[cx+tx*a+nx*b,cz+tz*a+nz*b];
             const sl=new THREE.Mesh(new THREE.BoxGeometry(40,1.6,26),am(0x3d3f42));sl.position.set(cx,y-0.68,cz);sl.rotation.y=ry;sl.receiveShadow=true;scene.add(sl);T.dobj.push(sl);
@@ -1872,7 +1872,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     function* infill(T,pb){let __t=performance.now();const x0=T.i*TS,z0=T.j*TS,C=NW.cityAt(x0+TS/2,z0+TS/2);if(!C||C.st==='industria')return;
       const POLY=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const bi of(bldT.get(tk(T.i+a,T.j+b))||[])){const r=NW.J.blds[bi][3];let mx=1e9,Mx=-1e9,mz=1e9,Mz=-1e9;for(let q=0;q<r.length;q+=2){mx=Math.min(mx,r[q]);Mx=Math.max(Mx,r[q]);mz=Math.min(mz,r[q+1]);Mz=Math.max(Mz,r[q+1]);}POLY.push([mx,Mx,mz,Mz,r]);}
       const dB=(x,z,lim)=>{let d=lim;for(const[mx,Mx,mz,Mz,r]of POLY){if(x<mx-d||x>Mx+d||z<mz-d||z>Mz+d)continue;let ins=false;const n=r.length/2;for(let i=0,j=n-1;i<n;j=i++){const xi=r[i*2],zi=r[i*2+1],xj=r[j*2],zj=r[j*2+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins;const ex=xj-xi,ez=zj-zi,l2=ex*ex+ez*ez||1;let t=((x-xi)*ex+(z-zi)*ez)/l2;t=t<0?0:t>1?1:t;d=Math.min(d,Math.hypot(x-xi-ex*t,z-zi-ez*t));}if(ins)return 0;}return d;};
-      const plots=VX.malls().map(M=>[M.x,M.z,80]).concat(VX.civic().map(M=>[M.x,M.z,55])).concat(PIAZ.map(P=>[P.x,P.z,P.S*0.75+8]));
+      const plots=VX.malls().map(M=>[M.x,M.z,135]).concat(VX.civic().map(M=>[M.x,M.z,55])).concat(PIAZ.map(P=>[P.x,P.z,P.S*0.75+8]));
       const cand=[];for(let x=x0+6;x<x0+TS;x+=13)for(let z=z0+6;z<z0+TS;z+=13){if(performance.now()-__t>3){yield;__t=performance.now();}if(!NW.cityAt(x,z)||NW.lakeAt(x,z))continue;if(plots.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]))continue;
         let dr=40,dir=null,rp=null;for(const q of NW.near(x,z,40)){if(q.R.c>=10)continue;const e=q.d-q.R.w/2-2.5;if(e<dr){dr=e;const R=q.R,i=q.i,ex=R.X[i+1]-R.X[i],ez=R.Z[i+1]-R.Z[i],l=Math.hypot(ex,ez)||1;dir=[ex/l,ez/l];rp=[R.X[i]+ex*q.t,R.Z[i]+ez*q.t,q.R.w];}}if(dr<3)continue;
         let dsg=30;for(const sg of segQ(x,z))for(const sg2 of [sg]){const ex=sg2[2]-sg2[0],ez=sg2[3]-sg2[1],l2=ex*ex+ez*ez||1e-9;let t=((x-sg2[0])*ex+(z-sg2[1])*ez)/l2;t=t<0?0:t>1?1:t;dsg=Math.min(dsg,Math.hypot(x-sg2[0]-ex*t,z-sg2[1]-ez*t));}
@@ -1901,7 +1901,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
             for(let k=0;k<ns;k++){if(hsh(k*7+rr,x|0)>0.62)continue;const u=-Lu/2+2.3+k*2.6,[cx2,cz2]=P(u,v),kt=randType(),car=makeCar(/bus/.test(kt)?'utilitaria':kt,randColor(),false);
               car.position.set(cx2,g+0.11,cz2);car.rotation.y=ry+Math.PI/2+(hsh(k,rr+3)<0.5?0:Math.PI);scene.add(car);T.dobj.push(car);}}
           used_r=Math.min(R,Lu/2);}
-        else if(R>=20&&r<0.84){// piccolo supermercato: capannone basso con insegna e posti auto
+        else if(R>=20&&r<0.84&&!VX.malls().some(M=>Math.hypot(M.x-x,M.z-z)<3500)&&hsh(T.i,T.j+77)<0.35){// piccolo supermercato (v227: solo lontano dai grandi centri commerciali, e di rado): capannone basso con insegna e posti auto
           const L=Math.min(32,R*1.3),W=Math.min(18,R*0.8),c=[0xe6dfd2,0xd9d4c8,0xcfc6b4][(r*30|0)%3];box(0,-W*0.25,2.6,L,W,5.2,c);box(0,-W*0.25,5.3,L+0.4,W+0.4,0.25,0x6a6e72);box(0,W*0.25+0.05,1.4,L*0.5,0.12,2.6,0x2a3540);
           box(0,W*0.25+0.3,2.8,L*0.55,1.0,0.12,0x2a5a9a);rect(L,W,0,-W*0.25);
           const nm=IFN[(r*IFN.length*7|0)%IFN.length],sm=signMat('s'+nm,nm.toUpperCase(),'#f4f1e8','#c8312e'),sg=new THREE.Mesh(new THREE.PlaneGeometry(L*0.45,L*0.45*0.19),sm);const[sx,sz]=P(0,W*0.25+0.12);sg.position.set(sx,g+4.4,sz);sg.rotation.y=ry;scene.add(sg);T.dobj.push(sg);
@@ -2160,7 +2160,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     yield;__t=performance.now();
     // paesi e periferie generate, alberi, mucche
     const H=[],R=[],tr=[],fr=[];let herd=null;
-    const PLOTS=VX.malls().map(M=>[M.x,M.z,75]).concat(VX.civic().map(M=>[M.x,M.z,M.type==='hosp'?50:32]));
+    const PLOTS=VX.malls().map(M=>[M.x,M.z,135]).concat(VX.civic().map(M=>[M.x,M.z,M.type==='hosp'?50:32]));
     const free=(x,z,m)=>{if(NW.cityAt(x,z))return false;if(NW.railNear(x,z,m+7.5)||NW.pgIn(x,z))return false;for(const P of PLOTS)if(Math.abs(x-P[0])<P[2]&&Math.abs(z-P[1])<P[2])return false;for(const q of NW.near(x,z,m))if(q.R.c<10)return false;const lk=NW.lakeAt(x,z);if(lk&&NW.Hg(x,z)<NW.lakes[lk-1].lv+0.5)return false;return true;};
     for(let k=0;k<320;k++){const x=x0+rnd(k*3+1)*TS,z=z0+rnd(k*3+2)*TS;const pa=NW.placeAt(x,z);if(!pa)continue;const p=pa.p,f=pa.f;
       const dens=p.t===0?0.95:p.t===1?0.85:0.75;if(rnd(k*5+9)>dens*(1-f*f*0.8))continue;
