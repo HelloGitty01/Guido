@@ -10,14 +10,14 @@
 const GARAGE=(()=>{if(!NW||!NWT||!NWT.malls||!NW.decks)return null;try{
   const FD=3.5,CL=0.45,RA0=64,RA1=71.4,RC=(RA0+RA1)/2,RB0=-16,RB1=8,GA=74.6,GB0=1.8,GB1=68.6,LIST=[];
   const malls=(NWT.malls()||[]).filter(M=>M.big);
-  for(const M of malls)NW.flats.push({x:M.x,z:M.z,tx:M.tx,tz:M.tz,nx:M.nx,nz:M.nz,ha:97,hb:83,h:M.y+0.25});
+  for(const M of malls)NW.flats.push({x:M.x,z:M.z,tx:M.tx,tz:M.tz,nx:M.nx,nz:M.nz,ha:97,hb:83,h:M.y+0.02});
   for(const M of malls){const{x,z,tx,tz,nx,nz,y}=M,loc=(px,pz)=>{const dx=px-x,dz=pz-z;return[dx*tx+dz*tz,dx*nx+dz*nz];},P=(a,b)=>[x+tx*a+nx*b,z+tz*a+nz*b],F=y-FD,top=y+0.25;
-    NW.decks.push({h:(px,pz)=>{const[a,b]=loc(px,pz);if(a>RA0-0.2&&a<RA1+0.2&&b>RB0-1&&b<RB1){const t=Math.max(0,Math.min(1,(b-RB0)/(RB1-RB0)));return top+(F-top)*t;}if(a>-GA&&a<GA&&b>GB0&&b<GB1)return F;return null;}});
+    NW.decks.push({h:(px,pz)=>{const[a,b]=loc(px,pz);if(a>RA0-0.2&&a<RA1+0.2&&b>RB0-1&&b<RB1){const t=Math.max(0,Math.min(1,(b-RB0)/(RB1-RB0)));return top+(F-top)*t;}if(a>-GA&&a<GA&&b>GB0&&b<GB1)return F;if(a>-92.5&&a<92.5&&b>-78.5&&b<78.5)return top;return null;}});   // piazzale: superficie della lastra (il terreno sotto è 23 cm più in basso)
     const Q=[P(RA0,RB0),P(RA1,RB0),P(RA1,1),P(RA0,1)];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;Q.forEach(([a,b])=>{x0=Math.min(x0,a);x1=Math.max(x1,a);z0=Math.min(z0,b);z1=Math.max(z1,b);});
     NW.holes.push({x0,x1,z0,z1,in:(px,pz)=>{const[a,b]=loc(px,pz);return a>RA0-1&&a<RA1+1&&b>RB0-0.5&&b<0.8;}});
     LIST.push({M,P,loc,F,y,top,built:null,dyn:null,moving:[],t:0});}
   const M_=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.9},o||{}));
-  const concM=M_(0x6e6c66),floorM=M_(0x34363a,{roughness:0.85}),wallM=M_(0x7d7970),lineM=new THREE.MeshBasicMaterial({color:0xe8e8e0}),yelM=M_(0xe0b000,{roughness:0.6}),asphM=M_(0x2b2d30,{roughness:0.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
+  const concM=M_(0x5e5c57,{envMapIntensity:0.2}),floorM=M_(0x24262a,{roughness:0.85,envMapIntensity:0.15}),wallM=M_(0x6d6a62,{envMapIntensity:0.2}),lineM=new THREE.MeshBasicMaterial({color:0xe8e8e0}),yelM=M_(0xe0b000,{roughness:0.6}),asphM=M_(0x2b2d30,{roughness:0.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
   const lampM=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff4dc,emissiveIntensity:1.6,toneMapped:false});
   const glassM=new THREE.MeshStandardMaterial({color:0x3a5566,roughness:0.12,metalness:0.7,envMapIntensity:1.3,emissive:0xffe2b0,emissiveIntensity:0});
   const pTex=canvasTex(128,(g,n)=>{g.fillStyle='#1d4f9c';g.fillRect(0,0,n,n);g.fillStyle='#fff';g.font='bold 92px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('P',n/2,n/2+6);});
@@ -39,7 +39,7 @@ const GARAGE=(()=>{if(!NW||!NWT||!NWT.malls||!NW.decks)return null;try{
     // ---------- galleria: corpo principale, ingresso vetrato, pensilina, insegne ----------
     const wM=M_(wc,{roughness:0.85});box(0,35,y,150,15,70,wM);box(0,35,y+15,151,0.8,71,M_(0x6a6e72));
     box(0,-3,y,34,18,8,glassM);box(0,-3,y+18,35,0.6,9,M_(0x6a6e72));
-    box(-45,-3.5,y+5.2,50,0.35,7,M_(0xd8d8d8));box(45,-3.5,y+5.2,50,0.35,7,M_(0xd8d8d8));for(const a of[-68,-56,-44,-32,32,44,56,68])box(a,-6.6,y,0.25,5.2,0.25,M_(0x8a8e92));
+    box(-45,-3.5,y+5.2,50,0.35,7,M_(0xd8d8d8));box(45,-3.5,y+5.2,50,0.35,7,M_(0xd8d8d8));for(const a of[-68,-56,-44,-32,32,44,56])box(a,-6.6,y,0.25,5.2,0.25,M_(0x8a8e92));
     {const t=signTex(M.n,bc),s=face(0,-7.1,y+14.5,30,5.86,new THREE.MeshStandardMaterial({map:t,roughness:0.5,emissiveMap:t,emissive:0xffffff,emissiveIntensity:0.15}));G.signM=s.material;}
     // due grandi negozi d'àncora alle estremità e la fascia dei negozi
     const anch=[['IPERMERCATO','#c8312e'],['ELETTRONICA','#1d5fa8'],['CINEMA','#2a2a2a'],['BRICO','#e07a10'],['SPORT','#2e7d3a']];
