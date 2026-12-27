@@ -206,6 +206,7 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Niente grana senza bagliore (v234).** Il livello CSS usato quando il bagliore è spento (telefoni, computer lenti) mostrava la grana come una trama grossa e tremolante («televisore senza segnale»): ora fa solo la vignettatura. La grana resta nel passaggio del bagliore, dove è per pixel e finissima.
 - **Riflessi, pioggia nei fasci, controluce (v233).**
   - Riflessi dei lampioni sull'asfalto bagnato: in 14 (`furniture`) una `InstancedMesh` di strisce per mattonella; lo shader allunga ogni striscia dal piede del lampione verso la telecamera (nessun lavoro per fotogramma). Intensità `STREAKK` (04) = livello notte × `PUD` × 1,5.
   - `RAINL` (14f): 700 gocce luminose (`LineSegments` con colori per vertice, additive) nei coni dei 4 lampioni o lampade sospese più vicini, con la pioggia di notte. Non c'è su telefoni e computer leggeri.

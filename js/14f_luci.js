@@ -31,7 +31,7 @@ const GRADEUI=(()=>{const F=[['exp','Esposizione',0.6,1.5,0.01],['sh','Ombre ver
   const sync=()=>F.forEach(([k])=>{const e=document.getElementById('gr_'+k);e.value=GRADE[k];document.getElementById('gv_'+k).textContent=(+GRADE[k]).toFixed(k==='grain'?3:2);});
   F.forEach(([k])=>{document.getElementById('gr_'+k).oninput=e=>{GRADE[k]=parseFloat(e.target.value);document.getElementById('gv_'+k).textContent=GRADE[k].toFixed(k==='grain'?3:2);save();};});
   document.getElementById('grDef').onclick=()=>{Object.assign(GRADE,GRADE_DEF);sync();save();};
-  const show=on=>{box.style.display=on?'block':'none';if(on){sync();document.getElementById('gradeNote').textContent=BLOOM.use()?'':'Bagliore spento: si vedono esposizione, vignettatura e grana; viraggio e contrasto solo col bagliore attivo.';}};
+  const show=on=>{box.style.display=on?'block':'none';if(on){sync();document.getElementById('gradeNote').textContent=BLOOM.use()?'':'Bagliore spento (telefoni e computer lenti): si vedono solo esposizione e vignettatura.';}};
   document.getElementById('grX').onclick=()=>show(false);
   addEventListener('keydown',e=>{if(e.code==='F7'){e.preventDefault();show(box.style.display==='none');}});
   {const b=document.getElementById('gradeBtn');if(b)b.onclick=()=>show(true);}
@@ -39,9 +39,8 @@ const GRADEUI=(()=>{const F=[['exp','Esposizione',0.6,1.5,0.01],['sh','Ombre ver
   const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2;display:none';document.body.appendChild(ov);
   const gr=document.createElement('div');gr.style.cssText='position:absolute;inset:-64px;mix-blend-mode:overlay';ov.appendChild(gr);
   {const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),d=g.createImageData(128,128);for(let i=0;i<d.data.length;i+=4){const v=_rnd()*255|0;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255;}g.putImageData(d,0,0);gr.style.backgroundImage=`url(${c.toDataURL()})`;}
-  let t=0;function tick(dt){const on=!BLOOM.use()&&(GRADE.vig>0.01||GRADE.grain>0.002)&&renderer.domElement.style.display!=='none';ov.style.display=on?'block':'none';if(!on)return;
-    ov.style.background=`radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,${(GRADE.vig*0.9).toFixed(3)}) 100%)`;gr.style.opacity=Math.min(1,GRADE.grain*9).toFixed(3);
-    if((t+=dt)>0.05){t=0;gr.style.transform=`translate(${(_rnd()*64)|0}px,${(_rnd()*64)|0}px)`;}}
+  let t=0;function tick(dt){const on=!BLOOM.use()&&GRADE.vig>0.01&&renderer.domElement.style.display!=='none';gr.style.display='none';   /* (v234) niente grana col livello CSS: sui telefoni sembrava un televisore senza segnale */ov.style.display=on?'block':'none';if(!on)return;
+    ov.style.background=`radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,${(GRADE.vig*0.9).toFixed(3)}) 100%)`;}
   return{show,tick};})();
 // casella «Fasci di luce» nel menu Grafica
 {const e=document.getElementById('cfgVol');if(e){e.checked=CFG.vol!==false;e.onchange=()=>{CFG.vol=e.checked;savePrefs();if(typeof AUTOQ!=='undefined')AUTOQ.apply();else QG.volT=e.checked?1:-1;};}}
