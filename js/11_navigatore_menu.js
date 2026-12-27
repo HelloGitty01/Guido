@@ -436,4 +436,4 @@ document.querySelectorAll('#tripKind .mode').forEach(b=>b.onclick=()=>TK.set(b.d
 
 // (v221) casella delle ombre: decise all'avvio, quindi si ricarica
 {const e=document.getElementById('cfgSh');if(e){e.checked=SHON;e.onchange=()=>{CFG.shadows=e.checked;savePrefs();if(confirm('Le ombre cambiano ricaricando Guido. Ricarico adesso?'))location.reload();};}
- const b=document.getElementById('cfgBloom');if(b){b.checked=CFG.bloom!==false&&BLOOM.ok;b.disabled=!BLOOM.ok;b.onchange=()=>{CFG.bloom=b.checked;savePrefs();};}}
+ const b=document.getElementById('cfgBloom');if(b){b.checked=(MOBILE?CFG.bloom===true:CFG.bloom!==false)&&BLOOM.ok;b.disabled=!BLOOM.ok;b.onchange=()=>{CFG.bloom=b.checked;savePrefs();};}}

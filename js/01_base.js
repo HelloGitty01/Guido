@@ -283,7 +283,7 @@ const GRADE_DEF={exp:1,sh:0.45,hi:0.4,con:0.18,vig:0.3,grain:0.03};
 const GRADE=(()=>{let v={};try{v=JSON.parse(localStorage.getItem('sim_grade')||'{}');}catch(e){}return Object.assign({},GRADE_DEF,v);})();
 const GRU={g1:{value:new THREE.Vector4()},g2:{value:new THREE.Vector4()}};
 function gradeSync(){GRU.g1.value.set(GRADE.sh,GRADE.hi,GRADE.con,GRADE.vig);GRU.g2.value.set(GRADE.grain,0,0,0);}gradeSync();
-const BLOOM=(()=>{const ok=!!renderer.capabilities.isWebGL2&&!MOBILE&&!LIGHT;let W=0,H=0,rtM=null,rtA=null,rtB=null;const V2=new THREE.Vector2();
+const BLOOM=(()=>{const ok=!!renderer.capabilities.isWebGL2&&!LIGHT;   /* (v235) anche sui telefoni, ma solo se lo si accende nel menu */let W=0,H=0,rtM=null,rtA=null,rtB=null;const V2=new THREE.Vector2();
   const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),qs=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2));q.frustumCulled=false;qs.add(q);
   const VS='varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
   const mk=(u,fs)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:fs,depthTest:false,depthWrite:false,toneMapped:false});
@@ -302,7 +302,7 @@ const BLOOM=(()=>{const ok=!!renderer.capabilities.isWebGL2&&!MOBILE&&!LIGHT;let
   function size(){renderer.getDrawingBufferSize(V2);if(V2.x===W&&V2.y===H&&rtM)return;W=V2.x;H=V2.y;[rtM,rtA,rtB].forEach(r=>r&&r.dispose());
     rtM=new THREE.WebGLMultisampleRenderTarget(W,H,{format:THREE.RGBAFormat});rtM.samples=4;rtM.texture.encoding=THREE.sRGBEncoding;
     const w=Math.max(2,W>>2),h=Math.max(2,H>>2),o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:false};rtA=new THREE.WebGLRenderTarget(w,h,o);rtB=new THREE.WebGLRenderTarget(w,h,o);}
-  return{ok,use(){return ok&&CFG.bloom!==false&&!(typeof AUTOQ!=='undefined'&&AUTOQ.lvl>=3)&&!(typeof BENCH!=='undefined'&&BENCH.on&&QG.noBloom);},
+  return{ok,use(){return ok&&(MOBILE?CFG.bloom===true:CFG.bloom!==false)&&!(typeof AUTOQ!=='undefined'&&AUTOQ.lvl>=3)&&!(typeof BENCH!=='undefined'&&BENCH.on&&QG.noBloom);},
     render(scene,camera){size();renderer.setRenderTarget(rtM);renderer.render(scene,camera);const IR=renderer.info.render,c0=IR.calls,t0=IR.triangles,p0=IR.points,l0=IR.lines;const night=typeof NIGHT!=='undefined'&&(NIGHT||DAYLV<0.35);
       mBr.uniforms.t.value=rtM.texture;mBr.uniforms.th.value=night?0.74:0.88;pass(mBr,rtA);
       const w=rtA.width,h=rtA.height;for(const s of[1,2.2]){mBl.uniforms.t.value=rtA.texture;mBl.uniforms.d.value.set(s/w,0);pass(mBl,rtB);mBl.uniforms.t.value=rtB.texture;mBl.uniforms.d.value.set(0,s/h);pass(mBl,rtA);}
