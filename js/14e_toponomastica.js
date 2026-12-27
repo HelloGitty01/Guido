@@ -37,11 +37,18 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
       const quad=(cx,cy,cz,ux,uz,w,h,v0,v1)=>{const s=P.length/3;P.push(cx-ux*w/2,cy-h/2,cz-uz*w/2,cx+ux*w/2,cy-h/2,cz+uz*w/2,cx-ux*w/2,cy+h/2,cz-uz*w/2,cx+ux*w/2,cy+h/2,cz+uz*w/2);U.push(0,v0,1,v0,0,v1,1,v1);I.push(s,s+1,s+2,s+1,s+3,s+2);};
       const pole=(x,y,z,h)=>{const s=PP.length/3,r=0.035;for(const[a,b]of[[-r,-r],[r,-r],[r,r],[-r,r]])PP.push(x+a,y,z+b,x+a,y+h,z+b);for(let k=0;k<4;k++){const a=s+k*2,b=s+((k+1)%4)*2;PI.push(a,b,a+1,b,b+1,a+1);}};
       for(const j of J){const R=j.R,k=names.indexOf(R.n);if(k<0)continue;
-        // si scende lungo la via di 7 m dall'incrocio e ci si mette sull'angolo del marciapiede a destra
-        const dirn=j.i<R.N-1?1:-1,ni=j.i+dirn;if(ni<0||ni>=R.N)continue;let dx=R.X[ni]-j.x,dz=R.Z[ni]-j.z;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;const d=Math.min(7,l*0.8),off=R.w/2+0.9;
-        const x=j.x+dx*d-dz*off,z=j.z+dz*d+dx*off;if(x<x0-20||x>x0+TS+20||z<z0-20||z>z0+TS+20)continue;
-        const g=H0(x,z);pole(x,g,z,2.75);const v1=1-k/names.length,v0=1-(k+1)/names.length;quad(x-dz*0.012,g+2.45,z+dx*0.012,dx,dz,1.15,0.29,v0,v1);quad(x+dz*0.012,g+2.45,z-dx*0.012,-dx,-dz,1.15,0.29,v0,v1);}   // due facce, leggibili da tutti e due i lati
-      if(I.length){const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));G.setIndex(I);G.computeVertexNormals();out.push(new THREE.Mesh(G,M));}
+        // (v236) come in Italia: la targa è murata sulla facciata della casa d'angolo, a circa 3 m, parallela alla via; niente pali.
+        // Si scende lungo la via dall'incrocio e si cerca il primo muro di fianco (prima a destra, poi a sinistra); se non c'è una casa vicina, niente targa
+        const dirn=j.i<R.N-1?1:-1,ni=j.i+dirn;if(ni<0||ni>=R.N)continue;let dx=R.X[ni]-j.x,dz=R.Z[ni]-j.z;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
+        const S=window.__simb;if(!S)continue;if(!S.grid)S.bInit();let hit=null;
+        for(const sd of[1,-1]){for(let d=R.w/2+2;d<Math.min(18,l);d+=1){const ax=j.x+dx*d,az=j.z+dz*d,px=-dz*sd,pz=dx*sd;
+            for(let o=R.w/2+0.6;o<R.w/2+9;o+=0.4){if(S.nearB(ax+px*o,az+pz*o,0.15)){hit={ax,az,px,pz,o};break;}}if(hit)break;}if(hit)break;}
+        if(!hit)continue;const ow=hit.o-0.12,x=hit.ax+hit.px*ow,z=hit.az+hit.pz*ow;if(x<x0-20||x>x0+TS+20||z<z0-20||z>z0+TS+20)continue;
+        if(NW.near(x,z,0.8).some(q=>q.d<q.R.w/2))continue;   // il punto trovato non deve cadere in strada
+        const g=H0(x,z),v1=1-k/names.length,v0=1-(k+1)/names.length;
+        // la faccia guarda la strada (verso -p); quella sul retro resta dentro il muro
+        const fx=-hit.px,fz=-hit.pz,ux=fz,uz=-fx;quad(x+fx*0.01,g+3.0,z+fz*0.01,ux,uz,1.0,0.25,v0,v1);}
+      if(I.length){const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));G.setIndex(I);G.computeVertexNormals();const mm=new THREE.Mesh(G,M);mm.userData.topo=1;out.push(mm);}
       if(PI.length){const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(PP,3));G.setIndex(PI);G.computeVertexNormals();const m=new THREE.Mesh(G,poleM);m.castShadow=true;out.push(m);}}
     // ---------- numeri civici accanto ai portoni ----------
     if(DOORS&&DOORS.length){const P=[],U=[],I=[];
