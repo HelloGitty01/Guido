@@ -2037,7 +2037,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
   function* detailG(T){let __t=performance.now();furniture(T);yield;__t=performance.now();const x0=T.i*TS,z0=T.j*TS,rnd=a=>hsh(T.i*131+a,T.j*977+a*7);
     if(HIDE){(bldT.get(T.key)||[]).forEach(bi=>{const b=NW.J.blds[bi],rg=b[3],n=rg.length/2;if(b[6]>2)return;for(let q=0;q<n;q++)addSeg(T,rg[q*2],rg[q*2+1],rg[(q+1)%n*2],rg[(q+1)%n*2+1]);});VX.tile(T);return;}
     // edifici: facciate per tipo, negozi al piano terra sul lato della strada, tetti a falde o piani
-    const bl=bldT.get(T.key);if(bl){const GG=FAC.map(()=>({P:[],C:[],U:[],I:[]})),G1={P:[],C:[],U:[],I:[]},GB={P:[],C:[],U:[],I:[]},RP=[],RC=[],RI=[],TP=[],TU=[],TI=[],TC=[],DP=[],DU=[],DI=[],XP=[],XU=[],XI=[],SP=[],SU=[],SI=[],AP=[],AC=[],AI=[],NPa=[[],[],[]],NUa=[[],[],[]],NIa=[[],[],[]],DH=[],ENT=[],LGP=[],LGU=[],LGI=[],CRP=[],SPI=[],PSP=[],PSU=[],PSI=[],col=new THREE.Color();let qGnd=0;
+    const bl=bldT.get(T.key);if(bl){const GG=FAC.map(()=>({P:[],C:[],U:[],I:[]})),G1={P:[],C:[],U:[],I:[]},GB={P:[],C:[],U:[],I:[]},RP=[],RC=[],RI=[],TP=[],TU=[],TI=[],TC=[],DP=[],DU=[],DI=[],XP=[],XU=[],XI=[],SP=[],SU=[],SI=[],AP=[],AC=[],AI=[],NPa=[[],[],[]],NUa=[[],[],[]],NIa=[[],[],[]],DH=[],ENT=[],LGP=[],LGU=[],LGI=[],CRP=[],SPI=[],PSP=[],PSU=[],PSI=[],col=new THREE.Color(),DOORS=[];let qGnd=0;
       // (v213) luce cotta nei muri: più scuri alla base (ombra della strada, sporco), pieni verso l'alto. Calcolata qui una volta, non costa nulla durante il gioco
       const qSh=y=>{const f=Math.max(0,Math.min(1,(y-qGnd)/11));return 0.7+0.36*f*(2-f);};
       const quad=(G,ax,az,bx,bz,ya,yb,u0,u1,va,vb)=>{const s=G.P.length/3;G.P.push(ax-x0,ya,az-z0,bx-x0,ya,bz-z0,ax-x0,yb,az-z0,bx-x0,yb,bz-z0);G.U.push(u0,va,u1,va,u0,vb,u1,vb);const ka=qSh(ya),kb=qSh(yb);G.C.push(col.r*ka,col.g*ka,col.b*ka,col.r*ka,col.g*ka,col.b*ka,col.r*kb,col.g*kb,col.b*kb,col.r*kb,col.g*kb,col.b*kb);G.I.push(s,s+1,s+2,s+1,s+3,s+2);};
@@ -2062,7 +2062,9 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           const u0=per/su,u1=(per+L)/su;per+=L;
           if(church)quad(G1,ax,az,bx,bz,y0,y1,per/7-L/7,per/7,(y0-gnd)/6.4,h/6.4);
           else if(tower){const fu=[1,0.72,1.3,0.86,1.15][(hsh(bi,71)*5)|0],fv=[1,0.8,1.25,0.9][(hsh(bi,72)*4)|0];quad(G,ax,az,bx,bz,y0,yTop,u0*fu,u1*fu,sv?(y0-gnd)/sv*fv:0,sv?(yTop-gnd)/sv*fv:1);}
-          else if(GFok){const GF=3.6,ub=(per-L)/8,ue=per/8;quad(GB,ax,az,bx,bz,y0,gnd+GF,ub,ue,(y0-gnd)/GF,1);quad(G,ax,az,bx,bz,gnd+GF,yTop,u0,u1,0,sv?(yTop-gnd-GF)/sv:1);}
+          else if(GFok){const GF=3.6,ub=(per-L)/8,ue=per/8;quad(GB,ax,az,bx,bz,y0,gnd+GF,ub,ue,(y0-gnd)/GF,1);
+            // (v230) dove cadono i portoni (al centro di ogni tessera di 8 m): servono per i numeri civici
+            if(L>3){const ux=(bx-ax)/L,uz=(bz-az)/L;for(let p=Math.ceil((per-L-4)/8)*8+4;p<=per-1.6;p+=8){const o=p-(per-L);if(o<1.6)continue;DOORS.push(ax+ux*o,az+uz*o,ux,uz,gnd);}}quad(G,ax,az,bx,bz,gnd+GF,yTop,u0,u1,0,sv?(yTop-gnd-GF)/sv:1);}
           else quad(G,ax,az,bx,bz,y0,yTop,u0,u1,sv?(y0-gnd)/sv:0,sv?(yTop-gnd)/sv:1);
           if(!(mh>2))addSeg(T,ax,az,bx,bz);}});
         if(tower){const sh=yTop<y1?0.62+0.12*hsh(bi,65):1,rr=[];for(let q=0;q<4;q++)rr.push([cx+(ring[q*2]-cx)*sh,cz+(ring[q*2+1]-cz)*sh]);
@@ -2133,6 +2135,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
             quad(G,ax+ox,az+oz,bx+ox,bz+oz,y1-0.5,y1+0.6,0.02,0.04,0.02,0.04);}}}};for(const bi of bl){_bf(bi);if(performance.now()-__t>3){yield;__t=performance.now();}}
       const put=(A,Uv,I,M,Cc)=>{if(!I.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(A,3));if(Uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(Uv,2));if(Cc)g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.setIndex(I);g.computeVertexNormals();
         const m=new THREE.Mesh(g,M);m.position.set(x0,0,z0);m.castShadow=true;m.receiveShadow=true;scene.add(m);T.dobj.push(m);};
+      if(window.__toponimi)try{for(const o of __toponimi(T,DOORS,SP,x0,z0)){scene.add(o);T.objs.push(o);}}catch(e){console.warn('toponimi',e);}
       GG.forEach((G,k)=>put(G.P,G.U,G.I,FAC[k][0],G.C));put(G1.P,G1.U,G1.I,stoneM,G1.C);put(GB.P,GB.U,GB.I,baseFloorM,GB.C);put(RP,null,RI,roofM,RC);put(TP,TU,TI,tileRoofVM,TC);put(DP,DU,DI,darkRoofM);put(XP,XU,XI,snowRoofM);put(SP,SU,SI,shopM);put(AP,null,AI,awnM,AC);for(let kk=0;kk<3;kk++)put(NPa[kk],NUa[kk],NIa[kk],NEON.ms[kk]);put(LGP,LGU,LGI,LOGO);put(PSP,PSU,PSI,POSTER);T.deh=DH.length?DH:null;if(ENT.length){const by={};const G0=new THREE.BoxGeometry(1,1,1),mm=new THREE.Mesh(G0),M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),UPv=new THREE.Vector3(0,1,0);for(const[M,w,hh,d,x,y,z,ry]of ENT){M4.compose(new THREE.Vector3(x,y,z),Q.setFromAxisAngle(UPv,ry),new THREE.Vector3(w,hh,d));(by[M]||(by[M]=[])).push(gBake(mm,M4));}for(const k in by){const me=new THREE.Mesh(gMerge(by[k]),ENTM[k]);me.castShadow=true;me.receiveShadow=true;scene.add(me);T.objs.push(me);}}TOWERX(T,CRP,SPI,x0,z0);}
     yield;__t=performance.now();
     // alberi veri (censimento e filari)
