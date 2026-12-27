@@ -25,6 +25,11 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
       g.strokeStyle='#2a2a2a';g.lineWidth=5;g.strokeRect(10,y+10,492,108);
       let t=n.toUpperCase(),fs=50;g.fillStyle='#1c1c1c';g.textAlign='center';g.textBaseline='middle';do{g.font='700 '+fs+'px Georgia, "Times New Roman", serif';fs-=2;}while(g.measureText(t).width>460&&fs>20);g.fillText(t,256,y+67);});});
   const H0=(x,z)=>{NW.yh=NaN;const h=NW.H(x,z);return h;};
+  // (v231) cavi tesi fra le facciate con la lampada sospesa a metà, nelle vie strette dei centri storici
+  const wireM=new THREE.LineBasicMaterial({color:0x2b2b2b});
+  const shadeG=new THREE.CylinderGeometry(0.12,0.42,0.32,12,1,true).translate(0,-0.16,0),bulbG=new THREE.SphereGeometry(0.13,8,6).translate(0,-0.28,0);
+  const shadeM=new THREE.MeshStandardMaterial({color:0x3a3d40,metalness:0.6,roughness:0.4,side:THREE.DoubleSide}),bulbM=new THREE.MeshStandardMaterial({color:0xfff0c8,emissive:0xffd890,emissiveIntensity:0,toneMapped:false});
+  window.__topoBulb=bulbM;
   function build(T,DOORS,SP,sx0,sz0){const out=[],x0=T.i*TS,z0=T.j*TS,tk=T.i+','+T.j;
     // ---------- targhe agli incroci ----------
     const J=JT.get(tk);if(J&&J.length){const names=[...new Set(J.map(j=>j.R.n))].slice(0,16),tex=nameTex(names),M=new THREE.MeshStandardMaterial({map:tex,roughness:0.6});
@@ -56,6 +61,20 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
         const c=(n-1)%20,r=((n-1)/20)|0,u0=c/20,u1=(c+1)/20,v1=1-r/20,v0=1-(r+1)/20;
         const sI=P.length/3;P.push(cx-rx*w/2,cy-h/2,cz-rz*w/2,cx+rx*w/2,cy-h/2,cz+rz*w/2,cx-rx*w/2,cy+h/2,cz-rz*w/2,cx+rx*w/2,cy+h/2,cz+rz*w/2);U.push(u0,v0,u1,v0,u0,v1,u1,v1);I.push(sI,sI+1,sI+2,sI+1,sI+3,sI+2);}
       if(I.length){const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));G.setIndex(I);G.computeVertexNormals();out.push(new THREE.Mesh(G,numM));}}
+    // ---------- cavi e lampade sospese ----------
+    {const S=window.__simb;if(S&&!S.grid)S.bInit();const LP=[],lamps=[];
+      for(const R of NW.roads){if(!okR(R)||R.c<5||R.w>9.5)continue;const xb=R.X,zb=R.Z;let inT=false;for(let i=0;i<R.N;i+=4)if(xb[i]>=x0&&xb[i]<x0+TS&&zb[i]>=z0&&zb[i]<z0+TS){inT=true;break;}if(!inT)continue;
+        for(let s=11;s<R.cum[R.N-1]-11;s+=24){let i=0;while(i<R.N-2&&R.cum[i+1]<s)i++;const L=R.cum[i+1]-R.cum[i]||1,t=(s-R.cum[i])/L,x=xb[i]+(xb[i+1]-xb[i])*t,z=zb[i]+(zb[i+1]-zb[i])*t;
+          if(x<x0||x>=x0+TS||z<z0||z>=z0+TS)continue;const C=NW.cityAt(x,z);if(!C||Math.hypot(x-C.wx,z-C.wz)>C.r1*0.55)continue;
+          const tx=(xb[i+1]-xb[i])/L,tz=(zb[i+1]-zb[i])/L,nx=-tz,nz=tx;
+          // facciata a una distanza fra 3 e 9 m dal bordo, da tutti e due i lati
+          let dA=0,dB=0;for(let d=R.w/2+2;d<R.w/2+9;d+=0.7){if(!dA&&S.nearB(x+nx*d,z+nz*d,0.2))dA=d;if(!dB&&S.nearB(x-nx*d,z-nz*d,0.2))dB=d;}if(!dA||!dB)continue;
+          if(NW.near(x,z,12).some(o=>o.R!==R))continue;   // non sopra gli incroci
+          const g=H0(x,z),ya=g+7.2,ax=x+nx*dA,az=z+nz*dA,bx=x-nx*dB,bz=z-nz*dB;let px=ax,pz=az,py=ya;
+          for(let k=1;k<=10;k++){const u=k/10,qx=ax+(bx-ax)*u,qz=az+(bz-az)*u,qy=ya-0.7*4*u*(1-u);LP.push(px,py,pz,qx,qy,qz);px=qx;pz=qz;py=qy;}
+          const mx=(ax+bx)/2,mz=(az+bz)/2,my=ya-0.7;LP.push(mx,my,mz,mx,my-0.35,mz);lamps.push([mx,my-0.35,mz]);}}
+      if(LP.length){const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(LP,3));out.push(new THREE.LineSegments(G,wireM));
+        const a=new THREE.InstancedMesh(shadeG,shadeM,lamps.length),b=new THREE.InstancedMesh(bulbG,bulbM,lamps.length),M=new THREE.Matrix4();lamps.forEach(([x,y,z],k)=>{M.makeTranslation(x,y,z);a.setMatrixAt(k,M);b.setMatrixAt(k,M);});out.push(a,b);}}
     NW.yh=NaN;return out;}
   window.__toponimi=(T,D,S,a,b)=>build(T,D,S,a,b);window.__topoJT=JT;
   return {build,JT};}catch(e){console.warn('toponomastica',e);return null;}})();
