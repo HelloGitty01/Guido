@@ -303,7 +303,7 @@ function buildCarLOD(){CARLOD.inst=true;}
 // fari del traffico di notte: una macchia di luce sull'asfalto davanti a ogni auto in marcia, tutte in un'unica mesh
 // (v232) fasci di luce nell'aria (lampioni, fari): coni trasparenti additivi che non scrivono nella profondità,
 // intensi vicino alla lampada, sfumati verso il fondo (che resta sollevato da terra) e verso i bordi (in base all'angolo di vista), svaniscono con la distanza
-const VOLK={value:0};if(QG.volT===undefined)QG.volT=CFG.vol===false?-1:QG.lo?0:QG.hi?2:1;
+const VOLK={value:0},STREAKK={value:0};if(QG.volT===undefined)QG.volT=CFG.vol===false?-1:QG.lo?0:QG.hi?2:1;
 const VOLGEO=new THREE.CylinderGeometry(0.03,1,1,18,1,true).translate(0,-0.5,0);
 function volMat(col,far){return new THREE.ShaderMaterial({uniforms:{uK:VOLK,uC:{value:new THREE.Color(col)},uF:{value:far}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false,fog:false,
   vertexShader:`varying float vT;varying vec3 vN,vV;

@@ -835,7 +835,15 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
   const lampHeadG=new THREE.BoxGeometry(0.7,0.16,0.32).translate(1.6,7.42,0),lampPoleM=new THREE.MeshStandardMaterial({color:0x4a4f55,metalness:0.6,roughness:0.45}),lampHeadM=new THREE.MeshStandardMaterial({color:0xdddddd,emissive:0xffd28a,emissiveIntensity:0});
   const poolTex=canvasTex(64,(g,n)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,214,150,1)');gr.addColorStop(0.35,'rgba(255,200,130,0.55)');gr.addColorStop(0.7,'rgba(255,190,120,0.15)');gr.addColorStop(1,'rgba(255,190,120,0)');g.fillStyle=gr;g.fillRect(0,0,n,n);});
   const poolM=new THREE.MeshBasicMaterial({map:poolTex,transparent:true,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-10,polygonOffsetUnits:-20,toneMapped:false}),poolG=new THREE.CircleGeometry(7.2,24).rotateX(-Math.PI/2);poolM.visible=false;   /* (v220) chiazze più larghe e luminose: la notte non è più uniforme */
-  const lampVolM=volMat(0xffd6a0,75);window.__lampVolM=lampVolM;   /* (v232) cono di luce sotto ogni lampione */
+  const lampVolM=volMat(0xffd6a0,75);window.__lampVolM=lampVolM;
+  // (v233) riflesso del lampione sull'asfalto bagnato: una striscia di luce che dal piede del lampione si allunga verso chi guarda
+  // (la direzione si calcola nello shader, nessun lavoro per fotogramma); si vede solo di notte con la pioggia (STREAKK)
+  const streakG=new THREE.PlaneGeometry(1,1).translate(0,0.5,0);
+  const streakM=new THREE.ShaderMaterial({uniforms:{uK:STREAKK,uC:{value:new THREE.Color(0xffc887)}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,fog:false,polygonOffset:true,polygonOffsetFactor:-12,polygonOffsetUnits:-24,
+    vertexShader:`varying vec2 vU;varying float vD;void main(){vec3 o=(instanceMatrix*vec4(0.0,0.0,0.0,1.0)).xyz;vec2 dv=cameraPosition.xz-o.xz;float L=length(dv);vec2 f=dv/max(L,0.001),r=vec2(-f.y,f.x);
+      float len=min(L*0.8,4.0+L*0.35);vec2 p=o.xz+r*position.x*(0.7+0.03*L)+f*position.y*len;vec4 mv=viewMatrix*vec4(p.x,o.y,p.y,1.0);vU=uv;vD=L;gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`uniform float uK;uniform vec3 uC;varying vec2 vU;varying float vD;void main(){float a=uK*(1.0-abs(vU.x*2.0-1.0));a*=a;a*=smoothstep(0.0,0.08,vU.y)*pow(1.0-vU.y,1.4)*(1.0-smoothstep(45.0,70.0,vD))*smoothstep(3.0,8.0,vD);
+      a*=0.75+0.25*sin(vU.y*40.0+vD);gl_FragColor=vec4(uC*a,1.0);}`});   /* (v232) cono di luce sotto ogni lampione */
   const lampGlowM=new THREE.PointsMaterial({map:poolTex,size:3.2,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:true,toneMapped:false});
   function furniture(T){const x0=T.i*TS,z0=T.j*TS,l=segT.get(T.key);if(!l)return;const LP=[],MH=[];
     for(let q=0;q<l.length;q+=2){const R=NW.roads[l[q]],i=l[q+1];if(!NW.swRoad(R)||!NW.cityAt(R.X[i],R.Z[i]))continue;const a=R.cum[i],b=R.cum[i+1],L=b-a;if(L<0.5)continue;
@@ -849,6 +857,7 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
       ip.castShadow=true;[ip,ih,io].forEach(m=>{scene.add(m);T.dobj.push(m);});
       {const P=new Float32Array(LP.length*3);LP.forEach(([x,y,z,rot],k)=>{const c=Math.cos(rot),sn=Math.sin(rot);P[k*3]=x+c*1.6;P[k*3+1]=y+7.3;P[k*3+2]=z-sn*1.6;});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));const pt=new THREE.Points(g,lampGlowM);scene.add(pt);T.dobj.push(pt);
         const iv=new THREE.InstancedMesh(VOLGEO,lampVolM,LP.length);iv.renderOrder=4;LP.forEach(([x,y,z,rot,gx,gz,gh],k)=>{const hh=Math.max(3,y+7.3-gh-0.9);M4.compose(V.set(P[k*3],P[k*3+1]-0.05,P[k*3+2]),Q.identity(),V2.set(3.3,hh,3.3));iv.setMatrixAt(k,M4);});iv.computeBoundingSphere&&0;iv.frustumCulled=false;scene.add(iv);T.dobj.push(iv);
+        const isr=new THREE.InstancedMesh(streakG,streakM,LP.length);LP.forEach(([x,y,z,rot,gx,gz,gh],k)=>{M4.makeTranslation(P[k*3],gh+0.09,P[k*3+2]);isr.setMatrixAt(k,M4);});isr.frustumCulled=false;isr.renderOrder=3;scene.add(isr);T.dobj.push(isr);
         T.lampP=P;}}
     if(MH.length){const im=new THREE.InstancedMesh(manG,manM,MH.length);MH.forEach(([x,y,z],k)=>im.setMatrixAt(k,M4.compose(V.set(x,y,z),Q.identity(),S1)));scene.add(im);T.dobj.push(im);}}
   const RLS=(NW.J.rails||[]).map(([k,p])=>({k,p})),railT=new Map();RLS.forEach((R,ri)=>{for(let i=0;i<R.p.length/2-1;i++){const k=tk(Math.floor((R.p[i*2]+R.p[i*2+2])/2/TS),Math.floor((R.p[i*2+1]+R.p[i*2+3])/2/TS));let l=railT.get(k);if(!l)railT.set(k,l=[]);l.push(ri,i);}});

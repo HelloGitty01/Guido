@@ -206,6 +206,14 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Riflessi, pioggia nei fasci, controluce (v233).**
+  - Riflessi dei lampioni sull'asfalto bagnato: in 14 (`furniture`) una `InstancedMesh` di strisce per mattonella; lo shader allunga ogni striscia dal piede del lampione verso la telecamera (nessun lavoro per fotogramma). Intensità `STREAKK` (04) = livello notte × `PUD` × 1,5.
+  - `RAINL` (14f): 700 gocce luminose (`LineSegments` con colori per vertice, additive) nei coni dei 4 lampioni o lampade sospese più vicini, con la pioggia di notte. Non c'è su telefoni e computer leggeri.
+  - `GLARE` (14f, casella «Bagliore controluce»):
+    - sole basso (<29°) davanti: alone che usa la profondità, così palazzi e colline lo coprono, e 5 riflessi dell'obiettivo sulla linea sole-centro;
+    - i riflessi si spengono se il sole è coperto, con un controllo ogni 0,2 s lungo la sua direzione (terreno, palazzi solo sotto i 22 m dal suolo);
+    - di notte, fari delle auto che vengono incontro entro 90 m: alone con striscia orizzontale, coperto anch'esso dagli ostacoli.
+  - Luci vere (`CITYL`) più deboli: più luci vicine si sommavano e sbiancavano le facciate.
 - **Luce, ombre e aspetto da film (v232).**
   - Ombre: `shadowSnap()` (10) sposta l'area delle ombre a passi di un texel e calcola `normalBias=0,55×texel`, `bias=-0,00025` (la qualità automatica cambia mappa e area); in velocità (>50 km/h) la mappa si aggiorna a ogni fotogramma (13).
   - Notte: finestre con tinte e intensità diverse (`winCol` in 14); quarta famiglia di neon «guasta» (`NEON.ms[3]`, ~9% delle insegne, sfarfallii con `_rnd`, non col generatore a seme). `js/14f_luci.js`: `CITYL`, 4 (6 in alta qualità) `PointLight` fisse che si spostano su lampioni (`T.lampP`), neon (`T.neon`) e lampade sospese (`T.hangL`) più vicini; numero deciso all'avvio, assenti su telefoni e computer leggeri.
