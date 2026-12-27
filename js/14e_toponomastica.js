@@ -73,8 +73,9 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
           const g=H0(x,z),ya=g+7.2,ax=x+nx*dA,az=z+nz*dA,bx=x-nx*dB,bz=z-nz*dB;let px=ax,pz=az,py=ya;
           for(let k=1;k<=10;k++){const u=k/10,qx=ax+(bx-ax)*u,qz=az+(bz-az)*u,qy=ya-0.7*4*u*(1-u);LP.push(px,py,pz,qx,qy,qz);px=qx;pz=qz;py=qy;}
           const mx=(ax+bx)/2,mz=(az+bz)/2,my=ya-0.7;LP.push(mx,my,mz,mx,my-0.35,mz);lamps.push([mx,my-0.35,mz]);}}
+      T.hangL=lamps.length?lamps.flat():null;
       if(LP.length){const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(LP,3));out.push(new THREE.LineSegments(G,wireM));
-        const a=new THREE.InstancedMesh(shadeG,shadeM,lamps.length),b=new THREE.InstancedMesh(bulbG,bulbM,lamps.length),M=new THREE.Matrix4();lamps.forEach(([x,y,z],k)=>{M.makeTranslation(x,y,z);a.setMatrixAt(k,M);b.setMatrixAt(k,M);});out.push(a,b);}}
+        const a=new THREE.InstancedMesh(shadeG,shadeM,lamps.length),b=new THREE.InstancedMesh(bulbG,bulbM,lamps.length),M=new THREE.Matrix4();lamps.forEach(([x,y,z],k)=>{M.makeTranslation(x,y,z);a.setMatrixAt(k,M);b.setMatrixAt(k,M);});out.push(a,b);if(window.__lampVolM){const v=new THREE.InstancedMesh(VOLGEO,__lampVolM,lamps.length),S=new THREE.Matrix4();lamps.forEach(([x,y,z],k)=>{M.makeTranslation(x,y-0.3,z).multiply(S.makeScale(2.4,Math.max(3,y-0.3-H0(x,z)-1),2.4));v.setMatrixAt(k,M);});v.frustumCulled=false;v.renderOrder=4;out.push(v);}}}
     NW.yh=NaN;return out;}
   window.__toponimi=(T,D,S,a,b)=>build(T,D,S,a,b);window.__topoJT=JT;
   return {build,JT};}catch(e){console.warn('toponomastica',e);return null;}})();

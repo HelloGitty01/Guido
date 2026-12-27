@@ -76,7 +76,7 @@ ${nat?`float l=dot(c,vec3(0.2126,0.7152,0.0722));
   float gx=max(0.0,c.g-max(c.r,c.b));c.g-=gx*0.35;c.r+=gx*0.12;
   c=mix(vec3(l),c,0.76);
   float sh=1.0-smoothstep(0.0,0.45,l),hi=smoothstep(0.35,0.95,l);
-  c*=mix(vec3(1.0),vec3(0.95,0.985,1.06),sh*0.9);c*=mix(vec3(1.0),vec3(1.045,1.0,0.93),hi*0.85);   /* come nei film: ombre verso l'azzurro, luci verso l'oro */
+  c*=mix(vec3(1.0),vec3(0.93,1.0,1.04),sh*0.9);c*=mix(vec3(1.0),vec3(1.045,1.0,0.93),hi*0.85);   /* come nei film: ombre verso l'azzurro, luci verso l'oro */
   c=c*0.94+0.018;c=c/(1.0+max(0.0,l-0.72)*0.3);`:''}
   return c;}`;
 document.body.classList.toggle('natcol',nat);THREE.ShaderChunk.tonemapping_fragment=`#if defined( TONE_MAPPING )
@@ -276,13 +276,28 @@ const PERF={on:false,el:null,t:[],last:0,acc:0,tags:[],hitch:[],calls:0,tris:0,c
 // ================= (v221) BAGLIORE DELLE LUCI: la scena si disegna in una texture, le parti più luminose si sfocano a 1/4 della risoluzione e si sommano =================
 // Solo WebGL2 (serve l'antialiasing nella texture) e non sui telefoni; la qualità automatica lo spegne ai primi gradini. La texture ha la stessa codifica dello schermo,
 // così i materiali non vengono compilati una seconda volta.
+// (v232) aspetto da film, regolabile dal pannello «Regola immagine» (F7): valori salvati nel browser.
+// L'esposizione vale sempre; viraggio (ombre petrolio, luci arancio), contrasto a S, vignettatura e grana si applicano nell'ultimo passaggio del bagliore.
+// Senza bagliore (computer lenti) vignettatura e grana sono un livello sopra lo schermo e il viraggio resta quello fisso dei materiali.
+const GRADE_DEF={exp:1,sh:0.45,hi:0.4,con:0.18,vig:0.3,grain:0.03};
+const GRADE=(()=>{let v={};try{v=JSON.parse(localStorage.getItem('sim_grade')||'{}');}catch(e){}return Object.assign({},GRADE_DEF,v);})();
+const GRU={g1:{value:new THREE.Vector4()},g2:{value:new THREE.Vector4()}};
+function gradeSync(){GRU.g1.value.set(GRADE.sh,GRADE.hi,GRADE.con,GRADE.vig);GRU.g2.value.set(GRADE.grain,0,0,0);}gradeSync();
 const BLOOM=(()=>{const ok=!!renderer.capabilities.isWebGL2&&!MOBILE&&!LIGHT;let W=0,H=0,rtM=null,rtA=null,rtB=null;const V2=new THREE.Vector2();
   const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),qs=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2));q.frustumCulled=false;qs.add(q);
   const VS='varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
   const mk=(u,fs)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:VS,fragmentShader:fs,depthTest:false,depthWrite:false,toneMapped:false});
   const mBr=mk({t:{value:null},th:{value:0.75}},'uniform sampler2D t;uniform float th;varying vec2 vU;void main(){vec3 c=texture2D(t,vU).rgb;float l=max(c.r,max(c.g,c.b));float k=smoothstep(th,th+0.22,l);gl_FragColor=vec4(c*k,1.0);}');
   const mBl=mk({t:{value:null},d:{value:new THREE.Vector2()}},'uniform sampler2D t;uniform vec2 d;varying vec2 vU;void main(){vec3 s=texture2D(t,vU).rgb*0.227;s+=(texture2D(t,vU+d*1.385).rgb+texture2D(t,vU-d*1.385).rgb)*0.316;s+=(texture2D(t,vU+d*3.231).rgb+texture2D(t,vU-d*3.231).rgb)*0.07;gl_FragColor=vec4(s,1.0);}');
-  const mCo=mk({t:{value:null},b:{value:null},k:{value:0.5}},'uniform sampler2D t;uniform sampler2D b;uniform float k;varying vec2 vU;void main(){vec3 c=texture2D(t,vU).rgb,g=texture2D(b,vU).rgb;gl_FragColor=vec4(c+g*k*(1.0-c*0.5),1.0);}');
+  const mCo=mk({t:{value:null},b:{value:null},k:{value:0.5},g1:GRU.g1,g2:GRU.g2,asp:{value:1}},`uniform sampler2D t;uniform sampler2D b;uniform float k,asp;uniform vec4 g1,g2;varying vec2 vU;
+    float gh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+    void main(){vec3 c=texture2D(t,vU).rgb,g=texture2D(b,vU).rgb;c=c+g*k*(1.0-c*0.5);
+      float l=dot(c,vec3(0.2126,0.7152,0.0722)),sh=1.0-smoothstep(0.0,0.5,l),hi=smoothstep(0.45,1.0,l);
+      c*=mix(vec3(1.0),vec3(0.86,1.0,1.04),g1.x*sh);c*=mix(vec3(1.0),vec3(1.08,1.0,0.88),g1.y*hi);
+      vec3 cc=clamp(c,0.0,1.0);c=mix(c,cc*cc*(3.0-2.0*cc),g1.z);
+      vec2 d=vU-0.5;d.x*=asp;c*=1.0-g1.w*smoothstep(0.3,0.85,length(d));
+      c+=(gh(gl_FragCoord.xy+fract(g2.y)*97.0)-0.5)*g2.x*(1.0-0.6*l);
+      gl_FragColor=vec4(c,1.0);}`);
   const pass=(m,to)=>{q.material=m;renderer.setRenderTarget(to);renderer.render(qs,cam);};
   function size(){renderer.getDrawingBufferSize(V2);if(V2.x===W&&V2.y===H&&rtM)return;W=V2.x;H=V2.y;[rtM,rtA,rtB].forEach(r=>r&&r.dispose());
     rtM=new THREE.WebGLMultisampleRenderTarget(W,H,{format:THREE.RGBAFormat});rtM.samples=4;rtM.texture.encoding=THREE.sRGBEncoding;
@@ -291,5 +306,5 @@ const BLOOM=(()=>{const ok=!!renderer.capabilities.isWebGL2&&!MOBILE&&!LIGHT;let
     render(scene,camera){size();renderer.setRenderTarget(rtM);renderer.render(scene,camera);const IR=renderer.info.render,c0=IR.calls,t0=IR.triangles,p0=IR.points,l0=IR.lines;const night=typeof NIGHT!=='undefined'&&(NIGHT||DAYLV<0.35);
       mBr.uniforms.t.value=rtM.texture;mBr.uniforms.th.value=night?0.74:0.88;pass(mBr,rtA);
       const w=rtA.width,h=rtA.height;for(const s of[1,2.2]){mBl.uniforms.t.value=rtA.texture;mBl.uniforms.d.value.set(s/w,0);pass(mBl,rtB);mBl.uniforms.t.value=rtB.texture;mBl.uniforms.d.value.set(0,s/h);pass(mBl,rtA);}
-      mCo.uniforms.t.value=rtM.texture;mCo.uniforms.b.value=rtA.texture;mCo.uniforms.k.value=night?0.6:0.32;pass(mCo,null);IR.calls=c0;IR.triangles=t0;IR.points=p0;IR.lines=l0;}};})();
+      mCo.uniforms.t.value=rtM.texture;mCo.uniforms.b.value=rtA.texture;mCo.uniforms.k.value=night?0.6:0.32;mCo.uniforms.asp.value=W/H;GRU.g2.value.y+=0.618;pass(mCo,null);IR.calls=c0;IR.triangles=t0;IR.points=p0;IR.lines=l0;}};})();
 window.__bloom=BLOOM;window.__shon=SHON;

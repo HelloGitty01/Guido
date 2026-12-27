@@ -26,6 +26,16 @@ function reliefOf(tex,str){if(!tex||!tex.image||!tex.image.getContext||QG.lo)ret
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const l=L[y*W+(x-1+W)%W],r=L[y*W+(x+1)%W],u=L[((y-1+H)%H)*W+x],b=L[((y+1)%H)*W+x];let nx=(l-r)*str,ny=(b-u)*str,nz=1;const n=Math.hypot(nx,ny,nz);const j=(y*W+x)*4;
     q[j]=(nx/n*0.5+0.5)*255;q[j+1]=(ny/n*0.5+0.5)*255;q[j+2]=(nz/n*0.5+0.5)*255;q[j+3]=255;}
   g.putImageData(im,0,0);const t=new THREE.CanvasTexture(o);t.wrapS=tex.wrapS;t.wrapT=tex.wrapT;t.repeat.copy(tex.repeat);t.anisotropy=tex.anisotropy;_nmC.set(key,t);return t;}
+// (v232) pozzanghere: con la pioggia l'asfalto non diventa lucido tutto uguale, ma a chiazze (rumore in coordinate del mondo):
+// nelle pozze quasi specchio, più scure, senza rilievo; fuori solo un po' più lucido. PUD.value = intensità della pioggia (0…1)
+const PUD={value:0};
+function puddleHook(m){if(!m||m.userData.pud)return m;m.userData.pud=1;const ob=m.onBeforeCompile,ck=m.customProgramCacheKey;
+  m.onBeforeCompile=function(sh,r){ob.call(this,sh,r);sh.uniforms.uPud=PUD;
+    sh.vertexShader='varying vec2 vPw;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvPw=(modelMatrix*vec4(transformed,1.0)).xz;');
+    sh.fragmentShader='uniform float uPud;varying vec2 vPw;\nfloat pdH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat pdN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(pdH(i),pdH(i+vec2(1,0)),f.x),mix(pdH(i+vec2(0,1)),pdH(i+vec2(1,1)),f.x),f.y);}\n'+sh.fragmentShader
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat pdM=0.0;if(uPud>0.01){float n=pdN(vPw*0.16)*0.65+pdN(vPw*0.53+7.3)*0.35;pdM=smoothstep(0.6-0.12*uPud,0.68-0.12*uPud,n)*smoothstep(0.15,0.6,uPud);roughnessFactor=mix(roughnessFactor,0.04,pdM);diffuseColor.rgb*=1.0-0.35*pdM;}')
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize(vNormal),pdM));');};
+  m.customProgramCacheKey=function(){return ck.call(this)+'|pud';};m.needsUpdate=true;return m;}
 function addRelief(m,str,ns){if(!m||!m.map||m.normalMap)return m;const t=reliefOf(m.map,str);if(t){m.normalMap=t;m.normalScale=new THREE.Vector2(ns||0.7,ns||0.7);m.needsUpdate=true;}return m;}
 function canvasTex(size,draw){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;}
 const grassTex=canvasTex(512,(g,n)=>{g.fillStyle='#6a8644';g.fillRect(0,0,n,n);
@@ -43,7 +53,7 @@ const dirtTex=canvasTex(256,(g,n)=>{g.fillStyle='#8a7354';g.fillRect(0,0,n,n);fo
   for(let i=0;i<120;i++){g.fillStyle='rgba(200,190,170,.5)';g.beginPath();g.arc(Math.random()*n,Math.random()*n,1+Math.random()*2.5,0,7);g.fill();}});
 const fieldTex=(a,b)=>canvasTex(128,(g,n)=>{g.fillStyle=a;g.fillRect(0,0,n,n);for(let y=0;y<n;y+=8){g.fillStyle=b;g.fillRect(0,y,n,3);}for(let i=0;i<1500;i++){g.fillStyle='rgba(0,0,0,.06)';g.fillRect(Math.random()*n,Math.random()*n,1.5,1.5);}});
 function uvScale(geo,su,sv){const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*su,uv.getY(i)*sv);return geo;}
-const roadMat=mat(0xffffff,{map:aTex,roughness:0.95});
+const roadMat=puddleHook(mat(0xffffff,{map:aTex,roughness:0.95}));
 const groundM=mat(0xffffff,{map:grassTex,roughness:1});
 (WORLD_IT?[]:[[-4500,L+3,-4500,4500],[2700,5000,-4500,4500],[L+3,2700,-4500,-1300],[L+3,2700,1300,4500]]).forEach(([x0,x1,z0,z1])=>{const w=x1-x0,d=z1-z0;
   const gm=new THREE.Mesh(uvScale(new THREE.PlaneGeometry(w,d,Math.ceil(w/150),Math.ceil(d/150)),w/9,d/9),groundM);gm.rotation.x=-Math.PI/2;gm.position.set((x0+x1)/2,-0.03,(z0+z1)/2);gm.receiveShadow=true;scene.add(gm);});

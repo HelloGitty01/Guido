@@ -369,7 +369,8 @@ const AUTOQ={base:QG.pr,lvl:0,sc:1,t:[],acc:0,cool:0,good:0,last:0,mir:QG.mir,sh
     // (v202) gradini per schede video lente: risoluzione più bassa e nebbia più vicina (oltre la nebbia zone e terreno lontano non si disegnano)
     {pr:0.5,vk:0.8},{pr:0.47,vk:0.65},{pr:0.44,vk:0.5}],
   apply(){const S=this.STEPS,L=this.lvl;let pr=1,mir=1,sh=this.shBase,shR=45,tr=0,pd=380,se=2,mf=200,so=0,ck=1,vk=1;for(let k=0;k<=L;k++){const s=S[k];if(s.pr)pr=s.pr;if(s.mir)mir=s.mir;if(s.sh)sh=Math.min(this.shBase,s.sh);if(s.shR)shR=s.shR;if(s.tr)tr=s.tr;if(s.pd)pd=s.pd;if(s.se)se=s.se;if(s.mf)mf=s.mf;if(s.so)so=1;if(s.ck)ck=s.ck;if(s.vk)vk=s.vk;}QG.carK=ck;if(QG.viewK!==vk){QG.viewK=vk;try{if(typeof applyEnv==='function')applyEnv(true);}catch(e){}}
-    QG.propD=pd;QG.shE=se;if(rearCam.far!==mf){rearCam.far=mf;rearCam.updateProjectionMatrix();}
+    QG.propD=pd;QG.shE=se;QG.volT=CFG.vol===false?-1:L<=3?2:L<=6?1:0;   /* (v232) fasci di luce: lontani, vicini, solo i propri fari */
+if(rearCam.far!==mf){rearCam.far=mf;rearCam.updateProjectionMatrix();}
     if(pr!==this.sc){this.sc=pr;renderer.setPixelRatio(this.base*pr);renderer.setSize(innerWidth,innerHeight);if(typeof ckLayout==='function'&&CKO.on)ckLayout();}
     QG.mir=Math.max(this.mir,mir);
     if(sun.shadow.mapSize.x!==sh){sun.shadow.mapSize.set(sh,sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}}
@@ -381,8 +382,10 @@ const AUTOQ={base:QG.pr,lvl:0,sc:1,t:[],acc:0,cool:0,good:0,last:0,mir:QG.mir,sh
     this.t.push(d);this.acc+=d;const probe=!started,win=probe?1200:3000;if(this.acc<win)return;
     const T=this.t.slice().sort((a,b)=>a-b),med=T[T.length>>1],fps=1000/med;this.t.length=0;this.acc=0;this.fps=fps;if(this.tr===undefined&&window.HDTQ)this.apply();
     if(this.cool>0){this.cool--;return;}
-    if(fps<45&&this.lvl<this.STEPS.length-1){this.lvl+=fps<30?2:1;this.lvl=Math.min(this.lvl,this.STEPS.length-1);this.good=0;this.apply();this.cool=probe?0:1;}
-    else if(fps>57&&this.lvl>0){if(++this.good>=(probe?1:2)){this.lvl--;this.good=0;this.apply();this.cool=probe?0:2;}}
+    // (v232) obiettivo: 60 sui computer, 30 sui telefoni (prima anche i telefoni puntavano a 45 e scendevano inutilmente al minimo)
+    const LO=MOBILE?28:45,HI=MOBILE?40:57;
+    if(fps<LO&&this.lvl<this.STEPS.length-1){this.lvl+=fps<LO*0.66?2:1;this.lvl=Math.min(this.lvl,this.STEPS.length-1);this.good=0;this.apply();this.cool=probe?0:1;}
+    else if(fps>HI&&this.lvl>0){if(++this.good>=(probe?1:2)){this.lvl--;this.good=0;this.apply();this.cool=probe?0:2;}}
     else this.good=0;},
   tick(){}};
 AUTOQ.init();
@@ -391,8 +394,9 @@ AUTOQ.init();
 window.__bench=null;const BENCH={want:false,on:false,k:-1,t:0,ms:[],res:[],sv:null,
   CF:[['Com\'è ora',()=>{}],['Senza specchietti',()=>{QG.noMir=1;}],['Risoluzione al 50%',()=>{renderer.setPixelRatio(AUTOQ.base*AUTOQ.sc*0.5);renderer.setSize(innerWidth,innerHeight);}],
     ['Vista a 600 m',()=>{camera.far=600;camera.updateProjectionMatrix();QG.propD=150;}],['Qualità automatica al minimo',()=>{BENCH.sv.lvl=AUTOQ.lvl;AUTOQ.lvl=AUTOQ.STEPS.length-1;AUTOQ.apply();}],['Vista esterna',()=>{view=BENCH.sv.view==='cockpit'?'chase':'cockpit';applyView();}],
+    ['Senza ombre',()=>{sun.castShadow=false;}],['Senza bagliore',()=>{QG.noBloom=1;}],['Senza fasci di luce',()=>{BENCH.sv.vt=QG.volT;QG.volT=-1;}],
     ['Tutto ridotto insieme',()=>{QG.noMir=1;renderer.setPixelRatio(AUTOQ.base*AUTOQ.sc*0.5);renderer.setSize(innerWidth,innerHeight);camera.far=600;camera.updateProjectionMatrix();QG.propD=150;}]],
-  restore(){const s=this.sv;if(s.lvl!==undefined){AUTOQ.lvl=s.lvl;delete s.lvl;AUTOQ.apply();}QG.noMir=0;renderer.setPixelRatio(s.pr);renderer.setSize(innerWidth,innerHeight);camera.far=s.far;camera.updateProjectionMatrix();QG.propD=s.pd;if(view!==s.view){view=s.view;applyView();}if(typeof ckLayout==='function'&&CKO.on)ckLayout();},
+  restore(){const s=this.sv;sun.castShadow=s.sh;QG.noBloom=0;if(s.vt!==undefined){QG.volT=s.vt;delete s.vt;}if(s.lvl!==undefined){AUTOQ.lvl=s.lvl;delete s.lvl;AUTOQ.apply();}QG.noMir=0;renderer.setPixelRatio(s.pr);renderer.setSize(innerWidth,innerHeight);camera.far=s.far;camera.updateProjectionMatrix();QG.propD=s.pd;if(view!==s.view){view=s.view;applyView();}if(typeof ckLayout==='function'&&CKO.on)ckLayout();},
   start(){this.wm=0;this.pt=null;PT.on=false;this.sv={sh:sun.castShadow,pr:renderer.getPixelRatio(),far:camera.far,pd:QG.propD,view};this.on=true;this.want=false;this.k=-1;this.res=[];this.t=-3;this.ms=[];this.cpu=[];
     },
   frame(now){
@@ -412,7 +416,10 @@ window.__bench=null;const BENCH={want:false,on:false,k:-1,t:0,ms:[],res:[],sv:nu
   show(){let o=document.getElementById('benchOv');if(!o){o=document.createElement('div');o.id='benchOv';document.body.appendChild(o);}
     let gpu='?';try{const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');gpu=(x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)).replace(/ANGLE \(|\)$/g,'');}catch(e){}
     const b=this.res[0]||[0,1],rows=this.res.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1].toFixed(1)+'</b></td><td>'+(r[1]/Math.max(0.01,b[1])).toFixed(1)+'×</td><td>'+r[2].toFixed(1)+' ms</td><td>'+r[3].toFixed(0)+' ms</td><td>'+(r[3]>22&&r[2]<r[3]*0.6?'scheda video':r[3]>22?'processore':'ok')+'</td></tr>').join('');
-    const cv=renderer.domElement;o.innerHTML='<div class="bb"><h3>Prova prestazioni</h3><div class="bi">'+gpu+'<br>'+cv.width+'×'+cv.height+' · '+((document.querySelector('footer')||{}).textContent||'').split(' ·')[0]+' · mondo '+(ULTRA?'ultraleggero':LIGHT?'leggero':'completo')+' · qualità '+QG.q+' · livello auto '+AUTOQ.lvl+'/'+(AUTOQ.STEPS.length-1)+' · stile '+(PAINT?'dipinto':'realistico')+' · '+(navigator.hardwareConcurrency||'?')+' processori · '+(navigator.deviceMemory?navigator.deviceMemory+' GB':'')+'</div><table><tr><th>Configurazione</th><th>fps</th><th>rispetto a ora</th><th>processore</th><th>fotogramma</th><th>limite</th></tr>'+rows+'</table>'+(this.pt&&this.pt.length?'<h4 style="margin:12px 0 4px">Dove va il tempo del processore («Com\'è ora», ms per fotogramma)</h4><table class="pt">'+this.pt.filter(r=>r[1]>=0.05).map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1].toFixed(1)+' ms</b></td><td style="text-align:left"><i style="display:inline-block;height:9px;border-radius:4px;background:#e8794a;width:'+Math.min(220,r[1]*4).toFixed(0)+'px"></i></td></tr>').join('')+'</table>':'')+'<div class="bn">* = all\'avvio di questa prova il gioco si è bloccato per più di 1,5 s (di solito per preparare i materiali): quel blocco non è contato.<br>Fai uno screenshot di questa tabella e mandalo a chi sviluppa il gioco.</div><button id="benchX">Chiudi</button></div>';
+    // (v232) effetti singoli in ordine di peso: quanti ms per fotogramma si risparmiano togliendoli (le prove combinate restano fuori)
+    const one=this.res.slice(1).filter(r=>!/^(Tutto|Qualità|Vista esterna)/.test(r[0])).map(r=>[r[0].replace(/^Senza /,'').replace(/^Risoluzione al 50%/,'risoluzione piena').replace(/^Vista a 600 m/,'vista lontana'),b[3]-r[3]]).sort((x,y)=>y[1]-x[1]);
+    const wt=one.length?'<h4 style="margin:12px 0 4px">Effetti in ordine di peso (ms per fotogramma risparmiati togliendoli)</h4><table class="pt">'+one.map(r=>'<tr><td>'+r[0]+'</td><td><b>'+(r[1]>0?r[1].toFixed(1):'≈0')+' ms</b></td></tr>').join('')+'</table>':'';
+    const cv=renderer.domElement;o.innerHTML='<div class="bb"><h3>Prova prestazioni</h3><div class="bi">'+gpu+'<br>'+cv.width+'×'+cv.height+' · '+((document.querySelector('footer')||{}).textContent||'').split(' ·')[0]+' · mondo '+(ULTRA?'ultraleggero':LIGHT?'leggero':'completo')+' · qualità '+QG.q+' · livello auto '+AUTOQ.lvl+'/'+(AUTOQ.STEPS.length-1)+' · stile '+(PAINT?'dipinto':'realistico')+' · '+(navigator.hardwareConcurrency||'?')+' processori · '+(navigator.deviceMemory?navigator.deviceMemory+' GB':'')+'</div><table><tr><th>Configurazione</th><th>fps</th><th>rispetto a ora</th><th>processore</th><th>fotogramma</th><th>limite</th></tr>'+rows+'</table>'+wt+(this.pt&&this.pt.length?'<h4 style="margin:12px 0 4px">Dove va il tempo del processore («Com\'è ora», ms per fotogramma)</h4><table class="pt">'+this.pt.filter(r=>r[1]>=0.05).map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1].toFixed(1)+' ms</b></td><td style="text-align:left"><i style="display:inline-block;height:9px;border-radius:4px;background:#e8794a;width:'+Math.min(220,r[1]*4).toFixed(0)+'px"></i></td></tr>').join('')+'</table>':'')+'<div class="bn">* = all\'avvio di questa prova il gioco si è bloccato per più di 1,5 s (di solito per preparare i materiali): quel blocco non è contato.<br>Fai uno screenshot di questa tabella e mandalo a chi sviluppa il gioco.</div><button id="benchX">Chiudi</button></div>';
     o.style.display='flex';document.getElementById('benchX').onclick=()=>{o.style.display='none';};}};
 window.__bench=BENCH;window.__PT=PT;
 // pioggia sul parabrezza (abitacoli fotografici): gocce che si posano, scorrono col vento della corsa e il tergicristallo che le spazza.
@@ -536,8 +543,16 @@ function updateCamera(dt){
     const m=pl.mesh;if(headSpot.parent!==scene){scene.add(headSpot);scene.add(headSpot.target);}const fl=pl.flash?40:16;if(m){m.updateMatrixWorld();headSpot.position.set(pl.T.L/2-0.4,1.9,0).applyMatrix4(m.matrixWorld);headSpot.target.position.set(fl,-1.2,0).applyMatrix4(m.matrixWorld);}}}
   if(CINE.intro)CINE.introCam(dt);else if(POL.sc){POL.cam(dt);CINE.used=true;}else if(BELV.on){BELV.cam(dt);CINE.used=true;}else if(CINE.used){CINE.used=false;if(view!=='cockpit')camera.position.copy(tmpV);}
   if(window.__camFix){const f=window.__camFix;camera.position.set(pl.x+f[0],pl.terrH+f[1],pl.z+f[2]);camera.lookAt(pl.x,pl.terrH+0.7,pl.z);}
-  sun.position.set(pl.x+SUNOFF.x,pl.terrH+SUNOFF.y,pl.z+SUNOFF.z);sun.target.position.set(pl.x,pl.terrH,pl.z);
+  sun.position.set(pl.x+SUNOFF.x,pl.terrH+SUNOFF.y,pl.z+SUNOFF.z);sun.target.position.set(pl.x,pl.terrH,pl.z);shadowSnap();
 }
+// (v232) ombre stabili: l'area delle ombre si sposta a passi di un pixel della mappa (i bordi non "nuotano" guidando)
+// e bias/normalBias seguono la dimensione reale di un pixel, che cambia con la qualità automatica (righe o ombre staccate)
+const _shR=new THREE.Vector3(),_shU=new THREE.Vector3(),_shD=new THREE.Vector3(),_shT=new THREE.Vector3();
+function shadowSnap(){if(!sun.castShadow)return;const c=sun.shadow.camera,tx=(c.right-c.left)/sun.shadow.mapSize.x;
+  _shD.copy(SUNOFF).normalize();_shR.set(0,1,0).cross(_shD);if(_shR.lengthSq()<1e-6)_shR.set(1,0,0);_shR.normalize();_shU.copy(_shD).cross(_shR).normalize();
+  const t=sun.target.position,a=t.dot(_shR),b=t.dot(_shU),da=Math.round(a/tx)*tx-a,db=Math.round(b/tx)*tx-b;
+  _shT.copy(_shR).multiplyScalar(da).addScaledVector(_shU,db);t.add(_shT);sun.position.add(_shT);
+  if(sun.__tx!==tx){sun.__tx=tx;sun.shadow.normalBias=tx*0.55;sun.shadow.bias=-0.00025;}}
 
 
 // ================= RIPRESE: sfondo del menu (voli sulle città) e ripresa dall'alto all'inizio della guida =================
@@ -638,7 +653,7 @@ const ENVK={night:{top:0x03060f,mid:0x0a1428,bot:0x141d30,sunI:0.11,sunC:0x8fa6d
   day:{top:0x5b8acb,mid:0xa6c4e2,bot:HORIZON,sunI:1.6,sunC:0xfff0d6,hemiI:0.62,fogC:HORIZON,fogF:1500,cl:0xffffff,exp:0.88,day:1},
   sunset:{top:0x2b4a86,mid:0xd9906a,bot:0xf3b47e,sunI:1.25,sunC:0xffa566,hemiI:0.35,fogC:0xe9b48a,fogF:1500,cl:0xffc9a0,exp:0.95,day:0.75}};
 const ENVSEQ=[[0,'night'],[5.1,'night'],[6.4,'dawn'],[8.3,'day'],[17.2,'day'],[19,'sunset'],[20.4,'night'],[24,'night']];
-let DAYLV=1,CLOCK=7,NIGHT=false,DUSK=false,envAcc=0,lastNight=null;const SUNOFF=new THREE.Vector3(-60,90,40);
+let VOLW=0.3,DAYLV=1,CLOCK=7,NIGHT=false,DUSK=false,envAcc=0,lastNight=null;const SUNOFF=new THREE.Vector3(-60,90,40);
 function envAt(h){h=((h%24)+24)%24;let i=0;while(i<ENVSEQ.length-2&&ENVSEQ[i+1][0]<=h)i++;const[a0,ka]=ENVSEQ[i],[a1,kb]=ENVSEQ[i+1],A=ENVK[ka],B=ENVK[kb];let t=(h-a0)/(a1-a0);t=t*t*(3-2*t);
   const o={};for(const k in A){o[k]=(k==='top'||k==='mid'||k==='bot'||k==='sunC'||k==='fogC'||k==='cl')?new THREE.Color(A[k]).lerp(new THREE.Color(B[k]),t):A[k]+(B[k]-A[k])*t;}return o;}
 function sunFor(h){const ang=Math.PI*(h-5.8)/14.2;if(ang<0.05||ang>Math.PI-0.05){SUNOFF.set(-40,85,-50);return;}SUNOFF.set(115*Math.cos(ang),Math.max(26,8+92*Math.sin(ang)),45);}
@@ -655,7 +670,7 @@ const ENVB={sun:1.75,hemi:0.45,exp:0.88},TUNL={k:0,auto:false,t:0};
 // in galleria: il sole non arriva, restano le lampade; i fari si accendono da soli e il motore rimbomba
 function tunnelUpdate(dt){if(!NW||!pl.P)return;TUNL.t-=dt;if(TUNL.t<=0){TUNL.t=0.2;let inT=false;for(const q of NW.near(pl.x,pl.z,0.5)){if(q.R.t&&Math.abs(q.h-pl.terrH)<2&&NW.Hg(pl.x,pl.z)-q.h>3.5){inT=true;break;}}TUNL.in=inT;
     if(inT&&!pl.lights){toggleLights();TUNL.auto=true;}else if(!inT&&TUNL.auto&&TUNL.k<0.2){if(pl.lights)toggleLights();TUNL.auto=false;}}
-  TUNL.k+=((TUNL.in?1:0)-TUNL.k)*Math.min(1,dt*2.5);const k=TUNL.k;if(k<0.002&&!TUNL.in)return;sun.intensity=ENVB.sun*(1-0.93*k);hemiL.intensity=ENVB.hemi*(1-0.7*k);renderer.toneMappingExposure=ENVB.exp*(1+0.35*k);
+  TUNL.k+=((TUNL.in?1:0)-TUNL.k)*Math.min(1,dt*2.5);const k=TUNL.k;if(k<0.002&&!TUNL.in)return;sun.intensity=ENVB.sun*(1-0.93*k);hemiL.intensity=ENVB.hemi*(1-0.7*k);renderer.toneMappingExposure=ENVB.exp*GRADE.exp*(1+0.35*k);
   if(eng&&eng.rvg)eng.rvg.gain.setTargetAtTime(0.55*k,AC.currentTime,0.1);}
 function applyEnv(tick){if(WX==='var')WXV.start();if(!WXV.on)RK=WX==='rain'?1:0;const rk=WX==='fog'?0:RK;
   const H=TIME==='cycle'?CLOCK:TIME==='night'?0:TIME==='sunset'?19:12,K=envAt(H);
@@ -676,7 +691,8 @@ function applyEnv(tick){if(WX==='var')WXV.start();if(!WXV.on)RK=WX==='rain'?1:0;
   {if(H<3.5)window.__mistP=1;if(window.__mistD==null||(H>=3.5&&window.__mistP)){window.__mistD=Math.random()<({inverno:0.85,autunno:0.7,primavera:0.5,estate:0.3}[window.__SEASON]||0.55)?1:0;window.__mistP=0;}
    const wN=window.__SEASON==='inverno',mw=(H>4.4&&H<(wN?11.5:9.8))?Math.min(1,(H-4.4)/0.7,((wN?11.5:9.8)-H)/1.6):0,low=(NW&&pl.P)?1-sstep(110,240,pl.terrH||0):0,k=mw*low*window.__mistD*(WX==='fog'?0:1-0.6*rk);
    if(k>0.02){fogN=fogN*(1-k)+18*k;fogF=fogF*(1-k)+320*k;fogC=new THREE.Color(fogC).lerp(new THREE.Color(0xd6d9da).multiplyScalar(0.35+0.65*(K.day||0)),0.8*k);sunI*=1-0.35*k;}}
-  sun.intensity=sunI;sun.color.set(sunC);hemiL.intensity=hemiI;U.uSun.value.copy(SUNOFF).normalize();U.uSunC.value.set(sunC).multiplyScalar(WX==='fog'?0.35:1-0.65*rk);if(!NIGHT&&ENVGEN&&(!tick||(frameN%600===0))){const t=ENVGEN.make(!tick);if(t&&scene.environment!==t)scene.environment=t;}ENVB.sun=sunI;ENVB.hemi=hemiI;ENVB.exp=exp;fog.color.set(fogC);fog.near=fogN*QG.fog*(QG.viewK||1);fog.far=fogF*QG.fog*(QG.viewK||1);scene.background.set(fogC);renderer.toneMappingExposure=exp;
+  {const wet=WX==='fog'?1:Math.max(rk,(window.__mistD||0)*0.6);VOLW=WX==='fog'?1.3:0.28+0.72*wet;if(NIGHT){const kk=0.15+0.35*wet;fogN*=1-kk;fogF*=1-kk*0.8;}}   /* (v232) di notte, e più con la pioggia, l'aria è densa: nebbia un po' più vicina e fasci di luce visibili */
+   sun.intensity=sunI;sun.color.set(sunC);hemiL.intensity=hemiI;U.uSun.value.copy(SUNOFF).normalize();U.uSunC.value.set(sunC).multiplyScalar(WX==='fog'?0.35:1-0.65*rk);if(!NIGHT&&ENVGEN&&(!tick||(frameN%600===0))){const t=ENVGEN.make(!tick);if(t&&scene.environment!==t)scene.environment=t;}ENVB.sun=sunI;ENVB.hemi=hemiI;ENVB.exp=exp;fog.color.set(fogC);fog.near=fogN*QG.fog*(QG.viewK||1);fog.far=fogF*QG.fog*(QG.viewK||1);scene.background.set(fogC);renderer.toneMappingExposure=exp*GRADE.exp;
   clouds.forEach(c=>{c.material.color.set(clouds_c);c.visible=WX!=='fog';});
   HZN.color(fog.color,K.day||0);
   const night=NIGHT;if(chg)facadeMats.forEach(m=>{m.emissive.set(0xffffff);m.emissiveMap=night?litTex:null;m.emissiveIntensity=night?0.85:0;m.needsUpdate=true;});
@@ -684,7 +700,7 @@ function applyEnv(tick){if(WX==='var')WXV.start();if(!WXV.on)RK=WX==='rain'?1:0;
   if(!pools){pools=new THREE.InstancedMesh(new THREE.PlaneGeometry(11,11).rotateX(-Math.PI/2),poolM,lampPos.length);const o=new THREE.Object3D();lampPos.forEach(([x,z],i)=>{o.position.set(x,CURB+0.04,z);o.updateMatrix();pools.setMatrixAt(i,o.matrix);});scene.add(pools);}
   pools.visible=night||(DUSK&&(WX==='fog'||rk>0.3));
   // (v221) asfalto bagnato anche sulle strade del mondo: più lucido e più scuro, riflette cielo e luci
-  if(window.__roadMats)window.__roadMats.forEach(m=>{const u=m.userData;if(u.r0===undefined){u.r0=m.roughness;u.c0=m.color.clone();u.e0=m.envMapIntensity;}m.roughness=u.r0*(1-0.62*rk);m.envMapIntensity=u.e0+1.6*rk;m.color.copy(u.c0).multiplyScalar(1-0.3*rk);});
+  if(window.__roadMats)window.__roadMats.forEach(m=>{const u=m.userData;if(u.r0===undefined){u.r0=m.roughness;u.c0=m.color.clone();u.e0=m.envMapIntensity;}m.roughness=u.r0*(1-0.45*rk);m.envMapIntensity=u.e0+1.6*rk;m.color.copy(u.c0).multiplyScalar(1-0.22*rk);});PUD.value=rk;
   WET=1-0.3*rk;roadMat.roughness=0.95-0.6*rk;roadMat.color.setRGB(1-0.28*rk,1-0.28*rk,1-0.28*rk);if(!tick)roadMat.needsUpdate=true;
   rain.visible=rk>0.12;rain.material.opacity=0.45*Math.min(1,rk*1.3);
   if(AC&&(tick||WXV.on)){if(rk>0.05&&!rainSnd){const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;rainSnd=AC.createBufferSource();rainSnd.buffer=b;rainSnd.loop=true;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=1800;const g=AC.createGain();g.gain.value=0;rainSnd.connect(f).connect(g).connect(ACOUT());rainSnd.start();rainSnd.g=g;}

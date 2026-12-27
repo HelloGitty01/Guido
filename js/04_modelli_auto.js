@@ -301,16 +301,36 @@ function carTier(k,which,need){const key=k+'|'+which;let t=CARLOD.tiers[key];if(
   return t;}
 function buildCarLOD(){CARLOD.inst=true;}
 // fari del traffico di notte: una macchia di luce sull'asfalto davanti a ogni auto in marcia, tutte in un'unica mesh
+// (v232) fasci di luce nell'aria (lampioni, fari): coni trasparenti additivi che non scrivono nella profondità,
+// intensi vicino alla lampada, sfumati verso il fondo (che resta sollevato da terra) e verso i bordi (in base all'angolo di vista), svaniscono con la distanza
+const VOLK={value:0};if(QG.volT===undefined)QG.volT=CFG.vol===false?-1:QG.lo?0:QG.hi?2:1;
+const VOLGEO=new THREE.CylinderGeometry(0.03,1,1,18,1,true).translate(0,-0.5,0);
+function volMat(col,far){return new THREE.ShaderMaterial({uniforms:{uK:VOLK,uC:{value:new THREE.Color(col)},uF:{value:far}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false,fog:false,
+  vertexShader:`varying float vT;varying vec3 vN,vV;
+    void main(){vec4 p=vec4(position,1.0);vec3 n=normal;
+    #ifdef USE_INSTANCING
+      p=instanceMatrix*p;n=mat3(instanceMatrix)*n;
+    #endif
+    vec4 mv=modelViewMatrix*p;vT=-position.y;vN=normalize(normalMatrix*n);vV=mv.xyz;gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`uniform float uK,uF;uniform vec3 uC;varying float vT;varying vec3 vN,vV;
+    void main(){float d=length(vV);float e=abs(dot(normalize(vN),-vV/d));e=e*e*(3.0-2.0*e);
+      float a=uK*pow(1.0-vT,1.6)*smoothstep(0.0,0.06,vT)*e*(1.0-smoothstep(uF*0.6,uF,d))*smoothstep(1.5,5.0,d);
+      gl_FragColor=vec4(uC*a,1.0);}`});}
 const CARBEAM=(()=>{const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d'),D=g.createImageData(128,64);
   for(let y=0;y<64;y++)for(let x=0;x<128;x++){const u=x/127,v=(y-31.5)/31.5,w=0.32+0.68*u,lat=Math.exp(-Math.pow(v/w,2)*3.2)*Math.min(1,Math.max(0,(w-Math.abs(v))*6)),a=Math.min(1,u*7)*Math.pow(1-u,0.85)*lat,k=(y*128+x)*4;D.data[k]=255;D.data[k+1]=238;D.data[k+2]=205;D.data[k+3]=Math.round(255*Math.min(1,a*1.5));}
   g.putImageData(D,0,0);
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const m=new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-12,toneMapped:false});
   const geo=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2).translate(0.5,0,0),CAP=160,im=new THREE.InstancedMesh(geo,m,CAP);im.count=0;im.frustumCulled=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.renderOrder=3;scene.add(im);
   const L=new THREE.Matrix4(),M=new THREE.Matrix4();
-  return{m,im,update(list,night,cx,cz){m.opacity=night;im.visible=night>0.01;if(!im.visible){im.count=0;return;}let n=0;for(let i=0;i<list.length&&n<CAP;i++){const e=list[i],g=e.g;if(e.stat||!g.parent||!g.visible)continue;if((g.position.x-cx)**2+(g.position.z-cz)**2>160*160)continue;
-      const T=TYPES[e.k]||{L:4.2};g.updateMatrix();L.makeScale(9,1,4.2).setPosition(T.L/2-0.2,0.07,0);M.multiplyMatrices(g.matrix,L);im.setMatrixAt(n++,M);}
-    if(typeof pl!=='undefined'&&pl&&pl.lights&&pl.mesh&&pl.T&&n<CAP&&!pl.flip){const m=pl.mesh;m.updateMatrixWorld();const f=pl.flash?1.6:1;L.makeScale(22*f,1,11).setPosition(pl.T.L/2-0.3,0.07,0);M.multiplyMatrices(m.matrixWorld,L);im.setMatrixAt(n++,M);}
-    im.count=n;im.instanceMatrix.needsUpdate=true;}};})();CARLOD.tier=(k,w,n)=>carTier(k,w,n);
+  const vm=volMat(0xfff0d8,90),vim=new THREE.InstancedMesh(VOLGEO,vm,48);vim.count=0;vim.frustumCulled=false;vim.instanceMatrix.setUsage(THREE.DynamicDrawUsage);vim.renderOrder=4;scene.add(vim);
+  const VR=new THREE.Matrix4().makeRotationZ(Math.PI/2-0.075),VS=new THREE.Matrix4(),VT=new THREE.Matrix4();
+  const vput=(mw,n,x,len,rv,rl)=>{VT.makeTranslation(x,0.72,0);VS.makeScale(rv,len,rl);M.multiplyMatrices(mw,VT).multiply(VR).multiply(VS);vim.setMatrixAt(n,M);};
+  return{m,im,update(list,night,cx,cz){m.opacity=night;im.visible=night>0.01;vim.visible=im.visible&&VOLK.value>0.01&&QG.volT>=0;if(!im.visible){im.count=0;vim.count=0;return;}let n=0,nv=0;const VD2=(QG.lo||(QG.volT||0)<1?0:(QG.volT>1?80:55))**2;for(let i=0;i<list.length&&n<CAP;i++){const e=list[i],g=e.g;if(e.stat||!g.parent||!g.visible)continue;if((g.position.x-cx)**2+(g.position.z-cz)**2>160*160)continue;
+      const T=TYPES[e.k]||{L:4.2};g.updateMatrix();L.makeScale(9,1,4.2).setPosition(T.L/2-0.2,0.07,0);M.multiplyMatrices(g.matrix,L);im.setMatrixAt(n++,M);
+      if(nv<46&&(g.position.x-cx)**2+(g.position.z-cz)**2<VD2)vput(g.matrix,nv++,T.L/2-0.25,11,0.7,1.5);}
+    if(typeof pl!=='undefined'&&pl&&pl.lights&&pl.mesh&&pl.T&&n<CAP&&!pl.flip){const m=pl.mesh;m.updateMatrixWorld();const f=pl.flash?1.6:1;L.makeScale(22*f,1,11).setPosition(pl.T.L/2-0.3,0.07,0);M.multiplyMatrices(m.matrixWorld,L);im.setMatrixAt(n++,M);
+      vput(m.matrixWorld,nv++,pl.T.L/2-0.3,17*f,0.8,1.9);}
+    im.count=n;im.instanceMatrix.needsUpdate=true;vim.count=nv;vim.instanceMatrix.needsUpdate=true;}};})();CARLOD.tier=(k,w,n)=>carTier(k,w,n);
 const _cfw=new THREE.Vector3();
 function updateCarLOD(){const cx=camera.position.x,cz=camera.position.z,RC2=(MOBILE?230:QG.hi?420:340)**2,fw=camera.getWorldDirection(_cfw),fl=Math.hypot(fw.x,fw.z)||1,fx=fw.x/fl,fz=fw.z/fl,CK=QG.carK||1,R2=(window.__lodR!==undefined?window.__lodR:(MOBILE?40:QG.hi?130:90)*CK)**2,RS2=(window.__lodR!==undefined?Math.min(14,window.__lodR):(MOBILE?10:14)*CK)**2,RT2=((MOBILE?25:45)*CK)**2,night=NIGHT||WX!=='clear',L=CARLOD.list;
   // via le auto non più in scena (zone smontate)
