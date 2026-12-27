@@ -2518,11 +2518,15 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
   function fixStart(){const L=[];for(const R of NW.roads){if(R.b||R.t||R.c<5)continue;for(let i=0;i<R.N-1;i++){const mx=(R.X[i]+R.X[i+1])/2,mz=(R.Z[i]+R.Z[i+1])/2,d=Math.hypot(mx-pl.x,mz-pl.z);if(d<600&&R.cum[i+1]-R.cum[i]>8)L.push([d,R,i]);}}
     L.sort((a,b)=>a[0]-b[0]);for(const[d,R,i] of L){const ex=R.X[i+1]-R.X[i],ez=R.Z[i+1]-R.Z[i],l=Math.hypot(ex,ez),h=Math.atan2(-ez,ex),off=Math.max(1.6,R.w/2-1.25),x=(R.X[i]+R.X[i+1])/2-ez/l*off,z=(R.Z[i]+R.Z[i+1])/2+ex/l*off;
       if(NW.near(x,z,14).some(o=>o.R!==R))continue;   /* lontano dagli incroci e dalle strisce */
-      if(flatAt(x,z,h)){pl.x=x;pl.z=z;pl.h=h;return;}}}
+      if(R.c<=7&&R.w>=9&&NW.cityAt(x,z)&&hsh(NW.roads.indexOf(R),i+501)<0.4)continue;   /* non sopra gli stalli blu delle auto in sosta */
+      if(R.w<5.2||R.priv)continue;   /* strade troppo strette: l'auto ferma bloccherebbe il passaggio */
+      if(flatAt(x,z,h)){pl.x=x;pl.z=z;pl.h=h;return;}}
+    // nessun tratto ideale: comunque sul bordo della strada più vicina
+    for(const[d,R,i] of L){if(R.w<5.2||R.priv)continue;const ex=R.X[i+1]-R.X[i],ez=R.Z[i+1]-R.Z[i],l=Math.hypot(ex,ez),off=Math.max(1.6,R.w/2-1.25);pl.x=(R.X[i]+R.X[i+1])/2-ez/l*off;pl.z=(R.Z[i]+R.Z[i+1])/2+ex/l*off;pl.h=Math.atan2(-ez,ex);return;}}
   // partenza da un parcheggio: se vicino al punto di partenza c'è un parcheggio a raso, l'auto è nello stallo lasciato libero, col muso verso la corsia
   function parkStart(){let best=null;NW.J.areas.forEach(([k,ring])=>{if(k!==3)return;if(Math.hypot(ring[0]-pl.x,ring[1]-pl.z)>90)return;lotStalls(ring).forEach(q=>{const d=Math.hypot(q.x-pl.x,q.z-pl.z);if(d<40&&(!best||d<best.d))best={d,q};});});
     if(!best)return false;const q=best.q;pl.x=q.x;pl.z=q.z;pl.h=Math.atan2(-q.fz,q.fx);return true;}
-  function spawn(name,via){const s=NW.J.starts.find(t=>t[0]===name)||NW.J.starts[0];pl.x=s[1];pl.z=s[2];pl.h=s[3];if(via&&!spawnVia(name,via)){pl.navMsg='Via non trovata: parto dal centro';pl.navMsgT=4;}if(!via&&!parkStart())fixStart();NW.yh=NaN;pl.terrH=NW.H(pl.x,pl.z);NW.yh=pl.terrH;if(window.__syncLoad)update(0,true);else beginLoad();}
+  function spawn(name,via){const s=NW.J.starts.find(t=>t[0]===name)||NW.J.starts[0];pl.x=s[1];pl.z=s[2];pl.h=s[3];if(via&&!spawnVia(name,via)){pl.navMsg='Via non trovata: parto dal centro';pl.navMsgT=4;}if(!via)fixStart();   /* (v229) si parte sempre dalla strada, accostati al marciapiede: niente più partenze dai parcheggi */NW.yh=NaN;pl.terrH=NW.H(pl.x,pl.z);NW.yh=pl.terrH;if(window.__syncLoad)update(0,true);else beginLoad();}
   function dests(){const L=[];const d=NW.places.map((p,i)=>[p,i]).filter(([p])=>p.t<=1).sort((a,b)=>a[0].n.localeCompare(b[0].n));d.forEach(([p,i])=>L.push(['nwp_'+i,p.n+(p.t===0?'':'')]));return L;}
   // ---------- traffico e pedoni di Valdovia: fitti in città, medi fuori, radi in montagna ----------
   const TRF=(()=>{const NE=E.length,ECELL=200,eh=new Map();
