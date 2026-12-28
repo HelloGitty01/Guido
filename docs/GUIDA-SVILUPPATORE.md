@@ -206,6 +206,12 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Niente oggetti in strada, marciapiedi, città meno piatta (v239).**
+  - Semafori (14): gli incroci non sono sempre ad angolo retto. Se un palo cade in una carreggiata (più 0,6 m) lo si sposta verso l'esterno a passi di 0,6 m, fino a 8,4 m; se è ancora in strada il palo non c'è.
+  - Controllo in prova su quattro zone di città: l'arredo a istanze e i vertici fra 0,5 e 2,4 m sopra la carreggiata (esclusi veicoli, pedoni e decalcomanie). Fuori dai pedoni che attraversano non restano oggetti in strada.
+  - Marciapiedi: cordolo in pietra scura (`curbM`, fascia di 20 cm in testa e faccia verso la strada). Verso le case niente gradino: una rampa di 1,8 m scende al livello del terreno.
+  - Facciate (14e, da `FACS`): davanzale in pietra sotto ogni finestra e architrave sopra (a istanze); le fioriere stanno sul davanzale.
+  - Luce di giorno: cielo più profondo (`top 0x3d6fbf`, `mid 0x8db4df`), sole 1,9, luce del cielo 0,5 (prima 1,6 e 0,62), sole più basso (`SUNOFF` −74,70,48), luce emisferica più azzurra in alto e più calda dal suolo.
 - **Riflessi notturni che seguono i lampioni (v238).**
   - `NENV` (14f): di notte l'ambiente riflesso (`scene.environment`) è una mappa a cubo 32 px ridisegnata 3 volte al secondo attorno all'auto: cielo molto scuro (sRGB) più una macchia calda per ogni lampione o lampada sospesa entro 45/35 m e una colorata per ogni neon entro 30 m, nella direzione vera. La x è specchiata, perché three.js ribalta le mappe a cubo.
   - 10 usa `window.__nEnv` al posto del cubo notturno fisso.

@@ -832,6 +832,10 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
   const segT=new Map();NW.roads.forEach((R,ri)=>{for(let i=0;i<R.N-1;i++){const k=tk(Math.floor((R.X[i]+R.X[i+1])/2/TS),Math.floor((R.Z[i]+R.Z[i+1])/2/TS));let l=segT.get(k);if(!l)segT.set(k,l=[]);l.push(ri,i);}});
   const rivers=NW.J.rivers.map(([w,n,p])=>({w,n,p}));const rivT=new Map();rivers.forEach((R,ri)=>{for(let i=0;i<R.p.length/2-1;i++){const k=tk(Math.floor((R.p[i*2]+R.p[i*2+2])/2/TS),Math.floor((R.p[i*2+1]+R.p[i*2+3])/2/TS));let l=rivT.get(k);if(!l)rivT.set(k,l=[]);l.push(ri,i);}});
   const bldT=new Map();NW.J.blds.forEach((b,bi)=>{const k=tk(Math.floor(b[3][0]/TS),Math.floor(b[3][1]/TS));let l=bldT.get(k);if(!l)bldT.set(k,l=[]);l.push(bi);});
+  // (v239) cordolo in pietra più scura (granito) lungo il bordo del marciapiede verso la strada: faccia verticale e una fascia di 20 cm sopra
+  const curbTex=canvasTex(256,(g,n)=>{g.fillStyle='#77746f';g.fillRect(0,0,n,n);for(let i=0;i<2600;i++){const v=90+Math.random()*60|0;g.fillStyle=`rgba(${v},${v-2},${v-6},0.5)`;g.fillRect(Math.random()*n,Math.random()*n,2,2);}
+      g.fillStyle='rgba(30,30,30,0.55)';for(let x=0;x<n;x+=n/2)g.fillRect(x,0,2,n);});curbTex.wrapS=curbTex.wrapT=THREE.RepeatWrapping;
+  const curbM=new THREE.MeshStandardMaterial({map:curbTex,color:0x858079,roughness:0.75,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
   const swM=addRelief(new THREE.MeshStandardMaterial({map:paverTex,color:0xb9b4ab,roughness:0.9,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),6,0.8);
   const manTex=canvasTex(64,(g,n)=>{g.fillStyle='#3a3a3a';g.beginPath();g.arc(32,32,31,0,7);g.fill();g.strokeStyle='#6a6a68';g.lineWidth=3;g.beginPath();g.arc(32,32,28,0,7);g.stroke();g.strokeStyle='#555';g.lineWidth=2;for(let k=-20;k<=20;k+=8){g.beginPath();g.moveTo(32+k,8);g.lineTo(32+k,56);g.stroke();g.beginPath();g.moveTo(8,32+k);g.lineTo(56,32+k);g.stroke();}});
   const manM=new THREE.MeshStandardMaterial({map:manTex,transparent:true,alphaTest:0.5,roughness:0.6,metalness:0.4,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-16}),manG=new THREE.CircleGeometry(0.38,14).rotateX(-Math.PI/2);
@@ -1166,7 +1170,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     yield;
     // marciapiedi rialzati con cordolo (interrotti agli incroci)
     const swOver=(R,x,z,h)=>{const L=NW.near(x,z,0);for(const q of L)if(q.R!==R&&!q.R.t&&q.d<q.R.w/2-0.15&&Math.abs(q.h-h)<2.5)return true;return false;};
-    {const A=[],Uv=[],I=[];const q4=(p,uv)=>{const s0=A.length/3;p.forEach(v=>A.push(v[0]-x0,v[1],v[2]-z0));uv.forEach(u=>Uv.push(u[0],u[1]));I.push(s0,s0+1,s0+2,s0+1,s0+3,s0+2);};
+    {const A=[],Uv=[],I=[],CA=[],CU=[],CI=[];const q4=(p,uv,cb)=>{const AA=cb?CA:A,UU=cb?CU:Uv,II=cb?CI:I;const s0=AA.length/3;p.forEach(v=>AA.push(v[0]-x0,v[1],v[2]-z0));uv.forEach(u=>UU.push(u[0],u[1]));II.push(s0,s0+1,s0+2,s0+1,s0+3,s0+2);};
       let __t2=performance.now();for(const [ri,list] of runs){if(performance.now()-__t2>4){yield;__t2=performance.now();}const R=NW.roads[ri];if(!NW.swRoad(R)||!NW.cityAt(R.X[list[0]],R.Z[list[0]]))continue;const hw=R.w/2,W=NW.SWW,Hs=NW.SWH;
         list.forEach(i=>{const ax=R.X[i],az=R.Z[i],bx=R.X[i+1],bz=R.Z[i+1],L=Math.hypot(bx-ax,bz-az);if(L<0.5)return;if(!NW.cityAt((ax+bx)/2,(az+bz)/2))return;   // marciapiedi solo dentro l'abitato, tratto per tratto
           const tx=(bx-ax)/L,tz=(bz-az)/L,nx=-tz,nz=tx,n=Math.max(1,Math.round(L/3));
@@ -1175,11 +1179,20 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
             for(const sd of [1,-1]){const ix=nx*sd*hw,iz=nz*sd*hw,ox=nx*sd*(hw+W),oz=nz*sd*(hw+W);
               if(swOver(R,(p0x+p1x)/2+nx*sd*(hw+W/2),(p0z+p1z)/2+nz*sd*(hw+W/2),(h0+h1)/2)||swOver(R,p0x+ox,p0z+oz,h0)||swOver(R,p1x+ox,p1z+oz,h1)||swOver(R,p0x+ix*1.02,p0z+iz*1.02,h0))continue;   // dove un'altra strada passa di qui (incroci ad angolo stretto) il marciapiede si interrompe
               const a=[p0x+ix,h0+Hs,p0z+iz],b=[p1x+ix,h1+Hs,p1z+iz],c=[p0x+ox,h0+Hs,p0z+oz],d=[p1x+ox,h1+Hs,p1z+oz];
-              q4([a,b,c,d],[[a[0]/2,a[2]/2],[b[0]/2,b[2]/2],[c[0]/2,c[2]/2],[d[0]/2,d[2]/2]]);
-              q4([[a[0],h0+0.03,a[2]],[b[0],h1+0.03,b[2]],a,b],[[0,0],[L/n/2,0],[0,0.06],[L/n/2,0.06]]);
-              q4([c,d,[c[0],h0-1.3,c[2]],[d[0],h1-1.3,d[2]]],[[0,0],[L/n/2,0],[0,0.2],[L/n/2,0.2]]);}}});}
+              // (v239) cordolo scuro: fascia di 20 cm in testa e faccia verso la strada; il resto del marciapiede in lastre chiare
+              const cw=0.2,a2=[a[0]+nx*sd*cw,a[1],a[2]+nz*sd*cw],b2=[b[0]+nx*sd*cw,b[1],b[2]+nz*sd*cw],sl=L/n;
+              q4([a2,b2,c,d],[[a2[0]/2,a2[2]/2],[b2[0]/2,b2[2]/2],[c[0]/2,c[2]/2],[d[0]/2,d[2]/2]]);
+              q4([a,b,a2,b2],[[0,0],[sl/1.2,0],[0,0.18],[sl/1.2,0.18]],1);
+              q4([[a[0],h0+0.03,a[2]],[b[0],h1+0.03,b[2]],a,b],[[0,0.2],[sl/1.2,0.2],[0,0.33],[sl/1.2,0.33]],1);
+              // (v239) verso le case niente gradino: il marciapiede scende dolcemente al livello del terreno (sotto i muri dove le case sono vicine)
+              const e=[c[0]+nx*sd*1.8,gH(c[0]+nx*sd*1.8,c[2]+nz*sd*1.8)-0.02,c[2]+nz*sd*1.8],f=[d[0]+nx*sd*1.8,gH(d[0]+nx*sd*1.8,d[2]+nz*sd*1.8)-0.02,d[2]+nz*sd*1.8];
+              e[1]=Math.min(e[1],h0+Hs-0.01);f[1]=Math.min(f[1],h1+Hs-0.01);
+              q4([c,d,e,f],[[c[0]/2,c[2]/2],[d[0]/2,d[2]/2],[e[0]/2,e[2]/2],[f[0]/2,f[2]/2]]);
+              q4([e,f,[e[0],e[1]-1.3,e[2]],[f[0],f[1]-1.3,f[2]]],[[0,0],[sl/2,0],[0,0.2],[sl/2,0.2]]);}}});}
       if(I.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(A,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(Uv,2));g.setIndex(I);g.computeVertexNormals();
-        const m=new THREE.Mesh(g,swM);m.position.set(x0,0,z0);m.receiveShadow=true;scene.add(m);T.objs.push(m);}}
+        const m=new THREE.Mesh(g,swM);m.position.set(x0,0,z0);m.receiveShadow=true;scene.add(m);T.objs.push(m);}
+      if(CI.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(CA,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(CU,2));g.setIndex(CI);g.computeVertexNormals();
+        const m=new THREE.Mesh(g,curbM);m.position.set(x0,0,z0);m.receiveShadow=true;scene.add(m);T.objs.push(m);}}
     yield;
     // binari del tram e dei treni
     const lt=railT.get(T.key);if(lt){const P=[],I=[];for(let q=0;q<lt.length;q+=2){const R=RLS[lt[q]],i=lt[q+1],p=R.p,ax=p[i*2],az=p[i*2+1],bx=p[i*2+2],bz=p[i*2+3],dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz)||1,nx=-dz/L,nz=dx/L;
@@ -2620,7 +2633,10 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       TLS.forEach(T=>{let wmax=7;for(const q of NW.near(T.x,T.z,4))if(q.R.c<10)wmax=Math.max(wmax,q.R.w);
         // per ogni arrivo: il semaforo sull'angolo a destra prima dell'incrocio e il ripetitore oltre l'incrocio, a destra (come in Italia)
         [[T.ax,T.az,0],[-T.ax,-T.az,0],[-T.az,T.ax,1],[T.az,-T.ax,1]].flatMap(a=>[[...a,1],[...a,-1]]).forEach(([dx,dz,g,far])=>{const al=Math.max(9.5,wmax/2+4.5);let wa=7;for(const q of NW.near(T.x-dx*(al+8),T.z-dz*(al+8),8))if(q.R.c<10)wa=Math.max(wa,q.R.w);const lat=Math.max(6.8,wa/2+1.4);
-          const x=T.x-dx*al*far-dz*lat,z=T.z-dz*al*far+dx*lat,h=gH(x,z);G.position.set(x,h,z);G.rotation.y=Math.atan2(dz,-dx);
+          let x=T.x-dx*al*far-dz*lat,z=T.z-dz*al*far+dx*lat;
+          // (v239) gli incroci non sono sempre ad angolo retto: se il palo cade in una carreggiata lo si sposta verso l'esterno finché esce, altrimenti niente palo
+          {const onR=(x,z)=>NW.near(x,z,0).some(q=>!q.R.t&&q.d<q.R.w/2+0.6);let k=0;while(onR(x,z)&&k<14){x-=dz*0.6;z+=dx*0.6;k++;}if(onR(x,z)){x=1e6;z=1e6;}}
+          const h=x>1e5?-999:gH(x,z);G.position.set(x,h,z);G.rotation.y=Math.atan2(dz,-dx);
         C.position.set(0,0,0);C.rotation.set(0,0,0);G.updateMatrixWorld(true);TLpole.setMatrixAt(hi,C.matrixWorld);C.position.set(0,3.1,0);C.updateMatrixWorld(true);TLbox.setMatrixAt(hi,C.matrixWorld);
         const L=[0,1,2].map(i=>{C.position.set(0.2,3.52-i*0.38,0);C.rotation.y=Math.PI/2;C.updateMatrixWorld(true);const li=hi*3+i;TLlamp.setMatrixAt(li,C.matrixWorld);TLlamp.setColorAt(li,OFFc);
           C.position.set(0.24,3.52-i*0.38,0);C.updateMatrixWorld(true);GLM[li]=C.matrixWorld.clone();return li;});L.gi=hi;TLglow.setMatrixAt(hi,GLM[L[0]]);TLglow.setColorAt(hi,OFFc);

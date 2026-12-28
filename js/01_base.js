@@ -203,7 +203,7 @@ if(!WORLD_IT)ridgeMesh(-4000,5500,2500,4200,160,30,(x,z)=>{const t=Math.min(1,(z
   (h,ny)=>{const g=[0.35,0.47,0.3],d=[0.42,0.48,0.34];const k=Math.min(1,h/150);return g.map((v,i)=>(v*(1-k)+d[i]*k)*(0.7+0.3*ny));});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
-const hemiL=new THREE.HemisphereLight(0xdfefff, 0x5a6347, 0.45);scene.add(hemiL);
+const hemiL=new THREE.HemisphereLight(0xc9ddff, 0x6a5c45, 0.45);scene.add(hemiL);   // (v239) cielo più azzurro, rimbalzo dal suolo più caldo: le ombre prendono colore
 const sun = new THREE.DirectionalLight(0xfff0d8, 1.75);
 const MOBILE=navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<900;
 // prestazioni: gli oggetti nascosti (auto del traffico in attesa, abitacoli, pedoni fuori vista) non ricalcolano le matrici a ogni fotogramma
