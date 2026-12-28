@@ -49,7 +49,7 @@ const FERR=(()=>{if(!NW||!NW.rail)return null;try{
         [-0.7175,0.7175].forEach(r=>{const rb=RP.length/3,cx=x+nx*(o+r),cz=z+nz*(o+r);RP.push(cx-nx*0.036,h,cz-nz*0.036,cx+nx*0.036,h,cz+nz*0.036);if(i>a){const p=rb-4*2+0;}
           const sb2=RS.length/3;RS.push(cx-nx*0.036,h-0.02,cz-nz*0.036,cx-nx*0.036,h-0.2,cz-nz*0.036,cx+nx*0.036,h-0.02,cz+nz*0.036,cx+nx*0.036,h-0.2,cz+nz*0.036);});});
       // linea aerea: pali ogni 50 m all'esterno di ciascun binario
-      if(k%5===0&&!RL.TU[k])for(const sd of[1,-1])poles.push([x+nx*sd*5.1,h-0.3,z+nz*sd*5.1,Math.atan2(nx*sd,nz*sd)]);
+      if(k%5===0&&!RL.TU[k])for(const sd of[1,-1]){const px=x+nx*sd*5.1,pz=z+nz*sd*5.1;if(NW.free&&!NW.free(px,pz,0.6,{sw:true,bld:false,rail:false}))continue;poles.push([px,h-0.3,pz,Math.atan2(nx*sd,nz*sd)]);}   // (v254) mai un palo sulla carreggiata (passaggi a livello, strade lungo la linea)
       if(br&&k%3===0){const g=NW.Hg(x,z),hh=h-2.4-g;if(hh>1)piers.push([x,g-1,z,hh+1,Math.atan2(TX[k],TZ[k])]);}
       if(br){const db=DP.length/3;[[-5.2,-0.9],[5.2,-0.9],[-5.2,-2.4],[5.2,-2.4],[-5.5,0.25],[-5.2,0.25],[5.2,0.25],[5.5,0.25]].forEach(([o,dy])=>DP.push(x+nx*o,h+dy,z+nz*o));
         if(i>a&&RL.BR[md(i-1)]){const p=db-8;
@@ -138,13 +138,19 @@ const FERR=(()=>{if(!NW||!NW.rail)return null;try{
   let SND=null;function snd(){if(SND||!AC)return SND;try{const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);let lp=0;for(let i=0;i<d.length;i++){lp=lp*0.97+(Math.random()*2-1)*0.03;d[i]=lp*6+(Math.random()*2-1)*0.08;}
     const src=AC.createBufferSource();src.buffer=b;src.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=700;const g=AC.createGain();g.gain.value=0;src.connect(f).connect(g).connect(ACOUT());src.start();
     const bg=AC.createGain();bg.gain.value=0;bg.connect(ACOUT());SND={g,f,bg,bellT:0};}catch(e){SND=false;}return SND;}
-  function horn(vol){if(!AC||vol<0.02)return;const t=AC.currentTime,g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.18*vol,t+0.05);g.gain.setValueAtTime(0.18*vol,t+1.1);g.gain.linearRampToValueAtTime(0,t+1.3);g.connect(ACOUT());
-    for(const fq of[370,466]){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=fq;const lf=AC.createBiquadFilter();lf.type='lowpass';lf.frequency.value=1400;o.connect(lf).connect(g);o.start(t);o.stop(t+1.35);}}
-  function bell(vol){if(!AC||vol<0.02)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=1580;g.gain.setValueAtTime(0.09*vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.35);o.connect(g).connect(ACOUT());o.start(t);o.stop(t+0.4);}
+  // (v254) tromba del treno a due toni, come sui treni italiani: nota alta poi nota bassa (a volte solo una lunga), timbro di tromba ad aria con vibrato leggero
+  function horn(vol){if(!AC||vol<0.02)return;const t=AC.currentTime,two=Math.random()<0.7,seq=two?[[0,0.5,[622,740]],[0.55,0.75,[523,622]]]:[[0,1.2,[554,659]]],out=AC.createGain();out.gain.value=0.16*vol*(CFG.vTraf??1);
+    const lf=AC.createBiquadFilter();lf.type='lowpass';lf.frequency.value=2200;out.connect(lf).connect(ACOUT());
+    for(const[t0,du,fs]of seq){const g=AC.createGain();g.gain.setValueAtTime(0,t+t0);g.gain.linearRampToValueAtTime(1,t+t0+0.06);g.gain.setValueAtTime(1,t+t0+du-0.08);g.gain.linearRampToValueAtTime(0,t+t0+du);g.connect(out);
+      for(const f of fs){const o=AC.createOscillator(),v=AC.createOscillator(),vg=AC.createGain();o.type='sawtooth';o.frequency.value=f;v.frequency.value=5.5;vg.gain.value=f*0.004;v.connect(vg).connect(o.frequency);const bp=AC.createBiquadFilter();bp.type='peaking';bp.frequency.value=f*2;bp.gain.value=6;o.connect(bp).connect(g);o.start(t+t0);v.start(t+t0);o.stop(t+t0+du+0.05);v.stop(t+t0+du+0.05);}}}
+  // (v254) campanella elettromeccanica del passaggio a livello: colpi rapidi su una campana di metallo (fondamentale e parziali non armoniche, attacco secco, coda breve)
+  function bell(vol){if(!AC||vol<0.02)return;const t=AC.currentTime,g=AC.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.11*vol*(CFG.vTraf??1),t+0.004);g.gain.exponentialRampToValueAtTime(0.002,t+0.32);g.connect(ACOUT());
+    [[1210,1],[2890,0.45],[4370,0.22]].forEach(([f,a])=>{const o=AC.createOscillator(),gg=AC.createGain();o.type='sine';o.frequency.value=f*(0.995+Math.random()*0.01);gg.gain.value=a;o.connect(gg).connect(g);o.start(t);o.stop(t+0.34);});}
+  function crack(vol){if(!AC)return;const t=AC.currentTime,n=AC.createBufferSource(),b=AC.createBuffer(1,AC.sampleRate*0.3|0,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);n.buffer=b;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.Q.value=0.8;const g=AC.createGain();g.gain.value=0.5*vol;n.connect(f).connect(g).connect(ACOUT());n.start(t);}
   // ---------- distanza lungo l'anello ----------
   const ahead=(from,to,dir)=>{let d=(to-from)*dir;d=((d%L)+L)%L;return d;};
   // ---------- tick ----------
-  let simT=0,dynTrain=[];
+  let simT=0,dynTrain=[];const FLY=[];
   // auto del traffico: davanti a un passaggio a livello chiuso si fermano (chiamata dal traffico di 14)
   const LCbyR=new Map();LCS.forEach(C=>{let l=LCbyR.get(C.ri);if(!l)LCbyR.set(C.ri,l=[]);l.push(C);});
   window.__lcGap=(e,dir,s)=>{const l=LCbyR.get(e.ri);if(!l)return 1e9;const R=NW.roads[e.ri],c0=R.cum[e.i0],c1=R.cum[e.i1];let g=1e9;for(const C of l){if(!C.closed&&C.close<0.05)continue;if(C.cR<c0-1||C.cR>c1+1)continue;const sL=dir?(c1-C.cR):(C.cR-c0),d=sL-s;if(d>2&&d<80)g=Math.min(g,d-9.5);}return g;};
@@ -171,16 +177,39 @@ const FERR=(()=>{if(!NW||!NW.rail)return null;try{
     if(NWT&&NWT.addDyn){if(dynTrain.length){dynTrain.forEach(D=>NWT.remDyn(D));dynTrain=[];}
       for(const T of trains){if(!T.g||!T.g.visible)continue;for(const c of T.cars){const dx=c.position.x-pl.x,dz=c.position.z-pl.z;if(Math.abs(dx)+Math.abs(dz)>45)continue;const a=-c.rotation.y,ux=Math.cos(a),uz=Math.sin(a),vx=-uz,vz=ux,hl=12.2,hw=1.55,P=[[-hl,-hw],[hl,-hw],[hl,hw],[-hl,hw]].map(([p,q])=>[c.position.x+ux*p+vx*q,c.position.z+uz*p+vz*q]);
         dynTrain.push(NWT.addDyn([0,1,2,3].map(k=>[P[k][0],P[k][1],P[(k+1)%4][0],P[(k+1)%4][1]])));}}}
-    // passaggi a livello: si chiudono 35 s prima del treno, si riaprono quando è passato
-    const S=snd();let near=1e9,nearV=0;
-    for(const C of LCS){let want=false;for(const T of trains){const d=ahead(T.s,C.s,T.dir),back=ahead(C.s,T.s,T.dir);if(d<Math.max(260,T.v*32)||back<TRL+12){want=true;if(d<420&&T.v>8&&C.hornT!==T&&Math.abs(C.x-pl.x)+Math.abs(C.z-pl.z)<1400){C.hornT=T;horn(Math.max(0,1-Math.hypot(C.x-pl.x,C.z-pl.z)/900));}}}
-      C.closed=want;C.close+=((want?1:0)-C.close)*Math.min(1,dt/(want?4.5:3.5));const dd=Math.abs(C.x-cx)+Math.abs(C.z-cz);
-      if(dd<900&&!C.built)buildLC(C);else if(dd>1500&&C.built){scene.remove(C.built.G);C.built=null;}
-      if(C.built){const ang=(1-Math.min(1,C.close*1.15))*Math.PI/2*0.97;C.built.arms.forEach(A=>{A.pv.rotation.x=-ang;});const on=(want||C.close>0.05),ph=(simT*1.6)%1<0.5;
-        C.built.lamps.forEach(lp=>{lp[0].material=on&&ph?lampOn:lampOff;lp[1].material=on&&!ph?lampOn:lampOff;});
-        if(on){const dp=Math.hypot(C.x-pl.x,C.z-pl.z);C.bellT-=dt;if(C.bellT<=0&&dp<350){C.bellT=0.5;bell(1-dp/350);}}}
-      // asta abbassata = ostacolo
-      const shut=C.close>0.6;if(shut&&!C.dyn&&C.built&&NWT.addDyn){C.dyn=NWT.addDyn(C.built.arms.map(A=>[A.ox,A.oz,A.ox+A.ex*A.len,A.oz+A.ez*A.len]));}else if(!shut&&C.dyn){NWT.remDyn(C.dyn);C.dyn=null;}}
+    // (v254) PASSAGGI A LIVELLO come quelli veri: quando il treno è a ~25 s (o a 150 m) si accendono le luci rosse alternate e suona la campanella;
+    // dopo 5 s le semibarriere scendono (8 s); restano giù finché la coda del treno non ha passato l'incrocio, poi si rialzano (6 s) e luci e campanella tacciono.
+    // Le sbarre abbassate sono un ostacolo vero; se le prendi forte (oltre ~25 km/h) si spezzano e volano via; si rimettono a posto quando il passaggio si riapre.
+    const S=snd();
+    for(const C of LCS){let want=false,occ=false;for(const T of trains){const d=ahead(T.s,C.s,T.dir),back=ahead(C.s,T.s,T.dir);if(back<TRL+14){occ=true;want=true;}else if(d<150||(d<1300&&d/Math.max(3,T.v)<25)){want=true;}
+        if(d<520&&d>60&&T.v>8&&C.hornT!==T&&Math.abs(C.x-pl.x)+Math.abs(C.z-pl.z)<1400){C.hornT=T;horn(Math.max(0,1-Math.hypot(C.x-pl.x,C.z-pl.z)/900));}}
+      if(C.ph==null){C.ph='open';C.pt=0;}C.pt+=dt;
+      if(want){if(C.ph==='open'||C.ph==='up'){C.ph='warn';C.pt=0;}else if(C.ph==='warn'&&C.pt>5){C.ph='down';C.pt=0;}}
+      else if(C.ph==='warn'||C.ph==='down'){C.ph='up';C.pt=0;}else if(C.ph==='up'&&C.close<=0.001){C.ph='open';C.pt=0;}
+      const tgt=C.ph==='down'?1:0,rate=C.ph==='down'?1/8:1/6;C.close=Math.max(0,Math.min(1,C.close+Math.sign(tgt-C.close)*Math.min(Math.abs(tgt-C.close),rate*dt)));
+      C.closed=C.ph==='warn'||C.ph==='down';const dd=Math.abs(C.x-cx)+Math.abs(C.z-cz);
+      if(dd<900&&!C.built)buildLC(C);else if(dd>1500&&C.built){scene.remove(C.built.G);C.built=null;if(C.dyn){NWT.remDyn(C.dyn);C.dyn=null;}}
+      const lit=C.ph==='warn'||C.ph==='down'||(C.ph==='up'&&C.close>0.05);
+      if(C.built){const e=C.close,ee=e*e*(3-2*e),ang=(1-ee)*Math.PI/2*0.97;C.built.arms.forEach(A=>{A.pv.rotation.x=-ang;});const ph=(simT*1.6)%1<0.5;
+        C.built.lamps.forEach(lp=>{lp[0].material=lit&&ph?lampOn:lampOff;lp[1].material=lit&&!ph?lampOn:lampOff;});
+        // campanella: dall'accensione delle luci finché le sbarre non sono giù (poi tace, come sulle linee italiane), e di nuovo mentre si rialzano
+        const ring=C.ph==='warn'||(C.ph==='down'&&C.close<0.999)||(C.ph==='up'&&C.close>0.05);if(ring){const dp=Math.hypot(C.x-pl.x,C.z-pl.z);C.bellT-=dt;if(C.bellT<=0&&dp<380){C.bellT=0.24;bell(1-dp/380);}}
+        // sbarre spezzate: si rimettono quando il passaggio è di nuovo aperto
+        if(C.ph==='open')C.built.arms.forEach(A=>{if(A.broken){A.broken=false;A.pv.children[0].visible=true;}});
+        // urto forte contro una sbarra abbassata: si spezza
+        if(C.close>0.6){const v=Math.abs(pl.vx||0),fx=Math.cos(pl.h),fz=-Math.sin(pl.h);for(const A of C.built.arms){if(A.broken)continue;const ax=A.ox,az=A.oz,bx=A.ox+A.ex*A.len,bz=A.oz+A.ez*A.len,ex=bx-ax,ez=bz-az,l2=ex*ex+ez*ez||1;let t=((pl.x-ax)*ex+(pl.z-az)*ez)/l2;t=Math.max(0,Math.min(1,t));const qx=ax+ex*t,qz=az+ez*t,dx=qx-pl.x,dz=qz-pl.z,dq=Math.hypot(dx,dz);
+            if(v>7&&dq<2.6+v*0.08&&(dx*fx+dz*fz)*Math.sign(pl.vx||1)>0){A.broken=true;const arm=A.pv.children[0];arm.updateMatrixWorld();const piece=arm.clone();piece.matrixAutoUpdate=true;arm.matrixWorld.decompose(piece.position,piece.quaternion,piece.scale);arm.visible=false;scene.add(piece);
+              const sv=Math.sign(pl.vx||1)*v;FLY.push({m:piece,vx:fx*sv*0.7+(Math.random()-0.5)*3,vy:3+Math.random()*2.5,vz:fz*sv*0.7+(Math.random()-0.5)*3,wx:(Math.random()-0.5)*9,wz:(Math.random()-0.5)*9,t:0});
+              pl.vx*=0.93;crack(Math.min(1,v/20));if(typeof thump==='function')thump(0.6);if(C.dyn){NWT.remDyn(C.dyn);C.dyn=null;}}}}}
+      // sbarre abbassate (e non spezzate) = ostacolo
+      const shut=C.close>0.6&&C.built;if(shut&&!C.dyn&&NWT.addDyn){const W=C.built.arms.filter(A=>!A.broken).map(A=>[A.ox,A.oz,A.ox+A.ex*A.len,A.oz+A.ez*A.len]);if(W.length)C.dyn=NWT.addDyn(W);}else if(!shut&&C.dyn){NWT.remDyn(C.dyn);C.dyn=null;}}
+    // pezzi di sbarra che volano e cadono
+    for(let q=FLY.length-1;q>=0;q--){const F=FLY[q];F.t+=dt;const m=F.m,g=NW.H(m.position.x,m.position.z)+0.06;F.vy-=9.8*dt;m.position.x+=F.vx*dt;m.position.y+=F.vy*dt;m.position.z+=F.vz*dt;m.rotation.x+=F.wx*dt;m.rotation.z+=F.wz*dt;
+      if(m.position.y<g){m.position.y=g;F.vy*=-0.25;F.vx*=0.6;F.vz*=0.6;F.wx*=0.5;F.wz*=0.5;}if(F.t>25){scene.remove(m);FLY.splice(q,1);}}
+    // (v254) tromba del treno: ogni tanto lungo la linea (e alla partenza dalle stazioni) se è abbastanza vicino da sentirla
+    for(const T of trains){if(!T.g||!T.g.visible)continue;const c=T.cars&&T.cars[0];if(!c)continue;const dp=Math.hypot(c.position.x-pl.x,c.position.z-pl.z);if(T.hT==null)T.hT=20+Math.random()*60;
+      if(T.dwell>0&&T.dwell<1.5&&!T.dep){T.dep=1;if(dp<900)horn(Math.max(0,1-dp/900)*0.8);}if(T.dwell<=0)T.dep=0;
+      T.hT-=dt;if(T.hT<=0){T.hT=50+Math.random()*90;if(T.v>10&&dp<1200)horn(Math.max(0,1-dp/1200));}}
     // rombo del treno più vicino
     if(S){let dmin=1e9,v=0;for(const T of trains){if(!T.g||!T.g.visible)continue;for(const c of T.cars){const d=Math.hypot(c.position.x-pl.x,c.position.z-pl.z);if(d<dmin){dmin=d;v=T.v;}}}
       const k=Math.max(0,1-dmin/380)*Math.min(1,v/12+0.08);S.g.gain.setTargetAtTime(0.32*k*k,AC.currentTime,0.25);S.f.frequency.setTargetAtTime(300+v*28,AC.currentTime,0.3);}}
