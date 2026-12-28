@@ -2846,7 +2846,13 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     const inAny=(x,z,m=0.1)=>{for(const q of NW.near(x,z,0))if(!q.R.t&&q.d<q.R.w/2-m)return true;return false;};
     const CWE=new Map(),CWR=new Map(),CWL=[];
     E.forEach((e,ek)=>{const R=NW.roads[e.ri];if(R.c<2||R.c>7||R.b||R.t||R.priv||e.len<24)return;
-      for(const end of [0,1]){const node=end?e.b:e.a;if(DEG[node]<3)continue;const d=Math.min(e.len*0.3,5.4+R.w*0.12),s=end?e.len-d:d,q=roadPos(e,0,s,0);if(!NW.cityAt(q.x,q.z))continue;if(NW.J.lms.some(l=>l[0]==='island'&&Math.hypot(q.x-l[1],q.z-l[2])<l[3]+11))continue;
+      for(const end of [0,1]){const node=end?e.b:e.a;if(DEG[node]<3)continue;
+        // (v247) le strisce stanno tutte sulla propria strada: se un capo o una striscia cade nella carreggiata di un'altra (incroci obliqui) si arretrano di metro in metro, altrimenti niente strisce
+        const sl=R.c<=4?4:2.5,kk=Math.max(1,Math.floor((R.w-0.4)/1.0));let d=Math.min(e.len*0.3,5.4+R.w*0.12),s=0,q=null;const dM=Math.min(e.len*0.42,d+14);
+        for(;d<=dM;d+=1){s=end?e.len-d:d;const p=roadPos(e,0,s,0),nx=-p.dz,nz=p.dx;let ok=true;
+          for(let j=0;j<kk&&ok;j++){const l=j-(kk-1)/2;for(const t of[-0.5,0,0.5]){const x=p.x+nx*l+p.dx*sl*t,z=p.z+nz*l+p.dz*sl*t;if(inOther(x,z,R,-0.3)){ok=false;break;}}}
+          if(ok){q=p;break;}}
+        if(!q)continue;if(!NW.cityAt(q.x,q.z))continue;if(NW.J.lms.some(l=>l[0]==='island'&&Math.hypot(q.x-l[1],q.z-l[2])<l[3]+11))continue;
         const w={ek,s,end,R,cum:R.cum[e.i0]+s,x:q.x,z:q.z,h:q.h,dx:q.dx,dz:q.dz,w:R.w,occT:-9,waitT:-9};CWL.push(w);
         if(!CWE.has(ek))CWE.set(ek,[]);CWE.get(ek).push(w);if(!CWR.has(R))CWR.set(R,[]);CWR.get(R).push(w);}});
     {const keep=[];for(const w of CWL){const nx=-w.dz,nz=w.dx,k=Math.max(1,Math.floor((w.w-0.4)/1.0));let bad=0;

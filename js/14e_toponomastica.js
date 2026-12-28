@@ -148,9 +148,9 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
     for(let gx=x0+6;gx<x0+TS;gx+=11)for(let gz=z0+6;gz<z0+TS;gz+=11){const x=gx+(rnd()-0.5)*5,z=gz+(rnd()-0.5)*5;if(!NW.cityAt(x,z))continue;
       if(S.nearB(x,z,3.2)||NW.lakeAt(x,z)||inPz(x,z))continue;NW.yh=NaN;if(NW.near(x,z,0).some(q=>q.d<q.R.w/2+(NW.swRoad(q.R)?NW.SWW:1.2)+1.6))continue;
       const y=NW.Hground?NW.Hground(x,z):NW.H(x,z),r=rnd(),a=rnd()*6.28;
-      if(r<0.36){const k=0.8+rnd()*0.5;L.trk.push([x,y,z,a,k,k,k]);for(let j=0;j<3;j++){const aa=a+j*2.1,rr=0.7*k;L.cr.push([x+Math.cos(aa)*rr,y+(3.4+0.5*j)*k+1.1*k,z+Math.sin(aa)*rr,a+j,(1.5-0.2*j)*k,(1.25-0.1*j)*k,(1.5-0.2*j)*k]);}L.gr.push([x,y,z,a,1,1,1]);}
-      else if(r<0.56){L.pl.push([x,y,z,a,1,1,1]);for(let j=-1;j<=1;j++){const c=Math.cos(a),s=-Math.sin(a);L.sh.push([x+c*j*0.85,y+0.75,z+s*j*0.85,rnd()*6,0.9+rnd()*0.4,0.7+rnd()*0.5,0.9]);}}
-      else if(r<0.8){const w=5+rnd()*4,d=4+rnd()*4;L.lw.push([x,y,z,a,w,1,d]);const nb=2+((rnd()*3)|0);for(let j=0;j<nb;j++){const u=(rnd()-0.5)*w*0.7,v=(rnd()-0.5)*d*0.7,c=Math.cos(a),s=Math.sin(a);L.sh.push([x+c*u+s*v,y+0.4,z-s*u+c*v,rnd()*6,1+rnd()*0.8,0.8+rnd()*0.6,1+rnd()*0.8]);}if(rnd()<0.5){const k=0.9+rnd()*0.4;L.trk.push([x,y,z,a,k,k,k]);for(let j=0;j<3;j++){const aa=a+j*2.1,rr=0.75*k;L.cr.push([x+Math.cos(aa)*rr,y+(3.4+0.5*j)*k+1.1*k,z+Math.sin(aa)*rr,a+j,(1.6-0.2*j)*k,(1.3-0.1*j)*k,(1.6-0.2*j)*k]);}}}
+      // (v247) niente più alberelli a palloncino né cespugli a palla: restano prati (solo dove c'è posto per tutto il prato) e panchine
+      if(r<0.56)continue;
+      else if(r<0.8){const w=5+rnd()*4,d=4+rnd()*4,rr=Math.hypot(w,d)/2;if(S.nearB(x,z,rr)||NW.near(x,z,rr+8).some(q=>q.d<q.R.w/2+(NW.swRoad(q.R)?NW.SWW:1.2)+rr+0.5))continue;L.lw.push([x,y,z,a,w,1,d]);}
       else if(r<0.92){L.bn.push([x,y,z,a,1,1,1]);L.bn.push([x+Math.cos(a)*2.4,y,z-Math.sin(a)*2.4,a,1,1,1]);}}
     const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),SC=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0),C=new THREE.Color();
     const inst=(G,Mt,A,col)=>{if(!A.length)return;const im=new THREE.InstancedMesh(G,Mt,A.length);A.forEach((e,k)=>{Q.setFromAxisAngle(Y,e[3]);V.set(e[0],e[1],e[2]);SC.set(e[4],e[5],e[6]);im.setMatrixAt(k,M.compose(V,Q,SC));if(col)im.setColorAt(k,col(C,k));});im.castShadow=G!==lwG&&G!==grG;im.receiveShadow=true;im.frustumCulled=false;out.push(im);};
