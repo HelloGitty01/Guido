@@ -305,11 +305,15 @@ function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
       // sposta le ruote poco, un colpo deciso le sposta come prima. Le ruote si spostano della variazione della levetta moltiplicata per un guadagno
       // che va da 0,45 (movimento lento) a 1 (movimento rapido); restano sempre fra le due mappe (levetta×0,45 e levetta×1), quindi levetta al centro =
       // ruote dritte e levetta a fondo corsa = sterzo tutto. Oltre i 60 km/h non cambia nulla (lì andava già bene).
-      {const lowV=1-Math.max(0,Math.min(1,(v-6)/11)),gMin=1-0.55*lowV*(CFG.pslow??1),dst=st-(pl.pSt??st),rate=Math.abs(dst)/Math.max(dt,1e-3),g=gMin+(1-gMin)*Math.max(0,Math.min(1,(rate-0.6)/3.4));
+      {const lowV=1-Math.max(0,Math.min(1,(v-7)/13)),gMin=1-0.75*lowV*(CFG.pslow??1),dst=st-(pl.pSt??st),rate=Math.abs(dst)/Math.max(dt,1e-3),g=gMin+(1-gMin)*Math.max(0,Math.min(1,(rate-1.0)/5.0));   /* (v253) più dolce: movimento lento ×0,25, colpo deciso ×1; effetto fino a ~70 km/h */
         let tg=(pl.pTg??st)+dst*g;const lo=Math.min(st*gMin,st),hi=Math.max(st*gMin,st);tg=Math.max(lo,Math.min(hi,tg));if(Math.abs(st)>0.97)tg=st;pl.pSt=st;pl.pTg=tg;pl.steerTgt=tg;}
       // grilletto del gas come in un'auto a variatore (CVT): il grilletto sceglie i giri del motore, che salgono con calma e tanto più in fretta quanto più si preme;
       // il variatore adatta il rapporto e l'auto accelera di conseguenza. Grilletto fermo = giri fermi = l'auto si assesta su un'andatura
-      if(gT>tdz){const u=(gT-tdz)/(1-tdz),rev=pl.sel==='R',vs=rev?-pl.vx:pl.vx,vtop=rev?6:(pl.P.vmax?pl.P.vmax/3.6:45);
+      // (v253) anche il grilletto del gas, a bassa velocità, conta per quanto in fretta lo si preme: premuto piano spinge poco (×0,4), premuto di colpo come prima;
+      // la corsa effettiva resta fra grilletto×0,4 e grilletto×1, rilasciato = zero, a fondo = tutto
+      let gU=gT;{const lowT=1-Math.max(0,Math.min(1,(v-7)/13)),gm=1-0.6*lowT*(CFG.pslowT??1),d=gT-(pl.pGt??gT),rt=Math.abs(d)/Math.max(dt,1e-3),gg=d<0?1:gm+(1-gm)*Math.max(0,Math.min(1,(rt-1.0)/5.0));
+        let e=(pl.pGe??gT)+d*gg;e=Math.max(gT*gm,Math.min(gT,e));if(gT>0.97)e=gT;pl.pGt=gT;pl.pGe=e;gU=e;}
+      if(gT>tdz){const u=Math.max(0,(gU-tdz)/(1-tdz)),rev=pl.sel==='R',vs=rev?-pl.vx:pl.vx,vtop=rev?6:(pl.P.vmax?pl.P.vmax/3.6:45);
         // il grilletto è la velocità: la corsa vale da 0 alla velocità massima dell'auto, con un rapporto basso all'inizio (¼ ≈ 6%, ½ ≈ 25%, ¾ ≈ 56% della massima).
         // L'auto ci arriva con un'accelerazione tranquilla e la tiene; se in discesa la supera frena appena
         const vt=vtop*Math.pow(u,CFG.pgas??2),e=vt-vs;pl.padU=Math.min(1,0.25+u);
