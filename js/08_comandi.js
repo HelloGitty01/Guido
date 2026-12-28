@@ -300,7 +300,13 @@ function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
     const st=padCurve(sx,sy),tdz=0.04;   /* la levetta chiede una curva già proporzionata alla velocità: basta una curva leggera al centro, sempre uguale */pl.padRaw=[sx,sy,st,gT,gB];
     PADREC.raw=[gp.axes.slice(0,6),[(gp.buttons[6]||{}).value||0,(gp.buttons[7]||{}).value||0]];
     if(st!==0||gT>tdz||gB>tdz){analog=true;pl.inDev='pad';
-      const v=Math.abs(pl.vx);pl.steerTgt=st;   /* la riduzione con la velocità la fa la fisica: la levetta chiede una curva */
+      const v=Math.abs(pl.vx);
+      // (v252) a bassa velocità lo sterzo dipende anche da QUANTO IN FRETTA si muove la levetta: un movimento lento (le piccole correzioni in città)
+      // sposta le ruote poco, un colpo deciso le sposta come prima. Le ruote si spostano della variazione della levetta moltiplicata per un guadagno
+      // che va da 0,45 (movimento lento) a 1 (movimento rapido); restano sempre fra le due mappe (levetta×0,45 e levetta×1), quindi levetta al centro =
+      // ruote dritte e levetta a fondo corsa = sterzo tutto. Oltre i 60 km/h non cambia nulla (lì andava già bene).
+      {const lowV=1-Math.max(0,Math.min(1,(v-6)/11)),gMin=1-0.55*lowV*(CFG.pslow??1),dst=st-(pl.pSt??st),rate=Math.abs(dst)/Math.max(dt,1e-3),g=gMin+(1-gMin)*Math.max(0,Math.min(1,(rate-0.6)/3.4));
+        let tg=(pl.pTg??st)+dst*g;const lo=Math.min(st*gMin,st),hi=Math.max(st*gMin,st);tg=Math.max(lo,Math.min(hi,tg));if(Math.abs(st)>0.97)tg=st;pl.pSt=st;pl.pTg=tg;pl.steerTgt=tg;}
       // grilletto del gas come in un'auto a variatore (CVT): il grilletto sceglie i giri del motore, che salgono con calma e tanto più in fretta quanto più si preme;
       // il variatore adatta il rapporto e l'auto accelera di conseguenza. Grilletto fermo = giri fermi = l'auto si assesta su un'andatura
       if(gT>tdz){const u=(gT-tdz)/(1-tdz),rev=pl.sel==='R',vs=rev?-pl.vx:pl.vx,vtop=rev?6:(pl.P.vmax?pl.P.vmax/3.6:45);

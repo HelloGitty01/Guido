@@ -551,9 +551,10 @@ function updateCamera(dt){
   if(headSpot){const ch=Math.cos(pl.h),sh=Math.sin(pl.h);{// faro agganciato all'auto: segue sempre muso, beccheggio e rollio
     // (v194) il faro resta figlio della scena e si sposta a mano: se stava dentro l'auto, quando l'auto viene nascosta (specchietti,
     // abitacolo fotografico) spariva dal conto delle luci, e ogni materiale in vista veniva ricompilato in una seconda versione
-    const m=pl.mesh;if(headSpot.parent!==scene){scene.add(headSpot);scene.add(headSpot.target);}const fl=pl.flash?40:16;if(m){m.updateMatrixWorld();headSpot.position.set(pl.T.L/2-0.4,1.9,0).applyMatrix4(m.matrixWorld);headSpot.target.position.set(fl,-1.2,0).applyMatrix4(m.matrixWorld);}}}
+    const m=pl.mesh;if(headSpot.parent!==scene)scene.add(headSpot);if(headSpot.target.parent!==scene)scene.add(headSpot.target);headSpot.target.visible=true;   /* (v252) il bersaglio del faro veniva nascosto e tolto dalla scena con la città vecchia: restava fermo all'origine del mondo e il fascio puntava di lato, cambiando con la direzione */const fl=pl.flash?40:16;if(m){m.updateMatrixWorld();headSpot.position.set(pl.T.L/2-0.4,1.9,0).applyMatrix4(m.matrixWorld);headSpot.target.position.set(fl,-1.2,0).applyMatrix4(m.matrixWorld);headSpot.target.updateMatrixWorld();}}}
   if(CINE.intro)CINE.introCam(dt);else if(POL.sc){POL.cam(dt);CINE.used=true;}else if(BELV.on){BELV.cam(dt);CINE.used=true;}else if(CINE.used){CINE.used=false;if(view!=='cockpit')camera.position.copy(tmpV);}
   if(window.__camFix){const f=window.__camFix;camera.position.set(pl.x+f[0],pl.terrH+f[1],pl.z+f[2]);camera.lookAt(pl.x,pl.terrH+0.7,pl.z);}
+  if(sun.target.parent!==scene)scene.add(sun.target);sun.target.visible=true;   // (v252) come per il faro: il bersaglio del sole deve restare nella scena
   sun.position.set(pl.x+SUNOFF.x,pl.terrH+SUNOFF.y,pl.z+SUNOFF.z);sun.target.position.set(pl.x,pl.terrH,pl.z);shadowSnap();
 }
 // (v232) ombre stabili: l'area delle ombre si sposta a passi di un pixel della mappa (i bordi non "nuotano" guidando)
@@ -645,7 +646,9 @@ function updateRain(dt){if(!rain.visible)return;const c=camera.position;rain.pos
 const PARTS=(()=>{const N=MOBILE?160:320,pos=new Float32Array(N*3),ph=new Float32Array(N);for(let i=0;i<N;i++){pos[i*3]=(_rnd()-0.5)*60;pos[i*3+1]=_rnd()*14;pos[i*3+2]=(_rnd()-0.5)*60;ph[i]=_rnd()*100;}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
   const mk=(col,size,add)=>new THREE.PointsMaterial({color:col,size,sizeAttenuation:true,transparent:true,depthWrite:false,opacity:0.9,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,fog:true});
-  const M={fire:mk(0xd8ff70,0.3,true),leaf:mk(0xc0702a,0.42,false),snow:mk(0xffffff,0.34,false)};const P=new THREE.Points(g,M.snow);P.frustumCulled=false;P.visible=false;scene.add(P);let kind=null,t=0;
+  // (v252) lucciole: puntini piccoli e morbidi (prima erano dischi pieni da 30 cm che di sera sembravano globi luminosi)
+  const dotT=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(0.25,'rgba(255,255,255,0.6)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,32,32);return new THREE.CanvasTexture(c);})();
+  const M={fire:Object.assign(mk(0xc8ff50,0.09,true),{map:dotT}),leaf:mk(0xc0702a,0.42,false),snow:mk(0xffffff,0.34,false)};const P=new THREE.Points(g,M.snow);P.frustumCulled=false;P.visible=false;scene.add(P);let kind=null,t=0;
   return{P,get kind(){return kind;},update(dt){t+=dt;const sea=window.__SEASON,c=camera.position,H=TIME==='cycle'?CLOCK:TIME==='night'?23:TIME==='sunset'?19:12,night=NIGHT||H>21||H<5,alt=pl.terrH||0,city=NW&&NW.cityAt&&NW.cityAt(c.x,c.z),inT=TUNL.in;
     let k=null;if(!inT&&started){if(sea==='inverno'&&RK>0.2&&alt>380)k='snow';else if((sea==='estate'||sea==='primavera')&&night&&!city&&RK<0.1&&WX!=='fog')k='fire';else if(sea==='autunno'&&!night&&!city&&alt<900)k='leaf';}
     if(k==='snow')rain.visible=false;if(k!==kind){kind=k;P.visible=!!k;if(k)P.material=M[k];}if(!k)return;
@@ -656,7 +659,7 @@ const PARTS=(()=>{const N=MOBILE?160:320,pos=new Float32Array(N*3),ph=new Float3
       else{x+=Math.sin(t*0.6+p)*0.5*dt;z+=Math.cos(t*0.5+p*1.3)*0.5*dt;y=1.2+Math.sin(t*0.4+p)*0.9+(p%3);}
       if(y<0)y+=14;if(x<-30)x+=60;else if(x>30)x-=60;if(z<-30)z+=60;else if(z>30)z-=60;pos[o]=x;pos[o+1]=y;pos[o+2]=z;}
     g.attributes.position.needsUpdate=true;
-    if(k==='fire'){M.fire.opacity=0.55+0.45*Math.sin(t*2.3);M.fire.size=0.26+0.1*Math.sin(t*3.1);}else if(k==='leaf'){M.leaf.opacity=WX==='rain'?0.5:0.85;}else M.snow.opacity=Math.min(1,RK*1.2);}};})();
+    if(k==='fire'){M.fire.opacity=0.45+0.4*Math.max(0,Math.sin(t*2.3));M.fire.size=0.075+0.025*Math.sin(t*3.1);}else if(k==='leaf'){M.leaf.opacity=WX==='rain'?0.5:0.85;}else M.snow.opacity=Math.min(1,RK*1.2);}};})();
 window.__parts=PARTS;
 let rainSnd=null;
 const ENVK={night:{top:0x03060f,mid:0x0a1428,bot:0x141d30,sunI:0.11,sunC:0x8fa6d8,hemiI:0.075,fogC:0x0e1524,fogF:900,cl:0x2a3242,exp:1.0,day:0.12},

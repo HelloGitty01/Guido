@@ -99,7 +99,7 @@ uniform float fogDensity;
 #else
 uniform float fogNear;uniform float fogFar;
 #endif
-float gHs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float gHs(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}   /* (v252) hash senza seno: col seno, sui telefoni, il cielo diventava a quadretti */
 float gVn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(gHs(i),gHs(i+vec2(1,0)),f.x),mix(gHs(i+vec2(0,1)),gHs(i+vec2(1,1)),f.x),f.y);}
 float gCloud(){if(gCld.z<=0.0)return 1.0;vec3 wp=cameraPosition+(vec4(vFogV,0.0)*viewMatrix).xyz;vec2 p=wp.xz/900.0+vec2(gCld.y,gCld.y*0.45);
   float n=gVn(p)*0.62+gVn(p*2.37+vec2(5.1,1.7))*0.38;return 1.0-gCld.z*smoothstep(gCld.x,gCld.x+0.16,n);}
@@ -132,7 +132,7 @@ const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,dept
   uniforms:{top:{value:new THREE.Color(0x3f73c4)},mid:{value:new THREE.Color(0x8db6e3)},bot:{value:new THREE.Color(HORIZON)},uT:{value:0},uCov:{value:0.56},uDay:{value:1},uSun:{value:new THREE.Vector3(-0.5,0.7,0.4).normalize()},uSunC:{value:new THREE.Color(0xfff2dc)},uSet:{value:0},uPaint:PAINTU},
   vertexShader:'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
   fragmentShader:`uniform vec3 top,mid,bot,uSun,uSunC;uniform float uT,uCov,uDay,uSet,uPaint;varying vec3 vP;
-    float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y);}
     float fb(vec2 p){float s=0.0,a=0.5;for(int k=0;k<5;k++){s+=a*ns(p);p=p*2.03+vec2(1.7,9.2);a*=0.5;}return s;}
     void main(){float h=max(vP.y,0.0);vec3 c=mix(bot,mid,smoothstep(0.0,0.12,h));c=mix(c,top,smoothstep(0.12,0.65,h));c*=mix(1.0,0.86,smoothstep(0.5,1.0,h)*uDay);c=mix(c,mix(bot,vec3(1.0),0.3),(1.0-smoothstep(0.0,0.05,h))*0.35*uDay);   /* zenit più profondo, velo chiaro proprio sull'orizzonte */
