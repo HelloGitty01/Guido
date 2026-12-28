@@ -2730,16 +2730,21 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
   // Lampioni e semafori: restano solidi, ma a velocità molto alta (oltre ~80 km/h) si spezzano e volano via anche loro, spegnendosi.
   // Ogni voce: posizione, raggio, soglie, copie da nascondere [gruppo, indice], punti luce da spegnere [attributo, indice], segmento d'urto, mesh da far volare.
   const SNAP={list:new Map(),fly:[],
-    add(T,e){(T.snap||(T.snap=[])).push(e);},
+    // (v256) ciò che abbatti resta abbattuto: ogni oggetto ha una chiave (tipo e posizione); il pezzo caduto resta dove si è fermato,
+    // anche quando la zona viene ricostruita e fra una partita e l'altra (memoria del browser)
+    key:e=>(e.heavy?'H':'D')+Math.round(e.x*10)+','+Math.round(e.z*10),
+    add(T,e){(T.snap||(T.snap=[])).push(e);const k=this.key(e),D=DMG.get('s'+k);if(D)this.brk(T,e,D);},
     hit(e){const v=Math.abs(pl.vx||0);if(v<e.v0)return false;const L=((pl.T&&pl.T.L)||4.3)/2,W=((pl.T&&pl.T.W)||1.8)/2,fx=Math.cos(pl.h),fz=-Math.sin(pl.h),dx=e.x-pl.x,dz=e.z-pl.z,lx=(dx*fx+dz*fz)*Math.sign(pl.vx||1),lz=Math.abs(-dx*fz+dz*fx);
       return lz<W+e.r&&lx>-0.3&&lx<L+e.r+v*0.07;},
-    brk(T,e){e.done=true;const v=Math.abs(pl.vx||0),fx=Math.cos(pl.h)*Math.sign(pl.vx||1),fz=-Math.sin(pl.h)*Math.sign(pl.vx||1);const G=new THREE.Group();G.position.set(e.x,e.y,e.z);const inv=new THREE.Matrix4().makeTranslation(-e.x,-e.y,-e.z),MI=new THREE.Matrix4(),MW=new THREE.Matrix4();
-      for(const[im,i,fly]of e.parts){im.getMatrixAt(i,MI);if(fly!==false){MW.multiplyMatrices(im.matrixWorld,MI);const m=new THREE.Mesh(im.geometry,im.material);m.matrixAutoUpdate=false;m.matrix.multiplyMatrices(inv,MW);m.castShadow=true;G.add(m);}
+    brk(T,e,D){e.done=true;const live=D&&D.G&&D.G.parent;const v=D?0:Math.abs(pl.vx||0),fx=Math.cos(pl.h)*Math.sign(pl.vx||1),fz=-Math.sin(pl.h)*Math.sign(pl.vx||1);const G=new THREE.Group();G.position.set(e.x,e.y,e.z);const inv=new THREE.Matrix4().makeTranslation(-e.x,-e.y,-e.z),MI=new THREE.Matrix4(),MW=new THREE.Matrix4();
+      for(const[im,i,fly]of e.parts){im.getMatrixAt(i,MI);if(fly!==false&&!live){MW.multiplyMatrices(im.matrixWorld,MI);const m=new THREE.Mesh(im.geometry,im.material);m.matrixAutoUpdate=false;m.matrix.multiplyMatrices(inv,MW);m.castShadow=true;G.add(m);}
         MI.makeScale(0,0,0);im.setMatrixAt(i,MI);im.instanceMatrix.needsUpdate=true;}
-      if(e.mk)e.mk(G,inv);
+      if(e.mk&&!live)e.mk(G,inv);
       if(e.pts)for(const[at,i]of e.pts){at.setY(i,-1e5);at.needsUpdate=true;}if(e.seg)segRemove(e.seg);if(e.onBreak)e.onBreak();
+      if(live)return;
+      if(D){G.position.fromArray(D.p);G.quaternion.fromArray(D.q);scene.add(G);D.G=G;return;}   // rimesso dove era caduto
       scene.add(G);const hard=v>=e.v1;
-      const F={G,t:0,tip:0,ax:fz,az:-fx,vx:hard?fx*v*0.75+(Math.random()-0.5)*3:0,vz:hard?fz*v*0.75+(Math.random()-0.5)*3:0,vy:hard?2+v*0.12+Math.random()*2:0,wtip:hard?3+v*0.25:2.2,spin:hard?(Math.random()-0.5)*8:0,y:e.y,hard};this.fly.push(F);
+      const F={k:'s'+this.key(e),G,t:0,tip:0,ax:fz,az:-fx,vx:hard?fx*v*0.75+(Math.random()-0.5)*3:0,vz:hard?fz*v*0.75+(Math.random()-0.5)*3:0,vy:hard?2+v*0.12+Math.random()*2:0,wtip:hard?3+v*0.25:2.2,spin:hard?(Math.random()-0.5)*8:0,y:e.y,hard};this.fly.push(F);
       if(e.heavy){pl.vx*=0.86;if(typeof crashSound==='function')crashSound(Math.min(2,v*0.06),'front',0);if(typeof thump==='function')thump(1);}else{pl.vx*=0.995;if(typeof thump==='function')thump(0.25);}},
     tick(dt){if(!pl||pl.flip)return;const i0=Math.floor(pl.x/TS),j0=Math.floor(pl.z/TS);for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){const T=tiles.get(tk(i0+di,j0+dj));if(!T||!T.snap)continue;
         for(const e of T.snap){if(e.done)continue;if(Math.abs(e.x-pl.x)>8||Math.abs(e.z-pl.z)>8)continue;if(this.hit(e))this.brk(T,e);}}
@@ -2748,8 +2753,12 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         if(F.hard){F.vy-=9.8*dt;G.position.x+=F.vx*dt;G.position.y+=F.vy*dt;G.position.z+=F.vz*dt;const g=gH(G.position.x,G.position.z);if(G.position.y<g){G.position.y=g;F.vy=F.vy<-2?-F.vy*0.25:0;F.vx*=0.55;F.vz*=0.55;F.spin*=0.5;}}
         if(F.tip<Math.PI/2*0.96){F.tip=Math.min(Math.PI/2*0.96,F.tip+F.wtip*dt);}else F.wtip=0;
         G.quaternion.setFromAxisAngle(_snapAx.set(F.ax,0,F.az),F.tip);if(F.spin)G.rotateY(F.spin*F.t);
-        if(F.t>40){scene.remove(G);this.fly.splice(q,1);}}}};
+        if(F.t>4&&(!F.hard||Math.abs(F.vy)+Math.abs(F.vx)+Math.abs(F.vz)<0.3)&&F.wtip===0||F.t>15){DMG.put(F.k,{p:G.position.toArray().map(v=>Math.round(v*100)/100),q:G.quaternion.toArray().map(v=>Math.round(v*1e4)/1e4),G});this.fly.splice(q,1);}}}};
   const _snapAx=new THREE.Vector3();let TLSNAP=null;
+  // (v256) memoria dei danni: oggetti abbattuti e arredi spostati, salvata nel browser (al massimo 3000 voci, le più recenti)
+  const DMG=window.__DMG||(window.__DMG=(()=>{const M=new Map();let dirty=false;try{const o=JSON.parse(localStorage.getItem('sim_dmg')||'[]');o.forEach(([k,v])=>M.set(k,v));}catch(e){}
+    const save=()=>{if(!dirty)return;dirty=false;try{const a=[...M.entries()].slice(-3000).map(([k,v])=>[k,{p:v.p,q:v.q,y:v.y,t:v.t,ax:v.ax,az:v.az}]);localStorage.setItem('sim_dmg',JSON.stringify(a));}catch(e){}};setInterval(save,5000);addEventListener('pagehide',()=>{dirty=true;save();});
+    return{get:k=>M.get(k),put:(k,v)=>{M.delete(k);M.set(k,v);dirty=true;},clear:()=>{M.clear();dirty=true;save();},size:()=>M.size};})());
   window.__snap=SNAP;
   function addDyn(list){const T={segs:[]};list.forEach(q=>addSeg(T,...q));return T;}
   function remDyn(T){T.segs.forEach(s=>{for(let a=Math.floor(Math.min(s[0],s[2])/BC);a<=Math.floor(Math.max(s[0],s[2])/BC);a++)for(let b=Math.floor(Math.min(s[1],s[3])/BC);b<=Math.floor(Math.max(s[1],s[3])/BC);b++){const l=bseg.get(tk(a,b));if(l){const p=l.indexOf(s);if(p>=0)l.splice(p,1);}}});T.segs=[];}
@@ -2921,7 +2930,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           C.scale.set(1,1,1);addSeg(TLsegT,x-0.12,z,x+0.12,z);
           // (v255) semaforo che si spezza a velocità molto alta: via il palo vero dalle copie vicine, lanterne e aloni spenti, segmento d'urto tolto
           if(sE){sE.seg=TLsegT.segs[TLsegT.segs.length-1];sE.onBreak=()=>{sE.rec[3]=1;sE.heads.forEach(L=>L.broken=1);if(window.__tlNear)window.__tlNear();};
-            sE.mk=(Gp,inv)=>{for(const{G,m}of sE.body){const me=new THREE.Mesh(G,m);me.matrixAutoUpdate=false;me.matrix.multiplyMatrices(inv,sE.rec[2]);me.castShadow=true;Gp.add(me);}};(TLSNAP||(TLSNAP=[])).push(sE);}
+            sE.mk=(Gp,inv)=>{for(const{G,m}of sE.body){const me=new THREE.Mesh(G,m);me.matrixAutoUpdate=false;me.matrix.multiplyMatrices(inv,sE.rec[2]);me.castShadow=true;Gp.add(me);}};(TLSNAP||(TLSNAP=[])).push(sE);{const D=DMG.get('s'+SNAP.key(sE));if(D)SNAP.brk(null,sE,D);}}
           return;}
         C.position.set(0,0,0);C.rotation.set(0,0,0);G.updateMatrixWorld(true);TLpole.setMatrixAt(hi,C.matrixWorld);C.position.set(0,3.1,0);C.updateMatrixWorld(true);TLbox.setMatrixAt(hi,C.matrixWorld);
         const L=[0,1,2].map(i=>{C.position.set(0.2,3.52-i*0.38,0);C.rotation.y=Math.PI/2;C.updateMatrixWorld(true);const li=hi*3+i;TLlamp.setMatrixAt(li,C.matrixWorld);TLlamp.setColorAt(li,OFFc);

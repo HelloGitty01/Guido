@@ -440,7 +440,9 @@ function impact(vn,cx,cz,nx,nz){pl.hitT=simT;
 const LOOSE={cells:new Map(),dyn:[],mat:null},_LAX=new THREE.Vector3();
 function lkey(x,z){return Math.floor(x/8)+','+Math.floor(z/8);}
 function loose(T,pb,x,z,y,r,m,fn,wheels){if(typeof NWT!=="undefined"&&NWT&&NW&&NW.near){for(const q of NW.near(x,z,0))if(!q.R.t&&q.d<q.R.w/2-0.2)return;}   // arredo mobile (cestini, panchine, tavolini...) mai sulla carreggiata (v181)
-  const v0=pb.n;fn();const it={x,z,y,y0:y,r,m,pb,v0,v1:pb.n,T,wheels:!!wheels};(T.loose=T.loose||[]).push(it);const k=lkey(x,z);let l=LOOSE.cells.get(k);if(!l)LOOSE.cells.set(k,l=[]);l.push(it);}
+  const v0=pb.n;fn();const it={x,z,y,y0:y,r,m,pb,v0,v1:pb.n,T,wheels:!!wheels,dk:'l'+Math.round(x*10)+','+Math.round(z*10)};(T.loose=T.loose||[]).push(it);const k=lkey(x,z);let l=LOOSE.cells.get(k);if(!l)LOOSE.cells.set(k,l=[]);l.push(it);
+  // (v256) se era già stato spostato (anche in un'altra partita) torna dove l'avevi lasciato
+  const D=window.__DMG&&window.__DMG.get(it.dk);if(D)(LOOSE.pend||(LOOSE.pend=[])).push([it,D]);}
 function looseDrop(T){(T.loose||[]).forEach(it=>{const l=LOOSE.cells.get(it.k||lkey(it.x,it.z));if(l){const i=l.indexOf(it);if(i>=0)l.splice(i,1);}if(it.mesh){scene.remove(it.mesh);it.mesh.geometry.dispose();const j=LOOSE.dyn.indexOf(it);if(j>=0)LOOSE.dyn.splice(j,1);}});T.loose=[];}
 // (v214) l'arredo è diviso in 9 celle per mattonella: si trovano i vertici dell'oggetto nella cella giusta (prima si cercavano nella prima cella e l'oggetto non si staccava più)
 function looseDetach(it){const pb=it.pb;if(!pb.mc&&!pb.m)return false;const n=it.v1-it.v0;if(n<=0)return false;const ox=it.x-pb.x0,oz=it.z-pb.z0,pos=new Float32Array(n*3),col=new Float32Array(n*3);let w=0;const dirty=new Set();
@@ -457,7 +459,12 @@ function looseHit(it,c,rad){const dx=it.x-c.x,dz=it.z-c.z,dd=Math.hypot(dx,dz)||
   const tv=Math.hypot(wx,wz);it.wy+=(Math.random()-0.5)*Math.min(8,vr*0.9);if(vr>2.5){it.vy=Math.min(5,vr*0.22);}
   if(vr>4&&it.r>0.4){it.tipV=Math.min(6,vr*0.5);it.tax=nz;it.taz=-nx;}
   if(vr>1.2)crashSound(Math.min(2.2,vr*0.12*Math.sqrt(m2/60)),'front',0);}
-function looseUpdate(dt){for(const it of LOOSE.dyn){const sp=Math.hypot(it.vx,it.vz);if(sp<0.01&&it.vy===0&&Math.abs(it.wy)<0.01&&it.tipV===0)continue;
+function looseUpdate(dt){
+  if(LOOSE.pend&&LOOSE.pend.length){for(let q=LOOSE.pend.length-1;q>=0;q--){const[it,D]=LOOSE.pend[q];if(it.mesh){LOOSE.pend.splice(q,1);continue;}if(!(it.pb.m||it.pb.mc))continue;LOOSE.pend.splice(q,1);if(!looseDetach(it))continue;
+      it.x=D.p[0];it.y=D.p[1];it.z=D.p[2];it.yaw=D.y||0;it.tip=D.t||0;it.tax=D.ax||0;it.taz=D.az||0;it.vx=it.vz=it.vy=it.wy=it.tipV=0;const M=it.mesh;M.position.set(it.x,it.y+(it.tip?Math.sin(it.tip)*0.35:0),it.z);
+      if(it.tip){M.quaternion.setFromAxisAngle(_LAX.set(it.tax,0,it.taz),it.tip);M.rotateY(it.yaw);}else M.rotation.set(0,it.yaw,0);
+      const k=lkey(it.x,it.z);if(k!==it.k){const a=LOOSE.cells.get(it.k);if(a){const i=a.indexOf(it);if(i>=0)a.splice(i,1);}let b=LOOSE.cells.get(k);if(!b)LOOSE.cells.set(k,b=[]);b.push(it);it.k=k;}}}
+  for(const it of LOOSE.dyn){const sp=Math.hypot(it.vx,it.vz);if(sp<0.01&&it.vy===0&&Math.abs(it.wy)<0.01&&it.tipV===0){if(it.mv&&window.__DMG){it.mv=false;window.__DMG.put(it.dk,{p:[+it.x.toFixed(2),+it.y.toFixed(2),+it.z.toFixed(2)],y:+(it.yaw||0).toFixed(3),t:+(it.tip||0).toFixed(3),ax:it.tax||0,az:it.taz||0});}continue;}it.mv=true;
   const gH=TH(it.x,it.z),gnd=Math.max(gH,Math.hypot(it.x-it.mesh.userData.x0,it.z-it.mesh.userData.z0)<0.9?it.y0:gH);
   it.x+=it.vx*dt;it.z+=it.vz*dt;it.y+=it.vy*dt;
   if(it.y>gnd+0.01){it.vy-=9.8*dt;}else{it.y=gnd;if(it.vy<-2)it.vy*=-0.25;else it.vy=0;
