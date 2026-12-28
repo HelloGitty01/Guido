@@ -206,6 +206,14 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Dettagli di città, riflessi delle auto, onde, gocce (v237).**
+  - Riflessi delle luci delle auto sull'asfalto bagnato: `carStreakM` (04), strisce bianche sotto i fari e rosse sotto i fanali posteriori (colore per istanza), dentro `CARBEAM` entro 60 m; intensità `STREAKK`.
+  - Facciate: il costruttore in 14 registra in `FACS` le facciate con portoni (12 valori per facciata: estremi, inizio, piano terra, cima, passo della texture, centro, seme). In 14e le fioriere vanno sotto le finestre (alla quota del davanzale ricavata dalla texture: righe a 0,125 e 0,625 del passo verticale, colonne a 0,25 e 0,75 di quello orizzontale); i condizionatori fra una finestra e l'altra. Tutto a istanze.
+  - Strada vissuta (14e): tombini (in città), rattoppi d'asfalto e segni di frenata prima degli incroci. Sono decalcomanie a terra con un atlante unico 512×128, lontane dagli incroci.
+  - Onde a riva: nello shader dei laghi e del mare, strisce di schiuma che avanzano verso la riva (`sin(sd·k − t·v)`), più larghe al mare.
+  - Gocce sul parabrezza nell'abitacolo 3D (auto con tergicristalli disegnati e senza abitacolo fotografico): tela trasparente dentro il vetro (06, `wrain`), gocce e passaggio dei tergicristalli in `wrainTick` (10).
+  - Targhe delle vie: 0,75 m oltre lo spigolo.
+  - Provata e tolta: la neve sul terreno in pianura e collina. Sul terreno lontano usciva a triangoli netti e su quello vicino non si applicava; d'inverno restano neve in montagna e tetti innevati sopra i 430 m.
 - **Targhe delle vie sui muri (v236).** In 14e niente più paletti: per ogni via che arriva a un incrocio si scende dall'incrocio (da `w/2+2` fino a 18 m) e si cerca il primo muro di fianco con `__simb.nearB`, prima a destra e poi a sinistra. La targa (1×0,25 m, una sola faccia verso la strada) si mura lì a 3 m, parallela alla via; senza una casa vicina la targa non c'è. Le mesh delle targhe hanno `userData.topo`.
 - **Bagliore anche sui telefoni (v235).** `BLOOM.ok` non esclude più i telefoni (solo WebGL1 e mondo leggero); sui telefoni è spento finché non si spunta la casella (`CFG.bloom===true`), e la qualità automatica lo toglie dal gradino 3.
 - **Niente grana senza bagliore (v234).** Il livello CSS usato quando il bagliore è spento (telefoni, computer lenti) mostrava la grana come una trama grossa e tremolante («televisore senza segnale»): ora fa solo la vignettatura. La grana resta nel passaggio del bagliore, dove è per pixel e finissima.

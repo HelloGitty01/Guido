@@ -130,6 +130,13 @@ function buildCockpit(T,P){
   const wipers=[];if(!van){const base=T.gh[3],top=T.gh[2],ux=top[0]-base[0],uy=top[1]-base[1],ul=Math.hypot(ux,uy);
     [-0.38,0.18].forEach(z0=>{const piv=new THREE.Vector3(base[0]+0.03,base[1]+0.03,z0),bl=new THREE.Mesh(new THREE.BoxGeometry(0.58,0.012,0.012),new THREE.MeshStandardMaterial({color:0x0d0d0d,roughness:0.6}));g.add(bl);
       wipers.push({piv,bl,u:new THREE.Vector3(ux/ul,uy/ul,0)});});}
+  // (v237) gocce sul parabrezza nell'abitacolo 3D: una tela trasparente appena dentro il vetro; le gocce si posano, in corsa salgono verso l'alto
+  // e i tergicristalli le tolgono dove passano (aggiornate in 10)
+  let wrain=null;if(wipers.length){const base=T.gh[3],top=T.gh[2],ux=top[0]-base[0],uy=top[1]-base[1],ul=Math.hypot(ux,uy),nx=-uy/ul*0.012,ny=ux/ul*0.012,hw=W/2-0.12;
+    const cv=document.createElement('canvas');cv.width=256;cv.height=Math.max(96,Math.round(256*ul/(hw*2)));const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;
+    const G=new THREE.BufferGeometry(),bx=base[0]+nx,by=base[1]+ny;G.setAttribute('position',new THREE.Float32BufferAttribute([bx,by,hw,bx,by,-hw,bx+ux,by+uy,hw,bx+ux,by+uy,-hw],3));G.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,0,1,1,1],2));G.setIndex([0,1,2,1,3,2]);
+    const mesh=new THREE.Mesh(G,new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));mesh.visible=false;mesh.renderOrder=7;g.add(mesh);
+    wrain={mesh,cv,g:cv.getContext('2d'),tex,ul,hw,d:[],th0:0};}
   // abitacolo del modello: della plancia disegnata restano solo volante, strumenti, schermo e immagini degli specchi
   if(T.glb){wipers.forEach(w=>w.bl.visible=false);wipers.length=0;}
   // Panda: abitacolo vero del modello e, al centro della plancia, solo un piccolo tachimetro digitale
@@ -141,7 +148,7 @@ function buildCockpit(T,P){
   const lift=(O.model||CKIMG[selKey])?0:(O.lift??(T.big||van?0.26:0.22));
   [rm,...sms].forEach(o=>o.position.y+=lift*0.8);g.children.forEach(o=>{if(o.material===frM)o.position.y+=lift*0.8;});
   g.visible=false;
-  return {g,spd,spin,tex,cv,stex,scv,gtex,gcv,wipers,eye:new THREE.Vector3(eyeX,eyeY+lift,drvZ),wsx,model:!!O.model,mirrors:[rm,...sms]};
+  return {g,spd,spin,tex,cv,stex,scv,gtex,gcv,wipers,wrain,eye:new THREE.Vector3(eyeX,eyeY+lift,drvZ),wsx,model:!!O.model,mirrors:[rm,...sms]};
 }
 
 function drawScreen(ck,st){

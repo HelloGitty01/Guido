@@ -316,6 +316,19 @@ function volMat(col,far){return new THREE.ShaderMaterial({uniforms:{uK:VOLK,uC:{
     void main(){float d=length(vV);float e=abs(dot(normalize(vN),-vV/d));e=e*e*(3.0-2.0*e);
       float a=uK*pow(1.0-vT,1.6)*smoothstep(0.0,0.06,vT)*e*(1.0-smoothstep(uF*0.6,uF,d))*smoothstep(1.5,5.0,d);
       gl_FragColor=vec4(uC*a,1.0);}`});}
+// (v237) riflessi delle luci delle auto sull'asfalto bagnato: come per i lampioni (14), strisce che si allungano verso chi guarda;
+// bianche sotto i fari, rosse sotto i fanali posteriori. Colore per istanza (instanceColor)
+const carStreakM=new THREE.ShaderMaterial({uniforms:{uK:STREAKK},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,fog:false,polygonOffset:true,polygonOffsetFactor:-12,polygonOffsetUnits:-24,
+  vertexShader:`varying vec2 vU;varying float vD;varying vec3 vC;void main(){vec3 o=(instanceMatrix*vec4(0.0,0.0,0.0,1.0)).xyz;vec2 dv=cameraPosition.xz-o.xz;float L=length(dv);vec2 f=dv/max(L,0.001),r=vec2(-f.y,f.x);
+    float len=min(L*0.6,2.5+L*0.25);vec2 p=o.xz+r*position.x*(0.35+0.02*L)+f*position.y*len;vU=uv;vD=L;
+    #ifdef USE_INSTANCING_COLOR
+      vC=instanceColor;
+    #else
+      vC=vec3(1.0);
+    #endif
+    gl_Position=projectionMatrix*viewMatrix*vec4(p.x,o.y,p.y,1.0);}`,
+  fragmentShader:`uniform float uK;varying vec2 vU;varying float vD;varying vec3 vC;void main(){float a=uK*(1.0-abs(vU.x*2.0-1.0));a*=a;a*=smoothstep(0.0,0.1,vU.y)*pow(1.0-vU.y,1.5)*(1.0-smoothstep(40.0,60.0,vD))*smoothstep(2.0,5.0,vD);
+    gl_FragColor=vec4(vC*a,1.0);}`});
 const CARBEAM=(()=>{const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d'),D=g.createImageData(128,64);
   for(let y=0;y<64;y++)for(let x=0;x<128;x++){const u=x/127,v=(y-31.5)/31.5,w=0.32+0.68*u,lat=Math.exp(-Math.pow(v/w,2)*3.2)*Math.min(1,Math.max(0,(w-Math.abs(v))*6)),a=Math.min(1,u*7)*Math.pow(1-u,0.85)*lat,k=(y*128+x)*4;D.data[k]=255;D.data[k+1]=238;D.data[k+2]=205;D.data[k+3]=Math.round(255*Math.min(1,a*1.5));}
   g.putImageData(D,0,0);
@@ -324,13 +337,17 @@ const CARBEAM=(()=>{const c=document.createElement('canvas');c.width=128;c.heigh
   const L=new THREE.Matrix4(),M=new THREE.Matrix4();
   const vm=volMat(0xfff0d8,90),vim=new THREE.InstancedMesh(VOLGEO,vm,48);vim.count=0;vim.frustumCulled=false;vim.instanceMatrix.setUsage(THREE.DynamicDrawUsage);vim.renderOrder=4;scene.add(vim);
   const VR=new THREE.Matrix4().makeRotationZ(Math.PI/2-0.075),VS=new THREE.Matrix4(),VT=new THREE.Matrix4();
+  const sim=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).translate(0,0.5,0),carStreakM,120);sim.count=0;sim.frustumCulled=false;sim.renderOrder=3;sim.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(sim);
+  const CW=new THREE.Color(0xfff0d8),CR=new THREE.Color(0xff2a18),SV=new THREE.Vector3();let ns=0;sim.setColorAt(0,CW);
+  const sput=(mw,x,z,c)=>{if(ns>=120)return;SV.set(x,0.05,z).applyMatrix4(mw);M.makeTranslation(SV.x,SV.y,SV.z);sim.setMatrixAt(ns,M);sim.setColorAt(ns,c);ns++;};
+  const sAll=(mw,T)=>{const w=(T.W||1.8)*0.36;sput(mw,T.L/2,w,CW);sput(mw,T.L/2,-w,CW);sput(mw,-T.L/2,w,CR);sput(mw,-T.L/2,-w,CR);};
   const vput=(mw,n,x,len,rv,rl)=>{VT.makeTranslation(x,0.72,0);VS.makeScale(rv,len,rl);M.multiplyMatrices(mw,VT).multiply(VR).multiply(VS);vim.setMatrixAt(n,M);};
-  return{m,im,update(list,night,cx,cz){m.opacity=night;im.visible=night>0.01;vim.visible=im.visible&&VOLK.value>0.01&&QG.volT>=0;if(!im.visible){im.count=0;vim.count=0;return;}let n=0,nv=0;const VD2=(QG.lo||(QG.volT||0)<1?0:(QG.volT>1?80:55))**2;for(let i=0;i<list.length&&n<CAP;i++){const e=list[i],g=e.g;if(e.stat||!g.parent||!g.visible)continue;if((g.position.x-cx)**2+(g.position.z-cz)**2>160*160)continue;
+  return{m,im,update(list,night,cx,cz){m.opacity=night;im.visible=night>0.01;vim.visible=im.visible&&VOLK.value>0.01&&QG.volT>=0;sim.visible=im.visible&&STREAKK.value>0.01;ns=0;if(!im.visible){im.count=0;vim.count=0;sim.count=0;return;}let n=0,nv=0;const VD2=(QG.lo||(QG.volT||0)<1?0:(QG.volT>1?80:55))**2;for(let i=0;i<list.length&&n<CAP;i++){const e=list[i],g=e.g;if(e.stat||!g.parent||!g.visible)continue;if((g.position.x-cx)**2+(g.position.z-cz)**2>160*160)continue;
       const T=TYPES[e.k]||{L:4.2};g.updateMatrix();L.makeScale(9,1,4.2).setPosition(T.L/2-0.2,0.07,0);M.multiplyMatrices(g.matrix,L);im.setMatrixAt(n++,M);
-      if(nv<46&&(g.position.x-cx)**2+(g.position.z-cz)**2<VD2)vput(g.matrix,nv++,T.L/2-0.25,11,0.7,1.5);}
+      const d2=(g.position.x-cx)**2+(g.position.z-cz)**2;if(nv<46&&d2<VD2)vput(g.matrix,nv++,T.L/2-0.25,11,0.7,1.5);if(sim.visible&&d2<3600)sAll(g.matrix,T);}
     if(typeof pl!=='undefined'&&pl&&pl.lights&&pl.mesh&&pl.T&&n<CAP&&!pl.flip){const m=pl.mesh;m.updateMatrixWorld();const f=pl.flash?1.6:1;L.makeScale(22*f,1,11).setPosition(pl.T.L/2-0.3,0.07,0);M.multiplyMatrices(m.matrixWorld,L);im.setMatrixAt(n++,M);
-      vput(m.matrixWorld,nv++,pl.T.L/2-0.3,17*f,0.8,1.9);}
-    im.count=n;im.instanceMatrix.needsUpdate=true;vim.count=nv;vim.instanceMatrix.needsUpdate=true;}};})();CARLOD.tier=(k,w,n)=>carTier(k,w,n);
+      vput(m.matrixWorld,nv++,pl.T.L/2-0.3,17*f,0.8,1.9);if(sim.visible)sAll(m.matrixWorld,pl.T);}
+    im.count=n;im.instanceMatrix.needsUpdate=true;vim.count=nv;vim.instanceMatrix.needsUpdate=true;sim.count=ns;sim.instanceMatrix.needsUpdate=true;if(sim.instanceColor)sim.instanceColor.needsUpdate=true;}};})();CARLOD.tier=(k,w,n)=>carTier(k,w,n);
 const _cfw=new THREE.Vector3();
 function updateCarLOD(){const cx=camera.position.x,cz=camera.position.z,RC2=(MOBILE?230:QG.hi?420:340)**2,fw=camera.getWorldDirection(_cfw),fl=Math.hypot(fw.x,fw.z)||1,fx=fw.x/fl,fz=fw.z/fl,CK=QG.carK||1,R2=(window.__lodR!==undefined?window.__lodR:(MOBILE?40:QG.hi?130:90)*CK)**2,RS2=(window.__lodR!==undefined?Math.min(14,window.__lodR):(MOBILE?10:14)*CK)**2,RT2=((MOBILE?25:45)*CK)**2,night=NIGHT||WX!=='clear',L=CARLOD.list;
   // via le auto non più in scena (zone smontate)

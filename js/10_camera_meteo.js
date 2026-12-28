@@ -422,6 +422,16 @@ window.__bench=null;const BENCH={want:false,on:false,k:-1,t:0,ms:[],res:[],sv:nu
     const cv=renderer.domElement;o.innerHTML='<div class="bb"><h3>Prova prestazioni</h3><div class="bi">'+gpu+'<br>'+cv.width+'×'+cv.height+' · '+((document.querySelector('footer')||{}).textContent||'').split(' ·')[0]+' · mondo '+(ULTRA?'ultraleggero':LIGHT?'leggero':'completo')+' · qualità '+QG.q+' · livello auto '+AUTOQ.lvl+'/'+(AUTOQ.STEPS.length-1)+' · stile '+(PAINT?'dipinto':'realistico')+' · '+(navigator.hardwareConcurrency||'?')+' processori · '+(navigator.deviceMemory?navigator.deviceMemory+' GB':'')+'</div><table><tr><th>Configurazione</th><th>fps</th><th>rispetto a ora</th><th>processore</th><th>fotogramma</th><th>limite</th></tr>'+rows+'</table>'+wt+(this.pt&&this.pt.length?'<h4 style="margin:12px 0 4px">Dove va il tempo del processore («Com\'è ora», ms per fotogramma)</h4><table class="pt">'+this.pt.filter(r=>r[1]>=0.05).map(r=>'<tr><td>'+r[0]+'</td><td><b>'+r[1].toFixed(1)+' ms</b></td><td style="text-align:left"><i style="display:inline-block;height:9px;border-radius:4px;background:#e8794a;width:'+Math.min(220,r[1]*4).toFixed(0)+'px"></i></td></tr>').join('')+'</table>':'')+'<div class="bn">* = all\'avvio di questa prova il gioco si è bloccato per più di 1,5 s (di solito per preparare i materiali): quel blocco non è contato.<br>Fai uno screenshot di questa tabella e mandalo a chi sviluppa il gioco.</div><button id="benchX">Chiudi</button></div>';
     o.style.display='flex';document.getElementById('benchX').onclick=()=>{o.style.display='none';};}};
 window.__bench=BENCH;window.__PT=PT;
+// (v237) gocce sul parabrezza dell'abitacolo 3D (tela in 06): coordinate in metri sul vetro (z di lato, s dal basso verso l'alto)
+function wrainTick(R,dt,th,W){const v=Math.abs(pl.vx),D=R.d,hw=R.hw,ul=R.ul,c=R.cv,g=R.g;
+  for(let i=0,n=Math.min(30,dt*(50+v*1.6)*RK);i<n;i++)if(D.length<260)D.push({z:(_rnd()*2-1)*hw,s:_rnd()*ul,r:0.004+_rnd()*0.009});
+  for(const p of D){if(v>8){p.s+=v*dt*0.012*(1+p.r*60);p.z+=p.z*dt*v*0.004;}else if(p.r>0.009)p.s-=dt*0.05;}
+  const a0=Math.min(R.th0,th),a1=Math.max(R.th0,th);R.th0=th;
+  if(a1-a0>0.001)for(let i=D.length-1;i>=0;i--){const p=D[i];for(const w of W){const dz=p.z-w.piv.z,ds=p.s,a=Math.atan2(ds,dz),r=Math.hypot(dz,ds);if(r<0.6&&a>=a0-0.04&&a<=a1+0.04){D.splice(i,1);break;}}}
+  for(let i=D.length-1;i>=0;i--){const p=D[i];if(p.s>ul||p.s<-0.02||Math.abs(p.z)>hw)D.splice(i,1);}
+  g.clearRect(0,0,c.width,c.height);const kx=c.width/(2*hw),ky=c.height/ul;
+  for(const p of D){const x=(hw-p.z)*kx,y=c.height-p.s*ky,r=Math.max(1.2,p.r*kx),e=v>8?1.5:1;g.fillStyle='rgba(225,232,240,0.38)';g.beginPath();g.ellipse(x,y,r,r*e,0,0,7);g.fill();g.fillStyle='rgba(255,255,255,0.6)';g.fillRect(x-r*0.35,y-r*0.5*e,Math.max(1,r*0.4),Math.max(1,r*0.4));}
+  R.tex.needsUpdate=true;}
 // pioggia sul parabrezza (abitacoli fotografici): gocce che si posano, scorrono col vento della corsa e il tergicristallo che le spazza.
 // Il disegno sta sotto la foto dell'abitacolo, quindi si vede solo attraverso i vetri
 const RAINW={cv:null,g:null,spr:null,d:[],a:-1.3,dir:1,
@@ -483,6 +493,7 @@ function updateCamera(dt){
     for(let i=0,n=Math.ceil(h/0.008),hh=h/Math.max(1,n);i<n;i++){const a=w0*w0*(tg-CKO.thv)-2*z*w0*CKO.thw;CKO.thw+=a*hh;CKO.thv+=CKO.thw*hh;}
     const th=CKO.thv,c=Math.cos(th),sn=Math.sin(th),k=Wh.a&&Wh.b?Wh.a/Wh.b:1;if(Math.abs(th-(CKO.th??99))>0.0004){CKO.th=th;document.getElementById('ckWheel').style.transform='matrix('+c+','+sn/k+','+(-sn*k)+','+c+',0,0)';}}
   if(pl.ck.wipers.length){const on=WX==='rain';pl.wipT=(pl.wipT||0)+(on?dt:0);const th=on?(1-Math.cos(pl.wipT*Math.PI*1.25))/2*1.35:0;
+    {const R=pl.ck.wrain;if(R){const vis=on&&view==='cockpit'&&!CKO.on;R.mesh.visible=vis;if(vis)wrainTick(R,dt,th,pl.ck.wipers);else if(R.d.length)R.d.length=0;}}
     pl.ck.wipers.forEach(w=>{const dir=new THREE.Vector3(0,0,1).multiplyScalar(Math.cos(th)).add(w.u.clone().multiplyScalar(Math.sin(th)));w.bl.position.copy(w.piv).addScaledVector(dir,0.29);w.bl.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),dir);w.bl.visible=on||true;});}
   {const f=new THREE.Vector3(Math.cos(pl.h),0,-Math.sin(pl.h)),pf=new THREE.Vector3(pl.clipXf,0,0),pr=new THREE.Vector3(pl.clipXr,0,0);m.localToWorld(pf);m.localToWorld(pr);
    pl.clipPlanes[0].setFromNormalAndCoplanarPoint(f,pf);pl.clipPlanes[1].setFromNormalAndCoplanarPoint(f.clone().negate(),pr);}

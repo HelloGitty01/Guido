@@ -30,7 +30,20 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
   const shadeG=new THREE.CylinderGeometry(0.12,0.42,0.32,12,1,true).translate(0,-0.16,0),bulbG=new THREE.SphereGeometry(0.13,8,6).translate(0,-0.28,0);
   const shadeM=new THREE.MeshStandardMaterial({color:0x3a3d40,metalness:0.6,roughness:0.4,side:THREE.DoubleSide}),bulbM=new THREE.MeshStandardMaterial({color:0xfff0c8,emissive:0xffd890,emissiveIntensity:0,toneMapped:false});
   window.__topoBulb=bulbM;
-  function build(T,DOORS,SP,sx0,sz0){const out=[],x0=T.i*TS,z0=T.j*TS,tk=T.i+','+T.j;
+  // (v237) dettagli delle facciate: fioriere sotto alcune finestre, condizionatori fra una finestra e l'altra (a istanze, una chiamata per tipo)
+  const potG=new THREE.BoxGeometry(1.05,0.22,0.26),flG=new THREE.IcosahedronGeometry(0.5,1).scale(1.0,0.34,0.26).translate(0,0.2,0),acG=new THREE.BoxGeometry(0.78,0.52,0.32);
+  const potM=new THREE.MeshStandardMaterial({color:0x8a4630,roughness:0.85}),flM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9}),acM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.55,metalness:0.2,map:canvasTex(64,(g)=>{g.fillStyle='#e4e4e0';g.fillRect(0,0,64,64);g.fillStyle='#6d7174';g.beginPath();g.arc(40,32,17,0,7);g.fill();g.strokeStyle='#d0d0cc';g.lineWidth=2;for(let k=-16;k<17;k+=5){g.beginPath();g.moveTo(40+k,15);g.lineTo(40+k,49);g.stroke();}})});
+  // (v237) strada vissuta: tombini, rattoppi d'asfalto, segni di frenata prima degli incroci (decalcomanie a terra, un unico atlante)
+  const decT=canvasTex(512,(g)=>{g.canvas.height=128;g.clearRect(0,0,512,128);
+      // tombino (0…128)
+      g.fillStyle='#2e2f31';g.beginPath();g.arc(64,64,58,0,7);g.fill();g.strokeStyle='#4a4b4d';g.lineWidth=6;g.beginPath();g.arc(64,64,52,0,7);g.stroke();g.strokeStyle='#3c3d3f';g.lineWidth=3;for(let k=-40;k<=40;k+=10){g.beginPath();g.moveTo(24,64+k);g.lineTo(104,64+k);g.stroke();}
+      // rattoppo (128…320): asfalto più scuro con bordo irregolare
+      g.fillStyle='rgba(18,19,21,0.55)';g.beginPath();for(let a=0;a<=40;a++){const t=a/40*6.283,r=1+0.08*Math.sin(t*5)+0.05*Math.sin(t*11);g.lineTo(224+Math.cos(t)*88*r,64+Math.sin(t)*56*r);}g.fill();
+      g.strokeStyle='rgba(10,10,10,0.5)';g.lineWidth=3;g.stroke();
+      // frenata (320…512): due strisce scure che sfumano
+      for(const y of[38,90]){const gr=g.createLinearGradient(320,0,512,0);gr.addColorStop(0,'rgba(10,10,10,0)');gr.addColorStop(0.25,'rgba(10,10,10,0.55)');gr.addColorStop(1,'rgba(10,10,10,0.35)');g.fillStyle=gr;g.fillRect(320,y-9,192,18);}});
+  const decM=new THREE.MeshStandardMaterial({map:decT,transparent:true,depthWrite:false,roughness:0.8,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8});
+  function build(T,DOORS,SP,sx0,sz0,FACS){const out=[],x0=T.i*TS,z0=T.j*TS,tk=T.i+','+T.j;
     // ---------- targhe agli incroci ----------
     const J=JT.get(tk);if(J&&J.length){const names=[...new Set(J.map(j=>j.R.n))].slice(0,16),tex=nameTex(names),M=new THREE.MeshStandardMaterial({map:tex,roughness:0.6});
       const P=[],U=[],I=[],PP=[],PI=[];
@@ -43,7 +56,7 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
         const S=window.__simb;if(!S)continue;if(!S.grid)S.bInit();let hit=null;
         for(const sd of[1,-1]){for(let d=R.w/2+2;d<Math.min(18,l);d+=1){const ax=j.x+dx*d,az=j.z+dz*d,px=-dz*sd,pz=dx*sd;
             for(let o=R.w/2+0.6;o<R.w/2+9;o+=0.4){if(S.nearB(ax+px*o,az+pz*o,0.15)){hit={ax,az,px,pz,o};break;}}if(hit)break;}if(hit)break;}
-        if(!hit)continue;const ow=hit.o-0.12,x=hit.ax+hit.px*ow,z=hit.az+hit.pz*ow;if(x<x0-20||x>x0+TS+20||z<z0-20||z>z0+TS+20)continue;
+        if(!hit)continue;hit.ax+=dx*0.75;hit.az+=dz*0.75;const ow=hit.o-0.12,x=hit.ax+hit.px*ow,z=hit.az+hit.pz*ow;   /* (v237) subito dopo lo spigolo, non a cavallo */if(x<x0-20||x>x0+TS+20||z<z0-20||z>z0+TS+20)continue;
         if(NW.near(x,z,0.8).some(q=>q.d<q.R.w/2))continue;   // il punto trovato non deve cadere in strada
         const g=H0(x,z),v1=1-k/names.length,v0=1-(k+1)/names.length;
         // la faccia guarda la strada (verso -p); quella sul retro resta dentro il muro
@@ -68,6 +81,33 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
         const c=(n-1)%20,r=((n-1)/20)|0,u0=c/20,u1=(c+1)/20,v1=1-r/20,v0=1-(r+1)/20;
         const sI=P.length/3;P.push(cx-rx*w/2,cy-h/2,cz-rz*w/2,cx+rx*w/2,cy-h/2,cz+rz*w/2,cx-rx*w/2,cy+h/2,cz-rz*w/2,cx+rx*w/2,cy+h/2,cz+rz*w/2);U.push(u0,v0,u1,v0,u0,v1,u1,v1);I.push(sI,sI+1,sI+2,sI+1,sI+3,sI+2);}
       if(I.length){const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));G.setIndex(I);G.computeVertexNormals();out.push(new THREE.Mesh(G,numM));}}
+    // ---------- dettagli delle facciate ----------
+    if(FACS&&FACS.length){const pots=[],acs=[];let seed=T.i*7919+T.j*104729;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+      for(let q=0;q<FACS.length;q+=12){const ax=FACS[q],az=FACS[q+1],bx=FACS[q+2],bz=FACS[q+3],p0=FACS[q+4],y0=FACS[q+5],y1=FACS[q+6],su=FACS[q+7],sv=FACS[q+8],cx=FACS[q+9],cz=FACS[q+10],bk=FACS[q+11];
+        const L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L;let nx=uz,nz=-ux;if((ax+bx)/2*nx+(az+bz)/2*nz-(cx*nx+cz*nz)<0){nx=-nx;nz=-nz;}
+        const fp=bk<0.55?0.12:0.02,fa=bk>0.35?0.06:0.015;   // case con fiori e case con condizionatori
+        for(let m=0;y0+sv*m<y1-1;m++)for(const[rb,rm]of[[0.125,0.258],[0.625,0.758]]){const ys=y0+sv*(m+rb),ym=y0+sv*(m+rm);if(ym>y1-0.6)continue;
+          for(let k=Math.ceil(p0/su-0.25);;k++){for(const fr of[0.25,0.75]){const o=su*(k+fr)-p0;if(o<0.9||o>L-0.9)continue;const x=ax+ux*o,z=az+uz*o;
+              if(rnd()<fp&&pots.length<400)pots.push(x+nx*0.15,ys-0.08,z+nz*0.15,ux,uz,nx,nz);
+              const oa=o+su*0.25;if(oa<L-0.6&&rnd()<fa&&acs.length<300)acs.push(ax+ux*oa+nx*0.18,ym-0.1,az+uz*oa+nz*0.18,ux,uz,nx,nz);}
+            if(su*(k+0.75)-p0>L)break;}}}
+      const BM=new THREE.Matrix4(),place=(G,Mt,A,col)=>{const n=A.length/7;if(!n)return;const im=new THREE.InstancedMesh(G,Mt,n);const c=new THREE.Color();
+        for(let i=0;i<n;i++){const a=i*7,sg=(-A[a+4]*A[a+5]+A[a+3]*A[a+6])<0?-1:1;BM.makeBasis(new THREE.Vector3(A[a+3]*sg,0,A[a+4]*sg),new THREE.Vector3(0,1,0),new THREE.Vector3(A[a+5],0,A[a+6]));BM.setPosition(A[a],A[a+1],A[a+2]);im.setMatrixAt(i,BM);if(col)im.setColorAt(i,col(c,i));}
+        im.castShadow=true;out.push(im);};
+      place(potG,potM,pots);place(flG,flM,pots,(c,i)=>c.setHSL([0.0,0.95,0.12,0.3,0.83,0.28][(i*7)%6],0.75,0.36));place(acG,acM,acs);}
+    // ---------- strada vissuta ----------
+    {const P=[],U=[],I=[];let seed=T.i*31337+T.j*7331+5;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+      const dec=(x,z,ux,uz,w,l,u0,u1)=>{if(x<x0||x>=x0+TS||z<z0||z>=z0+TS)return;NW.yh=NaN;const y=NW.H(x,z)+0.03,vx=-uz,vz=ux,s=P.length/3;
+        P.push(x-ux*l/2-vx*w/2,y,z-uz*l/2-vz*w/2,x+ux*l/2-vx*w/2,y,z+uz*l/2-vz*w/2,x-ux*l/2+vx*w/2,y,z-uz*l/2+vz*w/2,x+ux*l/2+vx*w/2,y,z+uz*l/2+vz*w/2);U.push(u0,0,u1,0,u0,1,u1,1);I.push(s,s+2,s+1,s+1,s+2,s+3);};
+      for(const R of NW.roads){if(R.b||R.t||R.priv||R.w<5||(R.c||0)<1)continue;const xb=R.X,zb=R.Z;let inT=false;for(let i=0;i<R.N;i+=3)if(xb[i]>=x0-5&&xb[i]<x0+TS+5&&zb[i]>=z0-5&&zb[i]<z0+TS+5){inT=true;break;}if(!inT)continue;
+        const city=!!NW.cityAt(xb[0],zb[0]),tot=R.cum[R.N-1];
+        for(let s=20+rnd()*20;s<tot-10;s+=city?26+rnd()*30:60+rnd()*80){let i=0;while(i<R.N-2&&R.cum[i+1]<s)i++;const L=R.cum[i+1]-R.cum[i]||1,t=(s-R.cum[i])/L,x=xb[i]+(xb[i+1]-xb[i])*t,z=zb[i]+(zb[i+1]-zb[i])*t;
+          if(x<x0||x>=x0+TS||z<z0||z>=z0+TS)continue;const ux=(xb[i+1]-xb[i])/L,uz=(zb[i+1]-zb[i])/L,lat=(rnd()-0.5)*R.w*0.5,px=x-uz*lat,pz=z+ux*lat;
+          if(NW.near(px,pz,6).some(o=>o.R!==R))continue;   // non sugli incroci
+          const r=rnd();if(city&&r<0.55)dec(px,pz,ux,uz,0.75,0.75,0,0.25);else dec(px,pz,ux,uz,1.2+rnd()*1.6,1.8+rnd()*3,0.25,0.625);}}
+      const J=JT.get(tk);if(J)for(const j of J){const R=j.R;if(R.w<5)continue;const dirn=j.i<R.N-1?1:-1,ni=j.i+dirn;if(ni<0||ni>=R.N)continue;if(rnd()>0.45)continue;
+        let dx=R.X[ni]-j.x,dz=R.Z[ni]-j.z;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;const d=R.w/2+5+rnd()*4,lat=R.w*0.25,x=j.x+dx*d+dz*lat,z=j.z+dz*d-dx*lat;dec(x,z,dx,dz,1.6,6+rnd()*5,0.625,1);}
+      if(I.length){const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));G.setIndex(I);G.computeVertexNormals();const m=new THREE.Mesh(G,decM);m.receiveShadow=true;m.renderOrder=1;out.push(m);}}
     // ---------- cavi e lampade sospese ----------
     {const S=window.__simb;if(S&&!S.grid)S.bInit();const LP=[],lamps=[];
       for(const R of NW.roads){if(!okR(R)||R.c<5||R.w>9.5)continue;const xb=R.X,zb=R.Z;let inT=false;for(let i=0;i<R.N;i+=4)if(xb[i]>=x0&&xb[i]<x0+TS&&zb[i]>=z0&&zb[i]<z0+TS){inT=true;break;}if(!inT)continue;
@@ -84,5 +124,5 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
       if(LP.length){const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(LP,3));out.push(new THREE.LineSegments(G,wireM));
         const a=new THREE.InstancedMesh(shadeG,shadeM,lamps.length),b=new THREE.InstancedMesh(bulbG,bulbM,lamps.length),M=new THREE.Matrix4();lamps.forEach(([x,y,z],k)=>{M.makeTranslation(x,y,z);a.setMatrixAt(k,M);b.setMatrixAt(k,M);});out.push(a,b);if(window.__lampVolM){const v=new THREE.InstancedMesh(VOLGEO,__lampVolM,lamps.length),S=new THREE.Matrix4();lamps.forEach(([x,y,z],k)=>{M.makeTranslation(x,y-0.3,z).multiply(S.makeScale(2.4,Math.max(3,y-0.3-H0(x,z)-1),2.4));v.setMatrixAt(k,M);});v.frustumCulled=false;v.renderOrder=4;out.push(v);}}}
     NW.yh=NaN;return out;}
-  window.__toponimi=(T,D,S,a,b)=>build(T,D,S,a,b);window.__topoJT=JT;
+  window.__toponimi=(T,D,S,a,b,F)=>build(T,D,S,a,b,F);window.__topoJT=JT;
   return {build,JT};}catch(e){console.warn('toponomastica',e);return null;}})();
