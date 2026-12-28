@@ -206,6 +206,10 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Tetti a padiglione e abbaini (v243).**
+  - Il 55% dei tetti in coppi è a padiglione: il colmo si accorcia di mezza campata e le testate diventano falde a triangolo, senza timpani (`hip` in 14).
+  - Pendenza diversa da tetto a tetto (×0,75–1,25).
+  - Abbaini sulle falde lunghe dei tetti grandi (campata > 8 m, colmo > 9 m): da 1 a 4 per falda, rivolti verso l'esterno, a istanze (`dormG` corpo, `dormRG` tettuccio, `dormWG` finestra).
 - **Tetti e pavimentazioni più veri (v242).**
   - Coppi (`tileTex`, 02): terracotta meno satura, ogni coppo con la sua tinta (arancio nuovo, bruno vecchio, annerito, sbiancato).
   - Tetti (14): più tinte per tetto (`TT`, 11 tinte, luminosità 0,74–1,14); per le case a istanze 7 tinte meno sature.
