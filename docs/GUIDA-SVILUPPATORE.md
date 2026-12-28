@@ -206,6 +206,11 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Finestre incassate (v240).**
+  - `glassWin` (02) registra in `canvas.__w` ogni vetro che disegna. In 14, `window.__facWin[kind]` fonde i vetri a più ante in una finestra e scarta i doppioni, ottenendo per ogni texture di facciata la posizione e la misura di ogni finestra (frazioni della texture).
+  - `FACS` porta anche il tipo di facciata. In 14e ogni finestra riceve una cornice in pietra già pronta per la sua misura (`frameGeo`: spalle, architrave, davanzale, senza le facce contro il muro), che sporge di 14 cm e proietta ombre vere.
+  - Una `InstancedMesh` per misura e per mattonella, con origine al centro della mattonella e sfera di ingombro di 320 m, così le mattonelle fuori vista si scartano. Al massimo 3500 cornici per mattonella; con la qualità bassa niente cornici.
+  - Nei materiali di facciata (`weather`, 14) la texture fa da maschera dei vani scuri: il bordo sopra e a sinistra del vano si scurisce e la spalla sotto si schiarisce.
 - **Niente oggetti in strada, marciapiedi, città meno piatta (v239).**
   - Semafori (14): gli incroci non sono sempre ad angolo retto. Se un palo cade in una carreggiata (più 0,6 m) lo si sposta verso l'esterno a passi di 0,6 m, fino a 8,4 m; se è ancora in strada il palo non c'è.
   - Controllo in prova su quattro zone di città: l'arredo a istanze e i vertici fra 0,5 e 2,4 m sopra la carreggiata (esclusi veicoli, pedoni e decalcomanie). Fuori dai pedoni che attraversano non restano oggetti in strada.

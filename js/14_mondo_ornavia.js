@@ -211,8 +211,14 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
     const weather=(m,o)=>{if(PAINT)o=Object.assign({},o,{dirt:(o.dirt||0)*0.35,rust:0,peel:(o.peel||0)*0.35});   // stile dipinto: muri vissuti ma puliti, niente ruggine
       m.onBeforeCompile=sh=>{sh.uniforms.grimeMap={value:GRIME};
         sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGWP;varying vec3 vGWN;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvGWP=(modelMatrix*vec4(transformed,1.0)).xyz;vGWN=normalize(mat3(modelMatrix)*objectNormal);');
-        sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D grimeMap;varying vec3 vGWP;varying vec3 vGWN;').replace('#include <map_fragment>',`#include <map_fragment>
+        sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D grimeMap;varying vec3 vGWP;varying vec3 vGWN;')
+          /* (v239) finestre incassate: dove la texture ha un vano scuro (vetro, persiane, portoni) il muro sopra e a sinistra fa ombra dentro il vano,
+             e la spalla sotto prende luce; tutto ricavato dalla texture stessa, per ogni tipo di facciata */
+          .replace('#include <map_pars_fragment>','#include <map_pars_fragment>\nfloat wRc(vec2 q){float l=dot(mapTexelToLinear(texture2D(map,q)).rgb,vec3(0.3,0.59,0.11));return 1.0-smoothstep(0.05,0.13,l);}')
+          .replace('#include <map_fragment>',`#include <map_fragment>
           {float al=abs(vGWN.x)>abs(vGWN.z)?vGWP.z:vGWP.x;if(abs(vGWN.y)<0.6){
+            {float w0=wRc(vUv),wt=wRc(vUv+vec2(0.0,0.024)),wt2=wRc(vUv+vec2(0.0,0.012)),ws=wRc(vUv+vec2(-0.016,0.0)),wb=wRc(vUv+vec2(0.0,-0.018));
+             float sh=w0*((1.0-wt)*0.32+(1.0-wt2)*0.3+(1.0-ws)*0.3);diffuseColor.rgb*=1.0-min(sh,0.62);diffuseColor.rgb*=1.0+(1.0-w0)*wb*0.16;}
             float lum=dot(texelColor.rgb,vec3(0.3,0.59,0.11)),wall=smoothstep(0.25,0.55,lum);
             vec4 g1=texture2D(grimeMap,vec2(al*0.031,vGWP.y*0.031)),g2=texture2D(grimeMap,vec2(al*0.083+0.31,vGWP.y*0.011+0.57)),g3=texture2D(grimeMap,vec2(al*0.11+0.71,vGWP.y*0.11+0.13));
             float d=clamp(g1.r*0.75+g2.g*0.7,0.0,1.0)*${o.dirt.toFixed(2)}*(0.45+0.55*wall);
@@ -255,6 +261,11 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
     base.push([mkB(der),7,6.4]);
     return base;})();
   const FAC_DER=FAC.length-1,FAC_N=11,FAC_HD=FAC.length-1>FAC_N;
+   // (v240) dove stanno le finestre in ogni texture di facciata (glassWin le registra mentre le disegna): servono per le cornici in rilievo (14e)
+   window.__facWin=FAC.map(f=>{const im=f&&f[0]&&f[0].map&&f[0].map.image;if(!im||!im.__w||!im.width)return null;const W=im.width,H=im.height;
+     // i vetri a più ante si fondono in una finestra sola; i doppioni (texture ridisegnate) si scartano
+     const R=[];for(const[x,y,w,h]of im.__w){let r=[x,y,x+w,y+h],hit=true;while(hit){hit=false;for(let i=R.length-1;i>=0;i--){const q=R[i];if(r[0]<q[2]+3&&r[2]>q[0]-3&&r[1]<q[3]+3&&r[3]>q[1]-3){r=[Math.min(r[0],q[0]),Math.min(r[1],q[1]),Math.max(r[2],q[2]),Math.max(r[3],q[3])];R.splice(i,1);hit=true;}}}R.push(r);}
+     return R.filter(r=>r[2]-r[0]>W*0.06&&r[3]-r[1]>H*0.08&&r[2]-r[0]<W*0.48).map(r=>[(r[0]+r[2])/2/W,1-(r[1]+r[3])/2/H,(r[2]-r[0])/W,(r[3]-r[1])/H]);});
   // (v213) tavolozza per città: ogni posto si riconosce dai colori (pastelli liguri al mare, pietra al borgo, ocra e rosso a Collebruna, bianchi e legno in montagna)
   const CPAL={porto:[0xf2c6a0,0xe8a07a,0xf3d98c,0xd9877a,0xa8c8c0,0xb8cfe0,0xf2e6d0,0xe0b070,0xe8b0a8,0xc9dcc0],lido:[0xf3d98c,0xf2c6a0,0xb8cfe0,0xf2e6d0,0xa8c8c0,0xe8b0a8,0xfae8b8,0xd9e6ea],
     borgo:[0xd8c7a6,0xc9b18a,0xb89a74,0xc98a6a,0xe2d4b8,0xa88a6a,0xd2b48c],arte:[0xd9a05a,0xc4703e,0xe0b46c,0xb8543c,0xe8c890,0xd08850,0xa85c38,0xe6c9a0],
@@ -2101,7 +2112,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           else if(GFok){const GF=3.6,ub=(per-L)/8,ue=per/8;quad(GB,ax,az,bx,bz,y0,gnd+GF,ub,ue,(y0-gnd)/GF,1);
             // (v230) dove cadono i portoni (al centro di ogni tessera di 8 m): servono per i numeri civici
             if(L>3){const ux=(bx-ax)/L,uz=(bz-az)/L;for(let p=Math.ceil((per-L-4)/8)*8+4;p<=per-1.6;p+=8){const o=p-(per-L);if(o<1.6)continue;DOORS.push(ax+ux*o,az+uz*o,ux,uz,gnd);}}quad(G,ax,az,bx,bz,gnd+GF,yTop,u0,u1,0,sv?(yTop-gnd-GF)/sv:1);
-            if(rg===ring&&sv&&L>3)FACS.push(ax,az,bx,bz,per-L,gnd+GF,yTop,su,sv,cx,cz,hsh(bi,91));}   /* (v237) facciate per i dettagli (condizionatori, fioriere) */
+            if(rg===ring&&sv&&L>3)FACS.push(ax,az,bx,bz,per-L,gnd+GF,yTop,su,sv,cx,cz,hsh(bi,91),kind);}   /* (v237) facciate per i dettagli (condizionatori, fioriere) */
           else quad(G,ax,az,bx,bz,y0,yTop,u0,u1,sv?(y0-gnd)/sv:0,sv?(yTop-gnd)/sv:1);
           if(!(mh>2))addSeg(T,ax,az,bx,bz);}});
         if(tower){const sh=yTop<y1?0.62+0.12*hsh(bi,65):1,rr=[];for(let q=0;q<4;q++)rr.push([cx+(ring[q*2]-cx)*sh,cz+(ring[q*2+1]-cz)*sh]);
