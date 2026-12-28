@@ -206,6 +206,16 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Cortina edilizia, comignoli e fumo (v244).**
+  - In `VX` (14), subito dopo `malls()`, si cammina lungo ogni via di città (classi 2–7, larghe fino a 18 m), su tutti e due i lati, a passi di 2 m.
+  - Dove il fronte sul filo del marciapiede è libero per almeno 7 m si aggiunge un palazzo largo 8–16 m e profondo 7–19 m, con altezza, colore, tipo di facciata e tetto del vicino più prossimo. Un punto non è libero se cade in case, strade con il loro marciapiede, piazze, landmark, aree (parcheggi, parchi), binari, acqua o centri commerciali, oppure su un dislivello di oltre 3,5 m.
+  - Circa 5.400 palazzi in più, aggiunti a `NW.J.blds` e a `bldT`; poi si azzerano le cache `URB`, `BGR` e `__simb.grid`.
+  - Il calcolo (circa 3 s) si salva nel browser (`sim_fill_…`) come le piazze.
+  - Comignoli con texture (mattoni, intonaco scrostato, annerimento in cima), cappello su mattoncini, tinta della casa o del mattone (`instanceColor`).
+  - Abbaini intonacati nel colore della casa, con la cornice della finestrella; tettuccio in coppi.
+  - Cornici delle finestre nel colore della facciata, un tono più chiaro.
+  - Fumo delle ciminiere (landmark e fabbriche): sbuffi a nuvola più numerosi che si gonfiano salendo (fino a ~70 m di diametro), si piegano col vento (`WIND`) e si dissolvono.
+  - Vicino alle zone industriali (`smogK`, esposto come `__smogK`) la nebbia si avvicina e vira al giallo-grigio (10).
 - **Tetti a padiglione e abbaini (v243).**
   - Il 55% dei tetti in coppi è a padiglione: il colmo si accorcia di mezza campata e le testate diventano falde a triangolo, senza timpani (`hip` in 14).
   - Pendenza diversa da tetto a tetto (×0,75–1,25).

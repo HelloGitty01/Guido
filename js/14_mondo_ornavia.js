@@ -392,12 +392,20 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
   const roofG=(()=>{const g=new THREE.BufferGeometry();const p=[-.5,0,-.5,.5,0,-.5,0,1,-.5, -.5,0,.5,0,1,.5,.5,0,.5, -.5,0,-.5,0,1,-.5,0,1,.5, -.5,0,-.5,0,1,.5,-.5,0,.5, .5,0,-.5,.5,0,.5,0,1,.5, .5,0,-.5,0,1,.5,0,1,-.5];
     g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();return g;})();
   // (v242) comignolo: canna in muratura intonacata con il cappello in coppi
-  const chimG=(()=>{const a=new THREE.BoxGeometry(0.55,1.9,0.55).translate(0,0.95,0),b=new THREE.BoxGeometry(0.8,0.12,0.8).translate(0,1.96,0),P=[],N=[],I=[];[a,b].forEach(g=>{const o=P.length/3;P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);I.push(...[...g.index.array].map(v=>v+o));});
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);return g;})(),chimM=new THREE.MeshStandardMaterial({color:0xb7a48f,roughness:0.9});
+  // (v244) comignolo vero: canna con fasce di mattoni e intonaco scrostato, annerita in cima dal fumo, cappello in coppi su due mattoni; tinta per istanza
+  const chimTex=canvasTex(64,(g,n)=>{g.fillStyle='#e8e2d8';g.fillRect(0,0,n,n);for(let y=0;y<n;y+=5)for(let x=(y/5)%2*5;x<n;x+=10){const v=200+Math.random()*40|0;g.fillStyle=`rgb(${v},${v-8},${v-16})`;g.fillRect(x,y,9,4);}
+      for(let i=0;i<7;i++){g.fillStyle='rgba(255,250,240,.55)';g.beginPath();g.arc(Math.random()*n,n*0.3+Math.random()*n*0.6,4+Math.random()*9,0,7);g.fill();}
+      const gr=g.createLinearGradient(0,0,0,n*0.5);gr.addColorStop(0,'rgba(20,18,16,.75)');gr.addColorStop(1,'rgba(20,18,16,0)');g.fillStyle=gr;g.fillRect(0,0,n,n*0.5);});
+  const chimG=(()=>{const a=new THREE.BoxGeometry(0.55,1.9,0.55).translate(0,0.95,0),b=new THREE.BoxGeometry(0.82,0.1,0.82).translate(0,1.95,0),c=new THREE.BoxGeometry(0.9,0.08,0.9).translate(0,2.2,0),d=new THREE.BoxGeometry(0.12,0.2,0.12).translate(0.3,2.07,0.3),e=new THREE.BoxGeometry(0.12,0.2,0.12).translate(-0.3,2.07,-0.3),P=[],N=[],U=[],I=[];
+    [a,b,c,d,e].forEach((g,gi)=>{const o=P.length/3;P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);const uv=[...g.attributes.uv.array];if(gi===0)for(let q=1;q<uv.length;q+=2)uv[q]=1-uv[q];else for(let q=0;q<uv.length;q++)uv[q]=uv[q]*0.1+0.02;U.push(...uv);I.push(...[...g.index.array].map(v=>v+o));});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);return g;})(),chimM=new THREE.MeshStandardMaterial({map:chimTex,color:0xffffff,roughness:0.92});
   // (v243) abbaino: corpo intonacato che esce dalla falda, finestrella scura davanti, tettuccio a due falde in coppi
+  const dormTex=canvasTex(64,(g,n)=>{g.fillStyle='#ece6da';g.fillRect(0,0,n,n);for(let i=0;i<400;i++){const v=210+Math.random()*40|0;g.fillStyle=`rgba(${v},${v-6},${v-14},.5)`;g.fillRect(Math.random()*n,Math.random()*n,2,2);}
+      g.fillStyle='rgba(60,50,40,.18)';g.fillRect(0,n*0.82,n,n*0.18);g.fillStyle='#f6f2ea';g.fillRect(n*0.18,n*0.14,n*0.64,n*0.06);g.fillRect(n*0.18,n*0.14,n*0.06,n*0.62);g.fillRect(n*0.76,n*0.14,n*0.06,n*0.62);});
+  const dormMat=new THREE.MeshStandardMaterial({map:dormTex,color:0xffffff,roughness:0.9});
   const dormG=new THREE.BoxGeometry(1.5,1.5,2.2).translate(0,0.45,-0.75),dormWG=new THREE.PlaneGeometry(0.85,0.85).translate(0,0.5,0.36),
-    dormRG=(()=>{const P=[-0.95,1.2,0.5, 0.95,1.2,0.5, 0,1.85,0.5, -0.95,1.2,-1.9, 0.95,1.2,-1.9, 0,1.85,-1.9],I=[0,2,1, 3,4,5, 0,3,5, 0,5,2, 1,2,5, 1,5,4];const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();return g;})(),
-    dormRM=new THREE.MeshStandardMaterial({color:0x8a5442,roughness:0.9,side:THREE.DoubleSide}),dormWM=new THREE.MeshStandardMaterial({color:0x1c2430,roughness:0.25,metalness:0.2});
+    dormRG=(()=>{const P=[-0.95,1.2,0.5, 0.95,1.2,0.5, 0,1.85,0.5, -0.95,1.2,-1.9, 0.95,1.2,-1.9, 0,1.85,-1.9],I=[0,2,1, 3,4,5, 0,3,5, 0,5,2, 1,2,5, 1,5,4];const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const U=[];for(let q=0;q<P.length;q+=3)U.push(P[q]*0.6+P[q+2]*0.6,P[q+1]*0.9);g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return g;})(),
+    dormRM=new THREE.MeshStandardMaterial({map:tileTex,color:0xd0a090,roughness:0.9,side:THREE.DoubleSide}),dormWM=new THREE.MeshStandardMaterial({color:0x1c2430,roughness:0.25,metalness:0.2});
   const houseM=new THREE.MeshStandardMaterial({map:facTex,roughness:0.9}),hroofM=mat(0xffffff,{roughness:0.85,side:THREE.DoubleSide});
   // (v221) d'inverno in montagna i tetti si imbiancano: la neve si posa sulle falde (normale verso l'alto) sopra i 450 m circa
   // (v242) coppi a chiazze: rifatti a pezzi, licheni, sporco che cola (in coordinate del mondo, così due tetti vicini non sono uguali)
@@ -825,20 +833,25 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
     }catch(err){console.warn('ornavia',k,err);}});
     try{const sk=new Set();anim.boats.forEach(b=>sk.add(b.G));const n=mergeStatic(grp,sk);console.log('monumenti uniti:',n);FARC.reg(grp,sk);}catch(e){console.warn('unione monumenti',e);}
     // fumo delle ciminiere: un'unica mesh di pannelli rivolti alla telecamera (prima era una chiamata grafica per ogni sbuffo)
-    const smT=canvasTex(64,(g,n)=>{const gr=g.createRadialGradient(32,32,2,32,32,30);gr.addColorStop(0,'rgba(58,54,52,.85)');gr.addColorStop(0.55,'rgba(70,66,62,.45)');gr.addColorStop(1,'rgba(80,76,72,0)');g.fillStyle=gr;g.fillRect(0,0,n,n);});
-    const SMN=anim.smoke.length*14,smA=new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1,SMN)),1);smA.setUsage(THREE.DynamicDrawUsage);
+    // (v244) sbuffi a nuvola (tanti cerchi morbidi), grigio chiaro: il fumo si gonfia salendo, si piega col vento e si dissolve nella foschia
+    const smT=canvasTex(128,(g,n)=>{g.clearRect(0,0,n,n);for(let i=0;i<26;i++){const a=Math.random()*6.28,r=Math.random()*n*0.26,x=n/2+Math.cos(a)*r,y=n/2+Math.sin(a)*r,R=n*(0.12+Math.random()*0.16),v=150+Math.random()*50|0,gr=g.createRadialGradient(x,y,0,x,y,R);
+        gr.addColorStop(0,`rgba(${v},${v-4},${v-8},.32)`);gr.addColorStop(1,`rgba(${v},${v-4},${v-8},0)`);g.fillStyle=gr;g.fillRect(x-R,y-R,R*2,R*2);}});
+    const SMP=30,SMN=anim.smoke.length*SMP,smA=new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1,SMN)),1);smA.setUsage(THREE.DynamicDrawUsage);
     const smG=new THREE.PlaneGeometry(1,1);smG.setAttribute('aA',smA);
     const smM=new THREE.MeshBasicMaterial({map:smT,transparent:true,depthWrite:false,fog:true});
     smM.onBeforeCompile=sh=>{sh.vertexShader='attribute float aA;varying float vA;\n'+sh.vertexShader.replace('#include <project_vertex>','vA=aA;vec4 _c=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float _s=length(instanceMatrix[0].xyz);vec4 mvPosition=viewMatrix*_c;mvPosition.xy+=position.xy*_s;gl_Position=projectionMatrix*mvPosition;');
       sh.fragmentShader='varying float vA;\n'+sh.fragmentShader.replace('#include <alphatest_fragment>','diffuseColor.a*=vA;\n#include <alphatest_fragment>');};smM.customProgramCacheKey=()=>'smokeIM';
     const smI=SMN?new THREE.InstancedMesh(smG,smM,SMN):null;if(smI){smI.frustumCulled=false;smI.renderOrder=2;grp.add(smI);}
-    anim.smoke.forEach(S=>{for(let q=0;q<14;q++)S.p.push({t:q/14});});
+    anim.smoke.forEach((S,si)=>{for(let q=0;q<SMP;q++)S.p.push({t:q/SMP,j:hsh(si,q)*6.28,k:0.8+0.4*hsh(q,si+3)});});
     const smMx=new THREE.Matrix4(),smQ=new THREE.Quaternion(),smV=new THREE.Vector3(),smS=new THREE.Vector3();
     let T0=0;
     function update(dt){T0+=dt;const cx=camera.position.x,cz=camera.position.z;
       anim.boats.forEach(b=>{if(Math.abs(b.cx-cx)+Math.abs(b.cz-cz)>4000){b.G.visible=false;return;}b.G.visible=true;const a=b.ph+T0*b.sp,x=b.cx+Math.cos(a)*b.rx,z=b.cz+Math.sin(a)*b.rz;
         b.G.position.set(x,b.lv+0.05*Math.sin(T0*1.7+b.ph),z);b.G.rotation.y=Math.atan2(Math.cos(a)*b.rz,Math.sin(a)*b.rx)+(b.sp>0?0:Math.PI);b.G.rotation.z=0.03*Math.sin(T0*1.3+b.ph);});
-      if(smI){let q=0;anim.smoke.forEach(S=>{const near=Math.abs(S.x-cx)+Math.abs(S.z-cz)<2500;S.p.forEach(P=>{P.t=(P.t+dt*0.07)%1;const t=P.t;smV.set(S.x+t*30,S.y+2+t*55,S.z+t*10);smS.setScalar(near?6+t*34:0);smMx.compose(smV,smQ,smS);smI.setMatrixAt(q,smMx);smA.array[q]=near?0.9*(1-t)*(1-t*0.3):0;q++;});});smI.instanceMatrix.needsUpdate=true;smA.needsUpdate=true;}
+      if(smI){let q=0;const wd=WIND.dir,ws=0.4+0.6*Math.min(1,(WIND.s||0.4)),wx=Math.cos(wd),wz=Math.sin(wd);
+        anim.smoke.forEach(S=>{const near=Math.abs(S.x-cx)+Math.abs(S.z-cz)<3000;S.p.forEach(P=>{P.t=(P.t+dt*0.045)%1;const t=P.t,bend=Math.pow(t,1.5)*120*ws,tw=Math.sin(T0*0.4+P.j)*t*6;
+          smV.set(S.x+wx*bend+Math.cos(P.j)*tw,S.y+1.5+t*90*(1-0.35*ws),S.z+wz*bend+Math.sin(P.j)*tw);smS.setScalar(near?(3+t*t*70+t*14)*P.k:0);smMx.compose(smV,smQ,smS);smI.setMatrixAt(q,smMx);
+          smA.array[q]=near?0.75*Math.min(1,t*14)*Math.pow(1-t,1.3):0;q++;});});smI.instanceMatrix.needsUpdate=true;smA.needsUpdate=true;}
       anim.herds.forEach(H=>{const d=Math.abs(H.x-cx)+Math.abs(H.z-cz);if(d<450&&!H.cows){H.cows=[];for(let q=0;q<H.n;q++){const a=makeAnimal('cow'),x=H.x+(hsh(q,H.x|0)-0.5)*26,z=H.z+(hsh(q+9,H.z|0)-0.5)*26;a.position.set(x,gH(x,z),z);a.rotation.y=hsh(q,3)*6.28;scene.add(a);H.cows.push(a);}}
         else if(d>650&&H.cows){H.cows.forEach(a=>scene.remove(a));H.cows=null;}
         if(H.cows&&d<200)H.cows.forEach(a=>{if(a.userData.mixer)a.userData.mixer.update(dt);});});}
@@ -969,6 +982,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     const lk=NW.lakeAt(x,z);if(lk){const lv=NW.lakes[lk-1].lv;if(h<lv)c=[0.55,0.52,0.42];else if(h<lv+1.6){const t=(h-lv)/1.6;c=c.map((v,q)=>v*t+[0.88,0.82,0.64][q]*(1-t));}else if(h<lv+6){const t=(h-lv-1.6)/4.4;c=c.map((v,q)=>v*(0.85+0.15*t)+[0.62,0.78,0.46][q]*0.15*(1-t));}}   // riva: ghiaia chiara, poi erba più verde
     if(h<3.4)c=[0.95,0.86,0.62];
     return c.map(v=>v*n*smogK(x,z)*0.78);}
+  window.__smogK=(x,z)=>smogK(x,z);
   function smogK(x,z){let k=1;for(const S of LMX.smog){const d=Math.hypot(x-S.x,z-S.z);if(d<S.r)k=Math.min(k,0.72+0.28*sstep(0.3,1,d/S.r));}return k;}
   // distanza dagli edifici (celle da 25 m): il selciato c'è solo fra le case, ai margini sfuma in prato o sterrato
   const UC=25;let URB=null,UNX=0,UNZ=0;
@@ -1590,6 +1604,43 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         for(let a2=-1;a2<=1;a2+=0.25)for(let b2=-1;b2<=1;b2+=0.25){const px=cx+tx*a2*92+nx*b2*78,pz=cz+tz*a2*92+nz*b2*78;if(urbD(px,pz)<18||NW.lakeAt(px,pz)||NW.railNear(px,pz,12)||NW.near(px,pz,4).some(q=>q.R.c<10)){ok=false;break;}const h=NW.Hg(px,pz);hmin=Math.min(hmin,h);hmax=Math.max(hmax,h);}
         if(!ok||hmax-hmin>8||MALLS.some(M=>Math.hypot(M.x-cx,M.z-cz)<250))continue;MALLS.push({x:cx,z:cz,tx,tz,nx,nz,rw:R.w,big:1,y:(hmin+hmax)/2,n:MALLN[MALLS.length%MALLN.length],ci,k:MALLS.length});got++;}});return MALLS;}
     window.__malls=()=>malls();
+    // ================= (v244) CORTINA EDILIZIA: niente più vuoti fra un palazzo e l'altro =================
+    // Come nelle città e nei paesi veri (Torino, i borghi), lungo le vie i palazzi stanno uno attaccato all'altro sul filo del marciapiede.
+    // Si cammina lungo ogni via di città, su tutti e due i lati: dove il fronte è libero per almeno 7 m (niente case, strade, piazze, landmark,
+    // parcheggi, binari, acqua, centri commerciali) si costruisce un palazzo nuovo largo 8–16 m e profondo 9–14 m, con altezza, colore e tipo
+    // di facciata presi dal vicino più prossimo. Dietro restano i cortili. Deterministico (stesso mondo, stesse case); va prima di tutto ciò che usa le case.
+    if(!NW.J.__fill)try{NW.J.__fill=1;const t0=performance.now();malls();const FK='sim_fill_'+[SEED,NW.J.blds.length,NW.roads.length,(NW.J.lms||[]).length,PIAZ.length,'v1'].join('_');let cached=null;try{cached=JSON.parse(localStorage.getItem(FK)||'null');}catch(e){}const MS=MALLS||[];const B=NW.J.blds,G=new Map(),gk=(i,j)=>i*100003+j,GC=40;
+      const addG=(r,bi)=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let q=0;q<r.length;q+=2){a=Math.min(a,r[q]);b=Math.max(b,r[q]);c=Math.min(c,r[q+1]);d=Math.max(d,r[q+1]);}const e=[a,b,c,d,r,bi];for(let i=Math.floor(a/GC);i<=Math.floor(b/GC);i++)for(let j=Math.floor(c/GC);j<=Math.floor(d/GC);j++){const k=gk(i,j);let l=G.get(k);if(!l)G.set(k,l=[]);l.push(e);}};
+      B.forEach((b,bi)=>{if(b[3]&&b[3].length>=6)addG(b[3],bi);});
+      const inBl=(x,z,m)=>{const l=G.get(gk(Math.floor(x/GC),Math.floor(z/GC)));if(!l)return -1;for(const[a,b,c,d,r,bi]of l){if(x<a-m||x>b+m||z<c-m||z>d+m)continue;if(m>0)return bi;let ins=false;const n=r.length/2;for(let i=0,j=n-1;i<n;j=i++){const xi=r[i*2],zi=r[i*2+1],xj=r[j*2],zj=r[j*2+1];if((zi>z)!=(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins;}if(ins)return bi;}return -1;};
+      const nearBi=(x,z)=>{let best=-1,bd=1e9;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=G.get(gk(Math.floor(x/GC)+a,Math.floor(z/GC)+b));if(l)for(const[a2,b2,c2,d2,r,bi]of l){const cx=(a2+b2)/2,cz=(c2+d2)/2,dd=Math.hypot(cx-x,cz-z);if(dd<bd&&B[bi][4]!==1&&B[bi][0]<40){bd=dd;best=bi;}}}return bd<60?best:-1;};
+      const AR=(NW.J.areas||[]).map(a=>a[1]).filter(r=>r&&r.length>=6),inAr=(x,z)=>AR.some(r=>{const n=r.length/2;let ins=false;for(let i=0,j=n-1;i<n;j=i++){const xi=r[i*2],zi=r[i*2+1],xj=r[j*2],zj=r[j*2+1];if((zi>z)!=(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins;}return ins;});
+      const LMQ=(NW.J.lms||[]).filter(l=>typeof l[1]==='number').map(l=>[l[1],l[2],l[0]==='church'?Math.max(l[4]||10,l[5]||10)*0.7+4:14]);
+      const bad=(x,z)=>{if(inBl(x,z,0.6)>=0)return true;NW.yh=NaN;if(NW.near(x,z,0).some(q=>!q.R.t&&q.d<q.R.w/2+(NW.swRoad(q.R)?NW.SWW:1.2)+0.3))return true;
+        if(inPiaz(x,z,3)||NW.lakeAt(x,z)||NW.railNear(x,z,11))return true;if(LMQ.some(([a,b,r])=>Math.abs(a-x)<r&&Math.abs(b-z)<r&&Math.hypot(a-x,b-z)<r))return true;
+        if(MS.some(M=>Math.abs(x-M.x)<130&&Math.abs(z-M.z)<130))return true;if(inAr(x,z))return true;return false;};
+      let added=0;
+      if(cached){cached.forEach(b=>NW.J.blds.push(b));added=cached.length;}else NW.roads.forEach((R,ri)=>{if(R.b||R.t||R.priv||R.c<2||R.c>7||R.w>18)return;const tot=R.cum[R.N-1];const off=R.w/2+(NW.swRoad(R)?NW.SWW:1.2)+0.5;
+        for(const sd of[1,-1]){let run=[];const flush=()=>{if(run.length>=4){// lotti consecutivi lungo il fronte libero
+              let k=0;while(k<run.length-3){const wl=Math.min(run.length-k,4+((hsh(ri*7+k,sd>0?5:9)*5)|0));if(wl<4)break;const a=run[k],b=run[k+wl-1];
+                const fx=b.x-a.x,fz=b.z-a.z,fl=Math.hypot(fx,fz);if(fl<6){k+=wl;continue;}const ux=fx/fl,uz=fz/fl,nx=a.nx,nz=a.nz;
+                let D=12+hsh(ri+k,sd+31)*7;for(;D>=7;D-=1){let ok=true;for(const f of[0,0.5,1])for(const dd of[D*0.5,D]){const x=a.x+fx*f+nx*dd,z=a.z+fz*f+nz*dd;if(bad(x,z)){ok=false;break;}}if(ok)break;}
+                if(D<7){k+=wl;continue;}
+                const p0=[a.x-ux*0.4,a.z-uz*0.4],p1=[b.x+ux*0.4,b.z+uz*0.4],p2=[p1[0]+nx*D,p1[1]+nz*D],p3=[p0[0]+nx*D,p0[1]+nz*D],ring=[...p0,...p1,...p2,...p3];
+                const hs=[p0,p1,p2,p3].map(p=>NW.Hg(p[0],p[1]));if(Math.max(...hs)-Math.min(...hs)>3.5){k+=wl;continue;}
+                const ref=nearBi((a.x+b.x)/2+nx*D/2,(a.z+b.z)/2+nz*D/2),rb=ref>=0?B[ref]:null,C=NW.cityAt(a.x,a.z);
+                let h=rb?rb[0]*(0.85+0.3*hsh(ri,k+77)):(C&&C.r1>800?14:8)+hsh(ri,k)*6;h=Math.max(6.5,Math.min(h,28));
+                const nb=[h,rb?rb[1]:0xd9c49a,Math.min(...hs)-0.3,ring,0,null,0,rb&&rb[7]!=null?rb[7]:0,rb?(rb[8]||1):1];B.push(nb);addG(ring,B.length-1);added++;k+=wl;}}run=[];};
+          for(let s=4;s<tot-4;s+=2){let i=0;while(i<R.N-2&&R.cum[i+1]<s)i++;const L=R.cum[i+1]-R.cum[i]||1,t=(s-R.cum[i])/L,tx=(R.X[i+1]-R.X[i])/L,tz=(R.Z[i+1]-R.Z[i])/L,nx=-tz*sd,nz=tx*sd;
+            const cx=R.X[i]+(R.X[i+1]-R.X[i])*t,cz=R.Z[i]+(R.Z[i+1]-R.Z[i])*t,x=cx+nx*off,z=cz+nz*off;
+            const C=NW.cityAt(x,z);if(!C||NW.nearJ(cx,cz,3+R.w/2)||bad(x+nx*1.5,z+nz*1.5)||bad(x+nx*5,z+nz*5)){flush();continue;}
+            if(run.length&&Math.hypot(run[run.length-1].x-x,run[run.length-1].z-z)>3){flush();}run.push({x,z,nx,nz});}
+          flush();}});
+      NW.yh=NaN;console.log('cortina: palazzi aggiunti',added,Math.round(performance.now()-t0),'ms',cached?'(dalla cache)':'');
+      if(!cached)try{for(let k=0;k<localStorage.length;k++){const kk=localStorage.key(k);if(kk&&kk.startsWith('sim_fill_')&&kk!==FK)localStorage.removeItem(kk);}localStorage.setItem(FK,JSON.stringify(B.slice(B.length-added).map(b=>[Math.round(b[0]*10)/10,b[1],Math.round(b[2]*100)/100,b[3].map(v=>Math.round(v*100)/100),0,null,0,b[7],b[8]])));}catch(e){}
+      // le case nuove vanno nelle mattonelle e nelle cache costruite prima
+      for(let bi=B.length-added;bi<B.length;bi++){const b=B[bi],k=tk(Math.floor(b[3][0]/TS),Math.floor(b[3][1]/TS));let l=bldT.get(k);if(!l)bldT.set(k,l=[]);l.push(bi);}
+      URB=null;BGR=null;if(window.__simb)window.__simb.grid=null;}catch(e){console.warn('cortina',e);}
     // ospedali nelle città grandi, caserme dei vigili del fuoco nelle zone industriali
     let CIV=null;function civic(){if(CIV)return CIV;CIV=[];const plot=(cx0,cz0,rmin,rmax,seed,half,type,name,ci,ud0)=>{for(let t=0;t<500;t++){const a=hsh(seed,t+11)*6.28,d=rmin+(rmax-rmin)*hsh(t,seed+3),x=cx0+Math.cos(a)*d,z=cz0+Math.sin(a)*d;
         let best=null;for(const q of NW.near(x,z,60))if(q.R.c>=2&&q.R.c<=7&&!q.R.t&&!q.R.b&&(!best||q.d<best.d))best=q;if(!best||best.d<half+6)continue;
@@ -1730,7 +1781,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(20,18,16,.75)');gr.addColorStop(0.35,'rgba(30,27,24,.35)');gr.addColorStop(1,'rgba(30,27,24,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);
       for(let k=0;k<60;k++){const x=Math.random()*w,l=h*(0.2+Math.random()*0.75*(i+1)/3);const g2=g.createLinearGradient(0,0,0,l);g2.addColorStop(0,`rgba(15,13,12,${0.25+Math.random()*0.35})`);g2.addColorStop(1,'rgba(15,13,12,0)');g.fillStyle=g2;g.fillRect(x,0,2+Math.random()*7,l);}
       for(let k=0;k<25;k++){const x=Math.random()*w,y=h*(0.5+Math.random()*0.5),r=8+Math.random()*30,g3=g.createRadialGradient(x,y,1,x,y,r);g3.addColorStop(0,'rgba(90,60,30,.28)');g3.addColorStop(1,'rgba(90,60,30,0)');g.fillStyle=g3;g.fillRect(x-r,y-r,2*r,2*r);}},256,256)}));
-    const SMK=[];const smkT=canvasTex(64,(g,n)=>{const gr=g.createRadialGradient(32,32,2,32,32,30);gr.addColorStop(0,'rgba(40,37,35,.9)');gr.addColorStop(0.6,'rgba(55,52,50,.45)');gr.addColorStop(1,'rgba(60,57,55,0)');g.fillStyle=gr;g.fillRect(0,0,n,n);});
+    const SMK=[];const smkT=canvasTex(128,(g,n)=>{g.clearRect(0,0,n,n);for(let i=0;i<24;i++){const a=Math.random()*6.28,r=Math.random()*n*0.25,x=n/2+Math.cos(a)*r,y=n/2+Math.sin(a)*r,R=n*(0.12+Math.random()*0.16),v=95+Math.random()*45|0,gr=g.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,`rgba(${v},${v-3},${v-6},.34)`);gr.addColorStop(1,`rgba(${v},${v-3},${v-6},0)`);g.fillStyle=gr;g.fillRect(x-R,y-R,R*2,R*2);}});   // (v244) fumo a nuvola grigio scuro, non più a pallini neri
     function industry(T,pb){const x0=T.i*TS,z0=T.j*TS,bl=bldT.get(T.key);if(!bl)return;const C=NW.cityAt(x0+TS/2,z0+TS/2);
       const B=[];for(const bi of bl){const b=NW.J.blds[bi],r=b[3],n=r.length/2,kd=b[7]==null?0:b[7],k00=(kd&15)%FAC_N;if((k00!==3&&k00!==5)||b[4]===1||n<3)continue;
         let a=1e9,c=-1e9,d=1e9,e=-1e9,cx=0,cz=0;for(let q=0;q<n;q++){a=Math.min(a,r[q*2]);c=Math.max(c,r[q*2]);d=Math.min(d,r[q*2+1]);e=Math.max(e,r[q*2+1]);cx+=r[q*2];cz+=r[q*2+1];}B.push({bi,h:b[0],gnd:b[2],r,n,cx:cx/n,cz:cz/n,a,c,d,e,k00});}
@@ -1770,7 +1821,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
               if(sty===2){for(let a=-sw/2+1;a<=sw/2-1;a+=Math.max(2.5,sw/6)){const qx=wx+lx*a-nx*0.6,qz=wz+lz*a-nz*0.6;pb.add(GB,0x4a4d50,qx,gnd+h+sh2/2+0.3,qz,ry,0.12,sh2+0.6,0.12);pb.add(GB,0x4a4d50,qx-nx*0.6,gnd+h+0.4,qz-nz*0.6,ry,0.1,0.8,1.3);}pb.add(GB,0x4a4d50,wx-nx*0.6,gnd+h+0.5,wz-nz*0.6,ry,sw,0.12,0.12);}}}}
         // ciminiera di mattoni (fumo nero)
         if(nch<2&&hb>0.7&&LL>20){nch++;const px=cx+lx*LL*0.3,pz=cz+lz*LL*0.3,ch=h+18+hb*14;pb.add(GC,0x8a4a36,px,gnd+ch/2,pz,0,2.2,ch,2.2);pb.add(GC,0x2a2624,px,gnd+ch-0.6,pz,0,2.5,1.2,2.5);for(let y=gnd+4;y<gnd+ch-2;y+=6)pb.add(GC,0xd8d4cc,px,y,pz,0,2.3,0.4,2.3);
-          const P=[];for(let q=0;q<10;q++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:smkT,transparent:true,depthWrite:false}));scene.add(sp);T.dobj.push(sp);P.push({sp,t:q/10});}SMK.push({T,x:px,y:gnd+ch,z:pz,P});}
+          const P=[];for(let q=0;q<28;q++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:smkT,transparent:true,depthWrite:false}));sp.material.rotation=Math.random()*6.28;scene.add(sp);T.dobj.push(sp);P.push({sp,t:q/28,j:Math.random()*6.28,k:0.8+Math.random()*0.4});}SMK.push({T,x:px,y:gnd+ch,z:pz,P});}
         // gru a torre o carroponte nel piazzale
         if(ncr<1&&hsh(bi,450)<0.5){for(let t=0;t<14;t++){const a=hsh(bi,460+t)*6.28,d=Math.max(LL,WW)/2+10+hsh(bi,500+t)*25,px=cx+Math.cos(a)*d,pz=cz+Math.sin(a)*d;if(!freeAt(px,pz,5))continue;const g=gH(px,pz);ncr++;
             if(hsh(bi,470)<0.5){// gru a torre gialla
@@ -2087,7 +2138,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       if(force){if(JOB){while(!JOB.done)jobStep(JOB);JOB=null;}while(Q.length){const T=Q.shift();if(T.det)build(T);}}
       else for(let g=0;g<40&&performance.now()-t0<4;g++){if(!JOB){while(Q.length&&!Q[0].det)Q.shift();if(!Q.length)break;JOB=job(Q.shift());}jobStep(JOB);if(JOB.done)JOB=null;}
       const cx=camera.position.x,cz=camera.position.z,t=simT;FA.forEach(A=>animUpd(A,dt,t,cx,cz));
-      SMK.forEach(S=>{const near=Math.abs(S.x-cx)+Math.abs(S.z-cz)<1500;S.P.forEach(P=>{P.sp.visible=near;if(!near)return;P.t=(P.t+dt*0.06)%1;const u=P.t;P.sp.position.set(S.x+u*26,S.y+1+u*48,S.z+u*9);P.sp.scale.setScalar(3+u*24);P.sp.material.opacity=0.95*(1-u);});});
+      SMK.forEach(S=>{const near=Math.abs(S.x-cx)+Math.abs(S.z-cz)<1500;S.P.forEach(P=>{P.sp.visible=near;if(!near)return;P.t=(P.t+dt*0.045)%1;const u=P.t,ws=0.4+0.6*Math.min(1,WIND.s||0.4),b=Math.pow(u,1.5)*90*ws,tw=Math.sin(t*0.4+P.j)*u*5;P.sp.position.set(S.x+Math.cos(WIND.dir)*b+Math.cos(P.j)*tw,S.y+1+u*70*(1-0.3*ws),S.z+Math.sin(WIND.dir)*b+Math.sin(P.j)*tw);P.sp.scale.setScalar((2.5+u*u*55+u*10)*P.k);P.sp.material.opacity=0.8*Math.min(1,u*12)*Math.pow(1-u,1.3);P.sp.material.rotation+=dt*0.05;});});
       const blink=(t%0.8)<0.4;FIRE.forEach(F=>{if(F.trk){const m=F.trk;F.tt-=dt;let f=null,back=false;
           if(F.st==='in'){f=1;if(F.tt<=0){F.st='out';F.tt=13;}}
           else if(F.st==='out'){f=Math.max(0,F.tt/13);back=true;if(F.tt<=0){// al cancello: si immette nella strada e diventa traffico
@@ -2103,7 +2154,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
   function* detailG(T){let __t=performance.now();furniture(T);yield;__t=performance.now();const x0=T.i*TS,z0=T.j*TS,rnd=a=>hsh(T.i*131+a,T.j*977+a*7);
     if(HIDE){(bldT.get(T.key)||[]).forEach(bi=>{const b=NW.J.blds[bi],rg=b[3],n=rg.length/2;if(b[6]>2)return;for(let q=0;q<n;q++)addSeg(T,rg[q*2],rg[q*2+1],rg[(q+1)%n*2],rg[(q+1)%n*2+1]);});VX.tile(T);return;}
     // edifici: facciate per tipo, negozi al piano terra sul lato della strada, tetti a falde o piani
-    const bl=bldT.get(T.key);if(bl){const GG=FAC.map(()=>({P:[],C:[],U:[],I:[]})),G1={P:[],C:[],U:[],I:[]},GB={P:[],C:[],U:[],I:[]},RP=[],RC=[],RI=[],TP=[],TU=[],TI=[],TC=[],DP=[],DU=[],DI=[],XP=[],XU=[],XI=[],SP=[],SU=[],SI=[],AP=[],AC=[],AI=[],NEONC=[],NPa=[[],[],[],[]],NUa=[[],[],[],[]],NIa=[[],[],[],[]],DH=[],ENT=[],LGP=[],LGU=[],LGI=[],CRP=[],SPI=[],PSP=[],PSU=[],PSI=[],col=new THREE.Color(),DOORS=[],FACS=[],CHIM=[],DORM=[];let qGnd=0;
+    const bl=bldT.get(T.key);if(bl){const GG=FAC.map(()=>({P:[],C:[],U:[],I:[]})),G1={P:[],C:[],U:[],I:[]},GB={P:[],C:[],U:[],I:[]},RP=[],RC=[],RI=[],TP=[],TU=[],TI=[],TC=[],DP=[],DU=[],DI=[],XP=[],XU=[],XI=[],SP=[],SU=[],SI=[],AP=[],AC=[],AI=[],NEONC=[],NPa=[[],[],[],[]],NUa=[[],[],[],[]],NIa=[[],[],[],[]],DH=[],ENT=[],LGP=[],LGU=[],LGI=[],CRP=[],SPI=[],PSP=[],PSU=[],PSI=[],col=new THREE.Color(),DOORS=[],FACS=[],CHIM=[],CHC=[],DORM=[],DOC=[];let qGnd=0;
       // (v213) luce cotta nei muri: più scuri alla base (ombra della strada, sporco), pieni verso l'alto. Calcolata qui una volta, non costa nulla durante il gioco
       const qSh=y=>{const f=Math.max(0,Math.min(1,(y-qGnd)/11));return 0.7+0.36*f*(2-f);};
       const quad=(G,ax,az,bx,bz,ya,yb,u0,u1,va,vb)=>{const s=G.P.length/3;G.P.push(ax-x0,ya,az-z0,bx-x0,ya,bz-z0,ax-x0,yb,az-z0,bx-x0,yb,bz-z0);G.U.push(u0,va,u1,va,u0,vb,u1,vb);const ka=qSh(ya),kb=qSh(yb);G.C.push(col.r*ka,col.g*ka,col.b*ka,col.r*ka,col.g*ka,col.b*ka,col.r*kb,col.g*kb,col.b*kb,col.r*kb,col.g*kb,col.b*kb);G.I.push(s,s+1,s+2,s+1,s+3,s+2);};
@@ -2131,7 +2182,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           else if(GFok){const GF=3.6,ub=(per-L)/8,ue=per/8;quad(GB,ax,az,bx,bz,y0,gnd+GF,ub,ue,(y0-gnd)/GF,1);
             // (v230) dove cadono i portoni (al centro di ogni tessera di 8 m): servono per i numeri civici
             if(L>3){const ux=(bx-ax)/L,uz=(bz-az)/L;for(let p=Math.ceil((per-L-4)/8)*8+4;p<=per-1.6;p+=8){const o=p-(per-L);if(o<1.6)continue;DOORS.push(ax+ux*o,az+uz*o,ux,uz,gnd);}}quad(G,ax,az,bx,bz,gnd+GF,yTop,u0,u1,0,sv?(yTop-gnd-GF)/sv:1);
-            if(rg===ring&&sv&&L>3)FACS.push(ax,az,bx,bz,per-L,gnd+GF,yTop,su,sv,cx,cz,hsh(bi,91),kind);}   /* (v237) facciate per i dettagli (condizionatori, fioriere) */
+            if(rg===ring&&sv&&L>3)FACS.push(ax,az,bx,bz,per-L,gnd+GF,yTop,su,sv,cx,cz,hsh(bi,91),kind,col.r,col.g,col.b);}   /* (v237) facciate per i dettagli (condizionatori, fioriere) */
           else quad(G,ax,az,bx,bz,y0,yTop,u0,u1,sv?(y0-gnd)/sv:0,sv?(yTop-gnd)/sv:1);
           if(!(mh>2))addSeg(T,ax,az,bx,bz);}});
         if(tower){const sh=yTop<y1?0.62+0.12*hsh(bi,65):1,rr=[];for(let q=0;q<4;q++)rr.push([cx+(ring[q*2]-cx)*sh,cz+(ring[q*2+1]-cz)*sh]);
@@ -2196,13 +2247,13 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           // (v243) abbaini sulle falde lunghe dei tetti grandi: casetta con finestra e tettuccio, rivolta verso la strada
           if(A===TP&&span>8&&rl>9&&hsh(bi,213)<0.6){for(const[e0,e1]of[[s0[0],s0[1]],[s1[0],s1[1]]]){const emx=(e0[0]+e1[0])/2,emz=(e0[2]+e1[2])/2,rmx=(m03[0]+m12[0])/2,rmz=(m03[1]+m12[1])/2,nx0=emx-rmx,nz0=emz-rmz,nl=Math.hypot(nx0,nz0)||1,nx=nx0/nl,nz=nz0/nl;
               const ex=e1[0]-e0[0],ez=e1[2]-e0[2],el=Math.hypot(ex,ez)||1,nd=Math.max(1,Math.min(4,Math.floor(el/6)));if(hsh(bi,214+e0[0]|0)<0.25)continue;
-              for(let d=0;d<nd;d++){const u=(d+0.5)/nd,f=0.42,x=e0[0]+ex*u+(rmx-emx)*f,z=e0[2]+ez*u+(rmz-emz)*f,y=yr+rh*f;DORM.push(x-x0,y,z-z0,Math.atan2(nx,nz));}}}
+              for(let d=0;d<nd;d++){const u=(d+0.5)/nd,f=0.42,x=e0[0]+ex*u+(rmx-emx)*f,z=e0[2]+ez*u+(rmz-emz)*f,y=yr+rh*f;DORM.push(x-x0,y,z-z0,Math.atan2(nx,nz));DOC.push(col.r,col.g,col.b);}}}
           // coppi di età e provenienza diverse: ogni tetto ha la sua tinta (nuovi, sbiaditi, scuriti, coi licheni)
           if(A===TP){const h1=hsh(cx|0,cz|0),h2=hsh((cz|0)+5,(cx|0)+11),TT=[[1,1,1],[0.93,0.80,0.71],[1.08,0.86,0.74],[0.72,0.56,0.48],[0.80,0.76,0.68],[1.05,0.92,0.76],[0.86,0.66,0.56],[0.62,0.58,0.55],[1.12,0.78,0.6],[0.68,0.5,0.42],[0.9,0.84,0.8]],t=TT[(h1*TT.length)|0],b=0.74+h2*0.4;   /* (v242) più varietà: coppi nuovi arancio, vecchi bruni, anneriti, sbiaditi quasi grigi */
             for(let q=nv0;q<A.length/3;q++)TC.push(t[0]*b,t[1]*b,t[2]*b);
             // (v242) comignoli: da uno a tre per tetto, sulle falde vicino al colmo
             {const nC=1+((h2*3)|0),dx=m12[0]-m03[0],dz=m12[1]-m03[1];for(let c=0;c<nC;c++){const u=0.18+0.64*hsh(bi,40+c),sd=hsh(bi,50+c)<0.5?-1:1,L=Math.hypot(dx,dz)||1,px=-dz/L,pz=dx/L,o=0.9+hsh(bi,60+c)*1.4;
-              const x=m03[0]+dx*u+px*o*sd,z=m03[1]+dz*u+pz*o*sd;CHIM.push(x-x0,yt-0.9,z-z0,Math.atan2(dx,dz),0.85+hsh(bi,70+c)*0.5);}}}
+              const x=m03[0]+dx*u+px*o*sd,z=m03[1]+dz*u+pz*o*sd,br=hsh(bi,80+c)<0.4;CHIM.push(x-x0,yt-0.9,z-z0,Math.atan2(dx,dz),0.85+hsh(bi,70+c)*0.5);CHC.push(...(br?[0.62+0.12*hsh(bi,81),0.36+0.06*hsh(bi,82),0.28]:[col.r*0.95,col.g*0.93,col.b*0.9]));}}}
           // timpani col colore della facciata (non sui tetti a padiglione)
           if(!hip)[[k[1],k[2]],[k[3],k[0]]].forEach(([p,q])=>{const m=[(p[0]+q[0])/2,(p[1]+q[1])/2],s=G.P.length/3;G.P.push(p[0]-x0,y1,p[1]-z0,q[0]-x0,y1,q[1]-z0,m[0]-x0,yt-0.1,m[1]-z0);G.U.push(0,0.2,0.2,0.2,0.1,0.25);for(let t=0;t<3;t++)G.C.push(col.r,col.g,col.b);G.I.push(s,s+1,s+2);});}
         else{const ct=[];for(let q=0;q<n;q++)ct.push(new THREE.Vector2(ring[q*2],ring[q*2+1]));const hs=(holes||[]).map(hr=>{const a=[];for(let q=0;q<hr.length;q+=2)a.push(new THREE.Vector2(hr[q],hr[q+1]));return a;});
@@ -2214,7 +2265,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       const put=(A,Uv,I,M,Cc)=>{if(!I.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(A,3));if(Uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(Uv,2));if(Cc)g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.setIndex(I);g.computeVertexNormals();
         const m=new THREE.Mesh(g,M);m.position.set(x0,0,z0);m.castShadow=true;m.receiveShadow=true;scene.add(m);T.dobj.push(m);};
       if(window.__toponimi)try{for(const o of __toponimi(T,DOORS,SP,x0,z0,FACS)){scene.add(o);T.objs.push(o);}}catch(e){console.warn('toponimi',e);}
-      GG.forEach((G,k)=>put(G.P,G.U,G.I,FAC[k][0],G.C));put(G1.P,G1.U,G1.I,stoneM,G1.C);put(GB.P,GB.U,GB.I,baseFloorM,GB.C);put(RP,null,RI,roofM,RC);put(TP,TU,TI,tileRoofVM,TC);if(DORM.length){const n=DORM.length/4,M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S1=new THREE.Vector3(1,1,1),Y=new THREE.Vector3(0,1,0);[[dormG,chimM],[dormRG,dormRM],[dormWG,dormWM]].forEach(([G,Mt])=>{const im=new THREE.InstancedMesh(G,Mt,n);for(let k=0;k<n;k++){Q.setFromAxisAngle(Y,DORM[k*4+3]);V.set(DORM[k*4],DORM[k*4+1],DORM[k*4+2]);im.setMatrixAt(k,M.compose(V,Q,S1));}im.position.set(x0,0,z0);im.updateMatrix();im.frustumCulled=false;im.castShadow=true;im.receiveShadow=true;scene.add(im);T.dobj.push(im);});}if(CHIM.length){const im=new THREE.InstancedMesh(chimG,chimM,CHIM.length/5),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);for(let k=0;k<CHIM.length/5;k++){Q.setFromAxisAngle(Y,CHIM[k*5+3]);V.set(CHIM[k*5],CHIM[k*5+1],CHIM[k*5+2]);const sc=CHIM[k*5+4];S.set(sc,sc*(0.8+0.5*((k*7)%5)/5),sc);im.setMatrixAt(k,M.compose(V,Q,S));}im.position.set(x0,0,z0);im.updateMatrix();im.frustumCulled=false;im.castShadow=true;im.receiveShadow=true;scene.add(im);T.dobj.push(im);}put(DP,DU,DI,darkRoofM);put(XP,XU,XI,snowRoofM);put(SP,SU,SI,shopM);put(AP,null,AI,awnM,AC);for(let kk=0;kk<4;kk++)put(NPa[kk],NUa[kk],NIa[kk],NEON.ms[kk]);T.neon=NEONC.length?NEONC:null;put(LGP,LGU,LGI,LOGO);put(PSP,PSU,PSI,POSTER);T.deh=DH.length?DH:null;if(ENT.length){const by={};const G0=new THREE.BoxGeometry(1,1,1),mm=new THREE.Mesh(G0),M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),UPv=new THREE.Vector3(0,1,0);for(const[M,w,hh,d,x,y,z,ry]of ENT){M4.compose(new THREE.Vector3(x,y,z),Q.setFromAxisAngle(UPv,ry),new THREE.Vector3(w,hh,d));(by[M]||(by[M]=[])).push(gBake(mm,M4));}for(const k in by){const me=new THREE.Mesh(gMerge(by[k]),ENTM[k]);me.castShadow=true;me.receiveShadow=true;scene.add(me);T.objs.push(me);}}TOWERX(T,CRP,SPI,x0,z0);}
+      GG.forEach((G,k)=>put(G.P,G.U,G.I,FAC[k][0],G.C));put(G1.P,G1.U,G1.I,stoneM,G1.C);put(GB.P,GB.U,GB.I,baseFloorM,GB.C);put(RP,null,RI,roofM,RC);put(TP,TU,TI,tileRoofVM,TC);if(DORM.length){const n=DORM.length/4,M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S1=new THREE.Vector3(1,1,1),Y=new THREE.Vector3(0,1,0);[[dormG,dormMat],[dormRG,dormRM],[dormWG,dormWM]].forEach(([G,Mt])=>{const im=new THREE.InstancedMesh(G,Mt,n);for(let k=0;k<n;k++){Q.setFromAxisAngle(Y,DORM[k*4+3]);V.set(DORM[k*4],DORM[k*4+1],DORM[k*4+2]);im.setMatrixAt(k,M.compose(V,Q,S1));if(G===dormG)im.setColorAt(k,new THREE.Color(DOC[k*3],DOC[k*3+1],DOC[k*3+2]));}im.position.set(x0,0,z0);im.updateMatrix();im.frustumCulled=false;im.castShadow=true;im.receiveShadow=true;scene.add(im);T.dobj.push(im);});}if(CHIM.length){const im=new THREE.InstancedMesh(chimG,chimM,CHIM.length/5),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);for(let k=0;k<CHIM.length/5;k++){Q.setFromAxisAngle(Y,CHIM[k*5+3]);V.set(CHIM[k*5],CHIM[k*5+1],CHIM[k*5+2]);const sc=CHIM[k*5+4];S.set(sc,sc*(0.8+0.5*((k*7)%5)/5),sc);im.setMatrixAt(k,M.compose(V,Q,S));im.setColorAt(k,new THREE.Color(CHC[k*3],CHC[k*3+1],CHC[k*3+2]));}im.position.set(x0,0,z0);im.updateMatrix();im.frustumCulled=false;im.castShadow=true;im.receiveShadow=true;scene.add(im);T.dobj.push(im);}put(DP,DU,DI,darkRoofM);put(XP,XU,XI,snowRoofM);put(SP,SU,SI,shopM);put(AP,null,AI,awnM,AC);for(let kk=0;kk<4;kk++)put(NPa[kk],NUa[kk],NIa[kk],NEON.ms[kk]);T.neon=NEONC.length?NEONC:null;put(LGP,LGU,LGI,LOGO);put(PSP,PSU,PSI,POSTER);T.deh=DH.length?DH:null;if(ENT.length){const by={};const G0=new THREE.BoxGeometry(1,1,1),mm=new THREE.Mesh(G0),M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),UPv=new THREE.Vector3(0,1,0);for(const[M,w,hh,d,x,y,z,ry]of ENT){M4.compose(new THREE.Vector3(x,y,z),Q.setFromAxisAngle(UPv,ry),new THREE.Vector3(w,hh,d));(by[M]||(by[M]=[])).push(gBake(mm,M4));}for(const k in by){const me=new THREE.Mesh(gMerge(by[k]),ENTM[k]);me.castShadow=true;me.receiveShadow=true;scene.add(me);T.objs.push(me);}}TOWERX(T,CRP,SPI,x0,z0);}
     yield;__t=performance.now();
     // alberi veri (censimento e filari)
     const tl=treeT.get(T.key);if(tl&&tl.length){const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S3=new THREE.Vector3(),co=new THREE.Color(),UPV=new THREE.Vector3(0,1,0);

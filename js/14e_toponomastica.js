@@ -32,7 +32,7 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
   window.__topoBulb=bulbM;
   // (v237) dettagli delle facciate: fioriere sotto alcune finestre, condizionatori fra una finestra e l'altra (a istanze, una chiamata per tipo)
   // (v239) rilievo delle facciate: davanzale in pietra sotto ogni finestra e architrave sopra, che sporgono e fanno ombra (la città sembrava piatta)
-  const sillG=new THREE.BoxGeometry(1,0.08,0.2),linG=new THREE.BoxGeometry(1,0.14,0.16),jamG=new THREE.BoxGeometry(0.14,1,0.16),stoneM=new THREE.MeshStandardMaterial({color:0xece6da,roughness:0.85});
+  const sillG=new THREE.BoxGeometry(1,0.08,0.2),linG=new THREE.BoxGeometry(1,0.14,0.16),jamG=new THREE.BoxGeometry(0.14,1,0.16),stoneM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.85});
   // cornice di una finestra di misura w×h, già pronta (spalle, architrave, davanzale) senza le facce nascoste contro il muro: una sola istanza per finestra
   const FRG=new Map(),frameGeo=(w,h)=>{const key=w.toFixed(2)+'x'+h.toFixed(2);let g=FRG.get(key);if(g)return g;const P=[],N=[],I=[];
       const quad=(a,b,c,d,n)=>{const s0=P.length/3;[a,b,c,d].forEach(v=>P.push(...v));for(let k=0;k<4;k++)N.push(...n);I.push(s0,s0+1,s0+2,s0,s0+2,s0+3);};
@@ -96,19 +96,19 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
     // (v240) finestre incassate: ogni finestra disegnata nella texture (posizione e misura lette dalla texture stessa, __facWin) riceve una cornice
     // in pietra che sporge dal muro (spalle, architrave, davanzale): il vano resta indietro e il sole vi proietta ombre vere
     if(FACS&&FACS.length){const pots=[],acs=[],frames=new Map();let nfr=0;let seed=T.i*7919+T.j*104729;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};const FW=window.__facWin||[];
-      for(let q=0;q<FACS.length;q+=13){const ax=FACS[q],az=FACS[q+1],bx=FACS[q+2],bz=FACS[q+3],p0=FACS[q+4],y0=FACS[q+5],y1=FACS[q+6],su=FACS[q+7],sv=FACS[q+8],cx=FACS[q+9],cz=FACS[q+10],bk=FACS[q+11],W=FW[FACS[q+12]];if(!W||!W.length)continue;
+      for(let q=0;q<FACS.length;q+=16){const fcR=FACS[q+13],fcG=FACS[q+14],fcB=FACS[q+15];const ax=FACS[q],az=FACS[q+1],bx=FACS[q+2],bz=FACS[q+3],p0=FACS[q+4],y0=FACS[q+5],y1=FACS[q+6],su=FACS[q+7],sv=FACS[q+8],cx=FACS[q+9],cz=FACS[q+10],bk=FACS[q+11],W=FW[FACS[q+12]];if(!W||!W.length)continue;
         const L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L;let nx=uz,nz=-ux;if((ax+bx)/2*nx+(az+bz)/2*nz-(cx*nx+cz*nz)<0){nx=-nx;nz=-nz;}
         const fp=bk<0.55?0.12:0.02,fa=bk>0.35?0.06:0.015;   // case con fiori e case con condizionatori
         for(let m=0;y0+sv*m<y1-0.5;m++)for(const[uc,vc,uw,vh]of W){const w=uw*su,h=vh*sv,yc=y0+sv*(m+vc);if(yc+h/2>y1-0.25||w<0.4||h<0.5)continue;
           for(let k=Math.floor(p0/su)-1;su*(k+uc)-p0<L;k++){const o=su*(k+uc)-p0;if(o<w/2+0.25||o>L-w/2-0.25)continue;const x=ax+ux*o,z=az+uz*o;
-            {const ys=yc-h/2;if(!QG.lo&&nfr<3500){const key=w.toFixed(2)+'x'+h.toFixed(2);let A=frames.get(key);if(!A){A=[];A.w=w;A.h=h;frames.set(key,A);}A.push(x+nx*0.01,yc,z+nz*0.01,ux,uz,nx,nz,1,1,1);nfr++;}
+            {const ys=yc-h/2;if(!QG.lo&&nfr<3500){const key=w.toFixed(2)+'x'+h.toFixed(2);let A=frames.get(key);if(!A){A=[];A.w=w;A.h=h;frames.set(key,A);}A.push(x+nx*0.01,yc,z+nz*0.01,ux,uz,nx,nz,1,1,1);(A.c||(A.c=[])).push(Math.min(1,fcR*1.12+0.06),Math.min(1,fcG*1.12+0.06),Math.min(1,fcB*1.12+0.05));nfr++;}   /* (v244) cornici nel colore della casa, un tono più chiaro (stucco), non tutte bianche */
               if(rnd()<fp&&pots.length<400*10)pots.push(x+nx*0.2,ys+0.12,z+nz*0.2,ux,uz,nx,nz,Math.min(1.3,w*0.95),1,1);}
             const oa=o+w/2+0.75;if(oa<L-0.6&&rnd()<fa&&acs.length<300*10)acs.push(ax+ux*oa+nx*0.18,yc-0.1,az+uz*oa+nz*0.18,ux,uz,nx,nz,1,1,1);}}}
       const BM=new THREE.Matrix4(),SM=new THREE.Matrix4(),place=(G,Mt,A,col)=>{const n=A.length/10;if(!n)return;const im=new THREE.InstancedMesh(G,Mt,n);const c=new THREE.Color();
         for(let i=0;i<n;i++){const a=i*10,sg=(-A[a+4]*A[a+5]+A[a+3]*A[a+6])<0?-1:1;BM.makeBasis(new THREE.Vector3(A[a+3]*sg,0,A[a+4]*sg),new THREE.Vector3(0,1,0),new THREE.Vector3(A[a+5],0,A[a+6]));BM.setPosition(A[a],A[a+1],A[a+2]);BM.multiply(SM.makeScale(A[a+7],A[a+8],A[a+9]));im.setMatrixAt(i,BM);if(col)im.setColorAt(i,col(c,i));}
         im.castShadow=true;im.receiveShadow=true;out.push(im);};
       // le cornici: una mesh a istanze per misura di finestra, con il centro della mattonella come origine (così si scartano le mattonelle fuori vista)
-      {const tcx=x0+TS/2,tcz=z0+TS/2;frames.forEach(A=>{for(let i=0;i<A.length;i+=10){A[i]-=tcx;A[i+2]-=tcz;}const g=frameGeo(A.w,A.h).clone();g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,30,0),320);const n0=out.length;place(g,stoneM,A);const im=out[out.length-1];if(out.length>n0){im.position.set(tcx,0,tcz);im.updateMatrix();}});}place(potG,potM,pots);place(flG,flM,pots,(c,i)=>c.setHSL([0.0,0.95,0.12,0.3,0.83,0.28][(i*7)%6],0.75,0.36));place(acG,acM,acs);}
+      {const tcx=x0+TS/2,tcz=z0+TS/2;frames.forEach(A=>{for(let i=0;i<A.length;i+=10){A[i]-=tcx;A[i+2]-=tcz;}const g=frameGeo(A.w,A.h).clone();g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,30,0),320);const n0=out.length;place(g,stoneM,A,(c,i)=>c.setRGB(A.c[i*3],A.c[i*3+1],A.c[i*3+2]));const im=out[out.length-1];if(out.length>n0){im.position.set(tcx,0,tcz);im.updateMatrix();}});}place(potG,potM,pots);place(flG,flM,pots,(c,i)=>c.setHSL([0.0,0.95,0.12,0.3,0.83,0.28][(i*7)%6],0.75,0.36));place(acG,acM,acs);}
     // ---------- strada vissuta ----------
     {const P=[],U=[],I=[];let seed=T.i*31337+T.j*7331+5;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
       const dec=(x,z,ux,uz,w,l,u0,u1)=>{if(x<x0||x>=x0+TS||z<z0||z>=z0+TS)return;NW.yh=NaN;const y=NW.H(x,z)+0.03,vx=-uz,vz=ux,s=P.length/3;
