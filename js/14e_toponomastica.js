@@ -138,5 +138,27 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
       if(LP.length){const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(LP,3));out.push(new THREE.LineSegments(G,wireM));
         const a=new THREE.InstancedMesh(shadeG,shadeM,lamps.length),b=new THREE.InstancedMesh(bulbG,bulbM,lamps.length),M=new THREE.Matrix4();lamps.forEach(([x,y,z],k)=>{M.makeTranslation(x,y,z);a.setMatrixAt(k,M);b.setMatrixAt(k,M);});out.push(a,b);if(window.__lampVolM){const v=new THREE.InstancedMesh(VOLGEO,__lampVolM,lamps.length),S=new THREE.Matrix4();lamps.forEach(([x,y,z],k)=>{M.makeTranslation(x,y-0.3,z).multiply(S.makeScale(2.4,Math.max(3,y-0.3-H0(x,z)-1),2.4));v.setMatrixAt(k,M);});v.frustumCulled=false;v.renderOrder=4;out.push(v);}}}
     NW.yh=NaN;return out;}
+  // (v241) pali della luce in legno con i cavi lungo le strade di campagna e di periferia (fuori dai centri), da un lato solo, ogni ~38 m
+  const poleG=new THREE.CylinderGeometry(0.1,0.14,8.6,7).translate(0,4.3,0),armG=new THREE.BoxGeometry(0.1,0.1,1.7).translate(0,7.9,0),insG=new THREE.CylinderGeometry(0.05,0.05,0.16,6).translate(0,8.03,0);
+  const woodM=new THREE.MeshStandardMaterial({color:0x5b4632,roughness:0.95}),insM=new THREE.MeshStandardMaterial({color:0xd9dfe3,roughness:0.4});const cabM=new THREE.LineBasicMaterial({color:0x222222});
+  function poles(T){const out=[],x0=T.i*TS,z0=T.j*TS,S=window.__simb;if(S&&!S.grid)S.bInit();const PM=[],IM=[],LP=[];const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),SC=new THREE.Vector3(1,1,1),Y=new THREE.Vector3(0,1,0);
+    for(let ri=0;ri<NW.roads.length;ri++){const R=NW.roads[ri];if(R.b||R.t||R.priv||R.c===0||R.c>7||R.w>10)continue;const xb=R.X,zb=R.Z;let inT=false;for(let i=0;i<R.N;i+=3)if(xb[i]>=x0&&xb[i]<x0+TS&&zb[i]>=z0&&zb[i]<z0+TS){inT=true;break;}if(!inT)continue;
+      const sd=(ri*2654435761>>>0)%2?1:-1,tot=R.cum[R.N-1];let prev=null;const ph=((ri*97)%38);
+      for(let s=ph+10;s<tot-5;s+=38){let i=0;while(i<R.N-2&&R.cum[i+1]<s)i++;const L=R.cum[i+1]-R.cum[i]||1,t=(s-R.cum[i])/L,tx=(xb[i+1]-xb[i])/L,tz=(zb[i+1]-zb[i])/L,nx=-tz*sd,nz=tx*sd,off=R.w/2+2.6;
+        const x=xb[i]+(xb[i+1]-xb[i])*t+nx*off,z=zb[i]+(zb[i+1]-zb[i])*t+nz*off;
+        if(x<x0||x>=x0+TS||z<z0||z>=z0+TS){prev=null;continue;}
+        const C=NW.cityAt(x,z);const bad=(C&&Math.hypot(x-C.wx,z-C.wz)<C.r1*0.6)||NW.near(x,z,0).some(q=>q.d<q.R.w/2+1.4)||(S&&S.nearB&&S.nearB(x,z,1.2))||(NW.lakeAt&&NW.lakeAt(x,z));
+        if(bad){prev=null;continue;}NW.yh=NaN;const g=NW.Hground?NW.Hground(x,z):NW.H(x,z);const ry=Math.atan2(-tz,tx);
+        Q.setFromAxisAngle(Y,ry);V.set(x,g,z);M.compose(V,Q,SC);PM.push(M.clone());
+        // tre isolatori sulla traversa (che è perpendicolare alla strada): i cavi partono da lì
+        const ends=[-0.75,0,0.75].map(o=>[x+nx*o*sd*sd+(-tz)*0*o,g+8.1,z]);const pts=[-0.75,0,0.75].map(o=>{const ax=Math.sin(ry)*0,px=x+(-tz)*o,pz=z+tx*o;return[px,g+8.1,pz];});pts.forEach(p=>{V.set(p[0],p[1]-8.03+g-g,p[2]);});
+        for(const p of pts){M.makeTranslation(p[0],p[1]-8.03,p[2]);IM.push(M.clone());}
+        if(prev&&Math.hypot(prev[0][0]-x,prev[0][2]-z)<50)for(let k=0;k<3;k++){const a=prev[k],b=pts[k];let qx=a[0],qy=a[1],qz=a[2];for(let m=1;m<=8;m++){const u=m/8,rx=a[0]+(b[0]-a[0])*u,ry2=a[1]+(b[1]-a[1])*u-0.7*4*u*(1-u),rz=a[2]+(b[2]-a[2])*u;LP.push(qx,qy,qz,rx,ry2,rz);qx=rx;qy=ry2;qz=rz;}}
+        prev=pts;}}
+    const inst=(G,Mt,A)=>{if(!A.length)return;const im=new THREE.InstancedMesh(G,Mt,A.length);A.forEach((m,k)=>im.setMatrixAt(k,m));im.castShadow=true;im.frustumCulled=false;out.push(im);};
+    inst(poleG,woodM,PM);inst(armG,woodM,PM);inst(insG,insM,IM);
+    if(LP.length){const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(LP,3));const ls=new THREE.LineSegments(G,cabM);ls.frustumCulled=false;out.push(ls);}
+    NW.yh=NaN;return out;}
+  window.__poli=T=>poles(T);
   window.__toponimi=(T,D,S,a,b,F)=>build(T,D,S,a,b,F);window.__topoJT=JT;
   return {build,JT};}catch(e){console.warn('toponomastica',e);return null;}})();

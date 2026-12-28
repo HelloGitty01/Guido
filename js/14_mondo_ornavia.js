@@ -1108,12 +1108,12 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     if(!QG.lo){const VP=[],VC=[],VA=[],VI=[],TF=[],dens=MOBILE?0.3:1;let __t1=performance.now();
       for(let q=0;q<l.length;q+=2){if(performance.now()-__t1>4){yield;__t1=performance.now();}const R=NW.roads[l[q]],i=l[q+1];if(R.priv||R.t||R.b||R.c>7||R.c===0)continue;const a=R.cum[i],b=R.cum[i+1],L=b-a;if(L<0.5)continue;
         if(NW.cityAt(R.X[i],R.Z[i])||NW.cityAt(R.X[i+1],R.Z[i+1]))continue;
-        const tx=(R.X[i+1]-R.X[i])/L,tz=(R.Z[i+1]-R.Z[i])/L,nx=-tz,nz=tx,hw=R.w/2,VW=1.2;
+        const tx=(R.X[i+1]-R.X[i])/L,tz=(R.Z[i+1]-R.Z[i])/L,nx=-tz,nz=tx,hw=R.w/2;   // (v241) banchina di larghezza irregolare, con la polvere che sale sul bordo dell'asfalto
         [1,-1].forEach(sd=>{const base=VP.length/3;
           for(let k=0;k<2;k++){const x=k?R.X[i+1]:R.X[i],z=k?R.Z[i+1]:R.Z[i],h=k?R.Hh[i+1]:R.Hh[i];
-            const ix=x+nx*sd*(hw-0.05),iz=z+nz*sd*(hw-0.05),ox=x+nx*sd*(hw+VW),oz=z+nz*sd*(hw+VW),ho=Math.max(h-0.6,Math.min(h+0.6,gH(ox,oz)))+0.04;
-            VP.push(ix-x0,h+0.03,iz-z0,ox-x0,ho,oz-z0);VC.push(0.17,0.14,0.08,0.2,0.2,0.09);VA.push(0.95,0);}
-          VI.push(...(sd>0?[base,base+1,base+2,base+1,base+3,base+2]:[base,base+2,base+1,base+1,base+2,base+3]));
+            const VW=0.8+1.6*hsh(l[q]*7+i+k,sd>0?3:11),IW=0.15+0.35*hsh(l[q]*5+i+k,sd>0?29:41),ix=x+nx*sd*(hw-IW),iz=z+nz*sd*(hw-IW),ox=x+nx*sd*(hw+VW),oz=z+nz*sd*(hw+VW),ho=Math.max(h-0.6,Math.min(h+0.6,gH(ox,oz)))+0.04;
+            const ex=x+nx*sd*(hw+0.05),ez=z+nz*sd*(hw+0.05);VP.push(ix-x0,h+0.03,iz-z0,ex-x0,h+0.035,ez-z0,ox-x0,ho,oz-z0);VC.push(0.21,0.18,0.12,0.18,0.15,0.09,0.2,0.2,0.09);VA.push(0.0,0.95,0);}
+          {const a0=base,a1=base+1,a2=base+2,b0=base+3,b1=base+4,b2=base+5;VI.push(...(sd>0?[a0,a1,b0,a1,b1,b0,a1,a2,b1,a2,b2,b1]:[a0,b0,a1,a1,b0,b1,a1,b1,a2,a2,b1,b2]));}
           if(NW.nearJ(R.X[i],R.Z[i],10))return;
           for(let u=Math.ceil(a/0.4)*0.4;u<b;u+=0.4){const rr=hsh(Math.floor(u*7.3)+l[q]*131,sd>0?17:977);if(rr>dens)continue;const f=(u-a)/L,off=hw+0.7+Math.pow(hsh(Math.floor(u*3.1)+l[q],sd+5),1.6)*3.2,
               x=R.X[i]+(R.X[i+1]-R.X[i])*f+nx*sd*off,z=R.Z[i]+(R.Z[i+1]-R.Z[i])*f+nz*sd*off,h=gH(x,z);if(waterLv(x,z)!=null)continue;{const yh0=NW.yh;NW.yh=NaN;const rq=NW.roadAt(x,z,0.6);NW.yh=yh0;if(rq)continue;}TF.push(x-x0,h,z-z0,rr*40,0.45+hsh(Math.floor(u*5.7)+3,l[q])*0.55);}});}
@@ -1204,6 +1204,8 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         const m=new THREE.Mesh(g,swM);m.position.set(x0,0,z0);m.receiveShadow=true;scene.add(m);T.objs.push(m);}
       if(CI.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(CA,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(CU,2));g.setIndex(CI);g.computeVertexNormals();
         const m=new THREE.Mesh(g,curbM);m.position.set(x0,0,z0);m.receiveShadow=true;scene.add(m);T.objs.push(m);}}
+    yield;
+    if(window.__poli&&!QG.lo)try{for(const o of __poli(T)){scene.add(o);T.objs.push(o);}}catch(e){console.warn('pali',e);}   // (v241) pali della luce e cavi
     yield;
     // binari del tram e dei treni
     const lt=railT.get(T.key);if(lt){const P=[],I=[];for(let q=0;q<lt.length;q+=2){const R=RLS[lt[q]],i=lt[q+1],p=R.p,ax=p[i*2],az=p[i*2+1],bx=p[i*2+2],bz=p[i*2+3],dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz)||1,nx=-dz/L,nz=dx/L;

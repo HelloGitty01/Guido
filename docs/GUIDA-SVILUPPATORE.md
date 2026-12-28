@@ -206,6 +206,12 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Più aria e più profondità (v241).**
+  - Foschia nel mondo (10): la distanza piena della nebbia passa da ×3,1 a ×1,75 di giorno e a ×1,3 nelle ore dorate. La foschia tinta dal sole c'era già; ora si vede e separa i piani.
+  - Ore dorate più lunghe (`ENVSEQ`): alba 6:30–9:12, tramonto 16:18–19:12.
+  - Pali della luce in legno con traversa, isolatori e tre cavi con catenaria (14e, `__poli`), chiamati da `buildRoadsG` (14) per ogni mattonella con strade. Sono lungo strade non autostradali larghe fino a 10 m, fuori da 0,6 del raggio delle città, da un lato solo, ogni 38 m; non stanno in strada, nelle case o nei laghi. Con la qualità bassa non ci sono.
+  - Banchine di campagna irregolari (0,8–2,4 m), con una fascia di polvere che sale sul bordo dell'asfalto (tre file di vertici, alfa 0–0,95–0).
+  - Pannello «Regola immagine»: aggiunta la saturazione (`GRADE.sat`, nel passaggio finale) e i pulsanti «Stile Guido» e «Stile film» (`GRADE_FILM`: meno saturazione, viraggio e contrasto più forti, più vignettatura e grana).
 - **Finestre incassate (v240).**
   - `glassWin` (02) registra in `canvas.__w` ogni vetro che disegna. In 14, `window.__facWin[kind]` fonde i vetri a più ante in una finestra e scarta i doppioni, ottenendo per ogni texture di facciata la posizione e la misura di ogni finestra (frazioni della texture).
   - `FACS` porta anche il tipo di facciata. In 14e ogni finestra riceve una cornice in pietra già pronta per la sua misura (`frameGeo`: spalle, architrave, davanzale, senza le facce contro il muro), che sporge di 14 cm e proietta ombre vere.

@@ -22,15 +22,15 @@ const CITYL=(()=>{if(!NWT)return null;const N=(QG.lo||MOBILE||LIGHT)?0:QG.hi?6:4
 // ================= PANNELLO «REGOLA IMMAGINE» (v232) =================
 // F7 durante la guida (o il pulsante nel menu Grafica): cursori per esposizione, viraggio, contrasto, vignettatura e grana; i valori restano salvati.
 // Quando il bagliore è spento, vignettatura e grana sono un livello CSS sopra lo schermo (quasi gratis).
-const GRADEUI=(()=>{const F=[['exp','Esposizione',0.6,1.5,0.01],['sh','Ombre verso il blu petrolio',0,1,0.01],['hi','Luci verso l\'arancio',0,1,0.01],['con','Contrasto a S',0,0.6,0.01],['vig','Vignettatura',0,0.8,0.01],['grain','Grana',0,0.1,0.002]];
+const GRADEUI=(()=>{const F=[['exp','Esposizione',0.6,1.5,0.01],['sh','Ombre verso il blu petrolio',0,1,0.01],['hi','Luci verso l\'arancio',0,1,0.01],['con','Contrasto a S',0,0.6,0.01],['vig','Vignettatura',0,0.8,0.01],['grain','Grana',0,0.1,0.002],['sat','Saturazione',0.4,1.3,0.01]];
   const box=document.createElement('div');box.id='gradeP';box.style.cssText='position:fixed;right:14px;top:70px;z-index:60;background:rgba(18,22,26,.88);color:#eee;font:13px Arial,sans-serif;padding:12px 14px;border-radius:10px;width:270px;display:none;box-shadow:0 4px 18px rgba(0,0,0,.4)';
   const save=()=>{try{localStorage.setItem('sim_grade',JSON.stringify(GRADE));}catch(e){}gradeSync();if(typeof applyEnv==='function')try{applyEnv(true);}catch(e){}};
   let html='<b>Regola immagine</b> <span style="opacity:.6">(F7)</span><div id="gradeNote" style="font-size:11px;opacity:.7;margin:4px 0 6px"></div>';
   F.forEach(([k,n,a,b,s])=>{html+=`<label style="display:block;margin:6px 0 0">${n} <span id="gv_${k}" style="float:right;opacity:.8"></span><input type="range" id="gr_${k}" min="${a}" max="${b}" step="${s}" style="width:100%"></label>`;});
-  html+='<div style="margin-top:8px;display:flex;gap:8px"><button id="grDef" class="sm">Valori iniziali</button><button id="grX" class="sm">Chiudi</button></div>';box.innerHTML=html;document.body.appendChild(box);
-  const sync=()=>F.forEach(([k])=>{const e=document.getElementById('gr_'+k);e.value=GRADE[k];document.getElementById('gv_'+k).textContent=(+GRADE[k]).toFixed(k==='grain'?3:2);});
+  html+='<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button id="grDef" class="sm">Stile Guido</button><button id="grFilm" class="sm">Stile film</button><button id="grX" class="sm">Chiudi</button></div>';box.innerHTML=html;document.body.appendChild(box);
+  const sync=()=>F.forEach(([k])=>{const e=document.getElementById('gr_'+k);e.value=GRADE[k]??1;document.getElementById('gv_'+k).textContent=(+(GRADE[k]??1)).toFixed(k==='grain'?3:2);});
   F.forEach(([k])=>{document.getElementById('gr_'+k).oninput=e=>{GRADE[k]=parseFloat(e.target.value);document.getElementById('gv_'+k).textContent=GRADE[k].toFixed(k==='grain'?3:2);save();};});
-  document.getElementById('grDef').onclick=()=>{Object.assign(GRADE,GRADE_DEF);sync();save();};
+  document.getElementById('grDef').onclick=()=>{Object.assign(GRADE,GRADE_DEF);sync();save();};document.getElementById('grFilm').onclick=()=>{Object.assign(GRADE,GRADE_FILM);sync();save();};
   const show=on=>{box.style.display=on?'block':'none';if(on){sync();document.getElementById('gradeNote').textContent=BLOOM.use()?'':'Bagliore spento (telefoni e computer lenti): si vedono solo esposizione e vignettatura.';}};
   document.getElementById('grX').onclick=()=>show(false);
   addEventListener('keydown',e=>{if(e.code==='F7'){e.preventDefault();show(box.style.display==='none');}});

@@ -664,7 +664,7 @@ const ENVK={night:{top:0x03060f,mid:0x0a1428,bot:0x141d30,sunI:0.11,sunC:0x8fa6d
   day:{top:0x3d6fbf,mid:0x8db4df,bot:HORIZON,sunI:1.9,sunC:0xfff0d6,hemiI:0.5,   /* (v239) cielo più profondo e più contrasto fra lato al sole e lato in ombra */
     fogC:HORIZON,fogF:1500,cl:0xffffff,exp:0.88,day:1},
   sunset:{top:0x2b4a86,mid:0xd9906a,bot:0xf3b47e,sunI:1.25,sunC:0xffa566,hemiI:0.35,fogC:0xe9b48a,fogF:1500,cl:0xffc9a0,exp:0.95,day:0.75}};
-const ENVSEQ=[[0,'night'],[5.1,'night'],[6.4,'dawn'],[8.3,'day'],[17.2,'day'],[19,'sunset'],[20.4,'night'],[24,'night']];
+const ENVSEQ=[[0,'night'],[5.1,'night'],[6.3,'dawn'],[9.2,'day'],[16.3,'day'],[19.2,'sunset'],[20.5,'night'],[24,'night']];   // (v241) ore dorate più lunghe
 let VOLW=0.3,DAYLV=1,CLOCK=7,NIGHT=false,DUSK=false,envAcc=0,lastNight=null;const SUNOFF=new THREE.Vector3(-74,70,48);
 function envAt(h){h=((h%24)+24)%24;let i=0;while(i<ENVSEQ.length-2&&ENVSEQ[i+1][0]<=h)i++;const[a0,ka]=ENVSEQ[i],[a1,kb]=ENVSEQ[i+1],A=ENVK[ka],B=ENVK[kb];let t=(h-a0)/(a1-a0);t=t*t*(3-2*t);
   const o={};for(const k in A){o[k]=(k==='top'||k==='mid'||k==='bot'||k==='sunC'||k==='fogC'||k==='cl')?new THREE.Color(A[k]).lerp(new THREE.Color(B[k]),t):A[k]+(B[k]-A[k])*t;}return o;}
@@ -695,7 +695,7 @@ function applyEnv(tick){if(WX==='var')WXV.start();if(!WXV.on)RK=WX==='rain'?1:0;
   if(rk>0){const t0=U.top.value.clone().multiplyScalar(0.55).add(new THREE.Color(0x30353c));U.top.value.lerp(t0,rk);U.mid.value.lerp(new THREE.Color(0x6f7782),0.7*rk);U.bot.value.lerp(new THREE.Color(0x8a9199),0.7*rk);sunI*=1-0.6*rk;hemiI*=1+0.1*rk;fogC=new THREE.Color(fogC).lerp(new THREE.Color(0x0c1016).lerp(new THREE.Color(0x8a9199),Math.min(1,K.day*1.15)),rk);fogN+=(60-fogN)*rk;fogF+=(650-fogF)*rk;clouds_c=new THREE.Color(clouds_c).lerp(new THREE.Color(0x222831).lerp(new THREE.Color(0x8f969e),Math.min(1,K.day*1.15)),rk);}
   if(WX==='fog'){U.mid.value.lerp(new THREE.Color(0xc3c8cc),0.8);U.bot.value.lerp(new THREE.Color(0xc3c8cc),0.9);sunI*=0.5;fogC=new THREE.Color(0x10151d).lerp(new THREE.Color(0xc3c8cc),Math.min(1,K.day*1.15));fogN=8;fogF=170;}
   /* prospettiva aerea: in lontananza i monti virano al grigio-azzurro, non al bianco */if(WX!=='fog'&&rk<1){const a=0.25*(K.day||0)*(1-rk);fogC=new THREE.Color(fogC).lerp(new THREE.Color(0x92a9c0),a);U.bot.value.lerp(new THREE.Color(0x92a9c0),a*0.85);}
-  if(NW&&WX!=='fog'){const cN=30,cF=fogF*(3.1+0.5*(1-(K.day||0)));fogN=cN+(fogN*2.5-cN)*rk;fogF=cF+(fogF*2.5-cF)*rk;}
+  if(NW&&WX!=='fog'){const cN=30,dl=K.day||0,cF=fogF*(1.3+0.45*Math.max(0,Math.min(1,(dl-0.75)/0.25)));   /* (v241) più aria fra la camera e le cose: la foschia separa i piani (prima ×3,1, quasi assente); nelle ore dorate è più densa */fogN=cN+(fogN*2.5-cN)*rk;fogF=cF+(fogF*2.5-cF)*rk;}
   // nebbia serale (e del primo mattino) che sale in montagna
   {const eve=(H>17.2&&H<22)?Math.min(1,(H-17.2)/0.9,(22-H)/0.9):(H>4.6&&H<8.2)?Math.min(1,(H-4.6)/0.6,(8.2-H)/0.9)*0.85:0,alt=(NW&&pl.P)?sstep(150,330,pl.terrH||0):0,k=eve*alt*(WX==='fog'?0:1);
    if(k>0.02){fogN=fogN*(1-k)+10*k;fogF=fogF*(1-k)+140*k;fogC=new THREE.Color(fogC).lerp(new THREE.Color(K.bot).lerp(new THREE.Color(0xa4abb3),0.3).multiplyScalar(0.3+0.7*(K.day||0)),0.75*k);sunI*=1-0.5*k;}}

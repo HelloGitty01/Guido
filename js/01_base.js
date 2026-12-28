@@ -279,10 +279,10 @@ const PERF={on:false,el:null,t:[],last:0,acc:0,tags:[],hitch:[],calls:0,tris:0,c
 // (v232) aspetto da film, regolabile dal pannello «Regola immagine» (F7): valori salvati nel browser.
 // L'esposizione vale sempre; viraggio (ombre petrolio, luci arancio), contrasto a S, vignettatura e grana si applicano nell'ultimo passaggio del bagliore.
 // Senza bagliore (computer lenti) vignettatura e grana sono un livello sopra lo schermo e il viraggio resta quello fisso dei materiali.
-const GRADE_DEF={exp:1,sh:0.45,hi:0.4,con:0.18,vig:0.3,grain:0.03};
+const GRADE_DEF={exp:1,sh:0.45,hi:0.4,con:0.18,vig:0.3,grain:0.03,sat:1},GRADE_FILM={exp:1.02,sh:0.85,hi:0.75,con:0.34,vig:0.42,grain:0.045,sat:0.78};
 const GRADE=(()=>{let v={};try{v=JSON.parse(localStorage.getItem('sim_grade')||'{}');}catch(e){}return Object.assign({},GRADE_DEF,v);})();
 const GRU={g1:{value:new THREE.Vector4()},g2:{value:new THREE.Vector4()}};
-function gradeSync(){GRU.g1.value.set(GRADE.sh,GRADE.hi,GRADE.con,GRADE.vig);GRU.g2.value.set(GRADE.grain,0,0,0);}gradeSync();
+function gradeSync(){GRU.g1.value.set(GRADE.sh,GRADE.hi,GRADE.con,GRADE.vig);GRU.g2.value.set(GRADE.grain,0,GRADE.sat??1,0);}gradeSync();
 const BLOOM=(()=>{const ok=!!renderer.capabilities.isWebGL2&&!LIGHT;   /* (v235) anche sui telefoni, ma solo se lo si accende nel menu */let W=0,H=0,rtM=null,rtA=null,rtB=null;const V2=new THREE.Vector2();
   const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),qs=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2));q.frustumCulled=false;qs.add(q);
   const VS='varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
@@ -292,7 +292,7 @@ const BLOOM=(()=>{const ok=!!renderer.capabilities.isWebGL2&&!LIGHT;   /* (v235)
   const mCo=mk({t:{value:null},b:{value:null},k:{value:0.5},g1:GRU.g1,g2:GRU.g2,asp:{value:1}},`uniform sampler2D t;uniform sampler2D b;uniform float k,asp;uniform vec4 g1,g2;varying vec2 vU;
     float gh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){vec3 c=texture2D(t,vU).rgb,g=texture2D(b,vU).rgb;c=c+g*k*(1.0-c*0.5);
-      float l=dot(c,vec3(0.2126,0.7152,0.0722)),sh=1.0-smoothstep(0.0,0.5,l),hi=smoothstep(0.45,1.0,l);
+      float l=dot(c,vec3(0.2126,0.7152,0.0722)),sh=1.0-smoothstep(0.0,0.5,l),hi=smoothstep(0.45,1.0,l);c=mix(vec3(l),c,g2.z);
       c*=mix(vec3(1.0),vec3(0.86,1.0,1.04),g1.x*sh);c*=mix(vec3(1.0),vec3(1.08,1.0,0.88),g1.y*hi);
       vec3 cc=clamp(c,0.0,1.0);c=mix(c,cc*cc*(3.0-2.0*cc),g1.z);
       vec2 d=vU-0.5;d.x*=asp;c*=1.0-g1.w*smoothstep(0.3,0.85,length(d));
