@@ -640,7 +640,7 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
   // luci della città che si accendono gradualmente col buio (lv 0..1), non tutte di colpo
   let nightLv=-1;function setNight(on,lv){const t=lv==null?(on?1:0):lv;if(Math.abs(t-nightLv)<0.01)return;nightLv=t;nightOn=t>0.5;
     if(t>0)FAC.forEach(([m])=>{if(!m.userData.nm&&m.map){m.userData.nm=1;const tx=nightMask(m.map);if(tx){m.emissiveMap=tx;m.emissive=new THREE.Color(0xffffff);m.needsUpdate=true;}}});
-    FAC.forEach(([m])=>{m.emissiveIntensity=0.9*t;});shopM.emissiveIntensity=0.75*t;lampHeadM.emissiveIntensity=2.2*t;poolM.visible=t>0.05;lampGlowM.opacity=0.85*t;if(poolM.userData.op0==null)poolM.userData.op0=poolM.opacity;poolM.opacity=poolM.userData.op0*t;nightMats.forEach(([m,k])=>m.emissiveIntensity=k*t);}
+    FAC.forEach(([m])=>{m.emissiveIntensity=0.9*t;});shopM.emissiveIntensity=0.75*t;lampHeadM.emissiveIntensity=2.2*t;HDLAMPM.forEach(m=>{m.emissiveIntensity=2.4*t;});poolM.visible=t>0.05;lampGlowM.opacity=0.85*t;if(poolM.userData.op0==null)poolM.userData.op0=poolM.opacity;poolM.opacity=poolM.userData.op0*t;nightMats.forEach(([m,k])=>m.emissiveIntensity=k*t);}
   // ---------- piazze: in ogni centro abitato una piazza con municipio, bandiere e chiesa ----------
   // Si cerca uno spazio libero (niente case, niente strade, terreno quasi piano) vicino al centro, affacciato su una strada.
   // (v205) la ricerca delle piazze (oltre un secondo all'avvio, molto di più sui computer lenti) dà sempre lo stesso risultato per lo stesso mondo:
@@ -891,11 +891,38 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
   const curbTex=canvasTex(256,(g,n)=>{g.fillStyle='#77746f';g.fillRect(0,0,n,n);for(let i=0;i<2600;i++){const v=90+Math.random()*60|0;g.fillStyle=`rgba(${v},${v-2},${v-6},0.5)`;g.fillRect(Math.random()*n,Math.random()*n,2,2);}
       g.fillStyle='rgba(30,30,30,0.55)';for(let x=0;x<n;x+=n/2)g.fillRect(x,0,2,n);});curbTex.wrapS=curbTex.wrapT=THREE.RepeatWrapping;
   const curbM=new THREE.MeshStandardMaterial({map:curbTex,color:0x858079,roughness:0.75,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});
+  // (v246) trama del marciapiede composta dalle lastre in pietra del modello allegato (img/marciapiede.jpg); finché non arriva resta quella disegnata
+  {const im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;cv.getContext('2d').drawImage(im,0,0);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+      swM.map=t;swM.normalMap=null;addRelief(swM,5,0.7);swM.color.set(0xc4c4c2);swM.needsUpdate=true;window.__swTex=t;};im.src='img/marciapiede.jpg';}
   const swM=addRelief(new THREE.MeshStandardMaterial({map:paverTex,color:0xa4a4a2,roughness:0.9,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),6,0.8);
   const manTex=canvasTex(64,(g,n)=>{g.fillStyle='#3a3a3a';g.beginPath();g.arc(32,32,31,0,7);g.fill();g.strokeStyle='#6a6a68';g.lineWidth=3;g.beginPath();g.arc(32,32,28,0,7);g.stroke();g.strokeStyle='#555';g.lineWidth=2;for(let k=-20;k<=20;k+=8){g.beginPath();g.moveTo(32+k,8);g.lineTo(32+k,56);g.stroke();g.beginPath();g.moveTo(8,32+k);g.lineTo(56,32+k);g.stroke();}});
   const manM=new THREE.MeshStandardMaterial({map:manTex,transparent:true,alphaTest:0.5,roughness:0.6,metalness:0.4,polygonOffset:true,polygonOffsetFactor:-8,polygonOffsetUnits:-16}),manG=new THREE.CircleGeometry(0.38,14).rotateX(-Math.PI/2);
   const lampPoleG=(()=>{const a=new THREE.CylinderGeometry(0.06,0.09,7.6,7).translate(0,3.8,0).toNonIndexed(),b=new THREE.BoxGeometry(1.7,0.08,0.08).translate(0.85,7.5,0).toNonIndexed(),g=new THREE.BufferGeometry(),pa=a.attributes.position.array,pb=b.attributes.position.array,P=new Float32Array(pa.length+pb.length);P.set(pa);P.set(pb,pa.length);g.setAttribute('position',new THREE.BufferAttribute(P,3));g.computeVertexNormals();return g;})();
   const lampHeadG=new THREE.BoxGeometry(0.7,0.16,0.32).translate(1.6,7.42,0),lampPoleM=new THREE.MeshStandardMaterial({color:0x4a4f55,metalness:0.6,roughness:0.45}),lampHeadM=new THREE.MeshStandardMaterial({color:0xdddddd,emissive:0xffd28a,emissiveIntensity:0});
+  // (v246) lampioni veri dal pacchetto di modelli (palo in metallo con sbraccio e armatura; lanterna su palo basso per i centri storici)
+  // Le parti si fondono in una geometria per materiale, con il piede del palo nell'origine e lo sbraccio verso +x (verso la strada).
+  const HDLAMPM=new Set();
+  // (v246) cuoce una lista di [nodo, matrice] in una geometria per materiale; con matrice specchiata gira l'ordine dei vertici
+  function hdBake(list,mk){const out={};for(const[node,M]of list){if(!node)continue;node.updateMatrixWorld(true);node.traverse(o=>{if(!o.isMesh)return;const b=gBake(o,M.clone().multiply(o.matrixWorld));const k=o.material.name||'m';(out[k]||(out[k]={mat:o.material,bs:[]})).bs.push(b);});}
+    return Object.values(out).map(({mat,bs})=>{let nv=0,ni=0;bs.forEach(b=>{nv+=b.n;ni+=b.idx.length;});const P=new Float32Array(nv*3),N=new Float32Array(nv*3),U=new Float32Array(nv*2),I=new Uint32Array(ni);let o=0,q=0;
+      bs.forEach(b=>{P.set(b.pos,o*3);N.set(b.nor,o*3);U.set(b.uv,o*2);for(let t=0;t<b.idx.length;t++)I[q+t]=b.idx[t]+o;o+=b.n;q+=b.idx.length;});
+      const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));G.setAttribute('uv',new THREE.BufferAttribute(U,2));G.setIndex(new THREE.BufferAttribute(I,1));if(!bs.every(b=>b.hasN))G.computeVertexNormals();G.computeBoundingSphere();
+      return{G,m:mk(mat)};});}
+  const HDL=(()=>{try{const Mo=typeof MODELS!=='undefined'&&MODELS.hd_lamp;if(!Mo)return null;const sc=Mo.scene;sc.updateMatrixWorld(true);const nn=n=>String(n||'').replace(/[\s.]/g,''),by=n=>{let r=null;sc.traverse(o=>{if(!r&&nn(o.name)===nn(n))r=o;});return r;};
+    const take=(node,M,out)=>{out.push([node,M]);},fin=out=>hdBake(out,mat=>{const m=new THREE.MeshStandardMaterial({map:mat.map||null,color:mat.map?0xffffff:0x80868c,roughness:0.6,metalness:0.3});if(/_ON$|OZPR/.test(mat.name)){m.emissive=new THREE.Color(0xffd9a0);m.emissiveIntensity=0;m.emissiveMap=mat.map||null;m.userData.lamp=1;}return m;});
+    const bbox=n=>{const b=new THREE.Box3();n.updateMatrixWorld(true);n.traverse(o=>{if(!o.isMesh)return;const k=gBake(o,o.matrixWorld);for(let i=0;i<k.n;i++)b.expandByPoint(_gv.set(k.pos[i*3],k.pos[i*3+1],k.pos[i*3+2]));});return b;};
+    // lampione stradale
+    const pole=by('Slup_metal_Szary'),arm=by('Wysiegnik'),head=by('Oprawa_ORZ7_ON');let street=null,hx=1.4,hy=8.9;
+    if(pole&&arm&&head){const out=[],bp=bbox(pole),ba=bbox(arm),bh=bbox(head),px=(bp.min.x+bp.max.x)/2,pz=(bp.min.z+bp.max.z)/2,top=bp.max.y-0.25;
+      take(pole,new THREE.Matrix4().makeTranslation(-px,-0.02,-pz),out);
+      take(arm,new THREE.Matrix4().makeTranslation(-ba.min.x,top-ba.min.y,-(ba.min.z+ba.max.z)/2),out);
+      const ax=ba.max.x-ba.min.x,ay=top+(ba.max.y-ba.min.y),hc=bh.getCenter(new THREE.Vector3()),hl=bh.max.z-bh.min.z;
+      const MH=new THREE.Matrix4().makeTranslation(ax+hl*0.38,ay-0.1,0).multiply(new THREE.Matrix4().makeRotationY(Math.PI/2)).multiply(new THREE.Matrix4().makeTranslation(-hc.x,-bh.max.y,-hc.z));take(head,MH,out);street=fin(out);hx=ax+hl*0.38;hy=ay-0.25;}
+    // lanterna su palo basso (centri storici, vie strette)
+    let park=null;const pk=by('Slup_metal_Szary_park.001');if(pk){const out=[],b=bbox(pk),c=b.getCenter(new THREE.Vector3());take(pk,new THREE.Matrix4().makeTranslation(-c.x,-b.min.y-0.02,-c.z),out);park=fin(out);park.h=b.max.y-b.min.y;}
+    // palo in cemento per le linee elettriche di campagna
+    let wz=null;const pw=by('SlupWZ_10m');if(pw){const out=[],b=bbox(pw),c=b.getCenter(new THREE.Vector3());take(pw,new THREE.Matrix4().makeTranslation(-c.x,-b.min.y-1.0,-c.z),out);wz=fin(out);wz.top=b.max.y-b.min.y-1.0;}
+    window.__HDL={street,park,wz,hx,hy};return{street,park,wz,hx,hy};}catch(e){console.warn('lampioni',e);return null;}})();
   const poolTex=canvasTex(64,(g,n)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,214,150,1)');gr.addColorStop(0.35,'rgba(255,200,130,0.55)');gr.addColorStop(0.7,'rgba(255,190,120,0.15)');gr.addColorStop(1,'rgba(255,190,120,0)');g.fillStyle=gr;g.fillRect(0,0,n,n);});
   const poolM=new THREE.MeshBasicMaterial({map:poolTex,transparent:true,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-10,polygonOffsetUnits:-20,toneMapped:false}),poolG=new THREE.CircleGeometry(7.2,24).rotateX(-Math.PI/2);poolM.visible=false;   /* (v220) chiazze più larghe e luminose: la notte non è più uniforme */
   const lampVolM=volMat(0xffd6a0,75);window.__lampVolM=lampVolM;
@@ -915,13 +942,18 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
         const lo=R.w/2+Math.min(1.5,(NW.SWW||2.5)*0.55),px=x+nx*sd*lo,pz=z+nz*sd*lo;if(NW.near(px,pz,0.5).some(q=>q.R!==R&&!q.R.t&&q.d<q.R.w/2+0.5)||nearBld(px,pz,0.3))continue;LP.push([px,h+NW.SWH,pz,Math.atan2(nz*sd,-nx*sd),x+nx*sd*(R.w/2-1.0),z+nz*sd*(R.w/2-1.0),h]);addSeg(T,px-0.1,pz,px+0.1,pz);}
       for(let s=Math.ceil((a+17)/43)*43-17;s<b;s+=43){const t=(s-a)/L,x=R.X[i]+tx*(s-a),z=R.Z[i]+tz*(s-a),h=R.Hh[i]+(R.Hh[i+1]-R.Hh[i])*t,sd=((s/43)|0)%2?1:-1;MH.push([x+nx*sd*R.w/4,h+0.06,z+nz*sd*R.w/4]);}}
     const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),V2=new THREE.Vector3(),S1=new THREE.Vector3(1,1,1),UPV=new THREE.Vector3(0,1,0);
-    if(LP.length){const ip=new THREE.InstancedMesh(lampPoleG,lampPoleM,LP.length),ih=new THREE.InstancedMesh(lampHeadG,lampHeadM,LP.length),io=new THREE.InstancedMesh(poolG,poolM,LP.length);
-      LP.forEach(([x,y,z,rot,gx,gz,gh],k)=>{Q.setFromAxisAngle(UPV,rot);M4.compose(V.set(x,y,z),Q,S1);ip.setMatrixAt(k,M4);ih.setMatrixAt(k,M4);Q.identity();io.setMatrixAt(k,M4.compose(V.set(gx,gh+0.08,gz),Q,S1));});
-      ip.castShadow=true;[ip,ih,io].forEach(m=>{scene.add(m);T.dobj.push(m);});
-      {const P=new Float32Array(LP.length*3);LP.forEach(([x,y,z,rot],k)=>{const c=Math.cos(rot),sn=Math.sin(rot);P[k*3]=x+c*1.6;P[k*3+1]=y+7.3;P[k*3+2]=z-sn*1.6;});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));const pt=new THREE.Points(g,lampGlowM);scene.add(pt);T.dobj.push(pt);
-        const iv=new THREE.InstancedMesh(VOLGEO,lampVolM,LP.length);iv.renderOrder=4;LP.forEach(([x,y,z,rot,gx,gz,gh],k)=>{const hh=Math.max(3,y+7.3-gh-0.9);M4.compose(V.set(P[k*3],P[k*3+1]-0.05,P[k*3+2]),Q.identity(),V2.set(3.3,hh,3.3));iv.setMatrixAt(k,M4);});iv.computeBoundingSphere&&0;iv.frustumCulled=false;scene.add(iv);T.dobj.push(iv);
+    if(LP.length){const io=new THREE.InstancedMesh(poolG,poolM,LP.length);
+      // (v246) nei centri storici lanterne su palo basso, altrove lampioni con lo sbraccio sulla strada (modelli veri, se caricati)
+      const KD=LP.map(([x,,z])=>{if(!HDL||!HDL.park)return 0;const C=NW.cityAt(x,z);return C&&Math.hypot(x-C.wx,z-C.wz)<C.r1*0.45?1:0;});
+      const HX=k=>KD[k]?0:(HDL&&HDL.street?HDL.hx:1.6),HY=k=>KD[k]?(HDL.park.h-0.35):(HDL&&HDL.street?HDL.hy:7.3);
+      if(HDL&&HDL.street){for(const[kind,parts]of[[0,HDL.street],[1,HDL.park]]){if(!parts)continue;const ids=[];KD.forEach((v,k)=>{if(v===kind)ids.push(k);});if(!ids.length)continue;
+          for(const{G,m}of parts){const im=new THREE.InstancedMesh(G,m,ids.length);ids.forEach((k,j)=>{const[x,y,z,rot]=LP[k];Q.setFromAxisAngle(UPV,rot);im.setMatrixAt(j,M4.compose(V.set(x,y,z),Q,S1));});im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;scene.add(im);T.dobj.push(im);if(m.userData.lamp)HDLAMPM.add(m);}}}
+      else{const ip=new THREE.InstancedMesh(lampPoleG,lampPoleM,LP.length),ih=new THREE.InstancedMesh(lampHeadG,lampHeadM,LP.length);LP.forEach(([x,y,z,rot],k)=>{Q.setFromAxisAngle(UPV,rot);M4.compose(V.set(x,y,z),Q,S1);ip.setMatrixAt(k,M4);ih.setMatrixAt(k,M4);});ip.castShadow=true;[ip,ih].forEach(m=>{scene.add(m);T.dobj.push(m);});}
+      LP.forEach(([x,y,z,rot,gx,gz,gh],k)=>{Q.identity();io.setMatrixAt(k,M4.compose(V.set(gx,gh+0.08,gz),Q,S1));});scene.add(io);T.dobj.push(io);
+      {const P=new Float32Array(LP.length*3);LP.forEach(([x,y,z,rot],k)=>{const c=Math.cos(rot),sn=Math.sin(rot);P[k*3]=x+c*HX(k);P[k*3+1]=y+HY(k);P[k*3+2]=z-sn*HX(k);});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));const pt=new THREE.Points(g,lampGlowM);scene.add(pt);T.dobj.push(pt);
+        const iv=new THREE.InstancedMesh(VOLGEO,lampVolM,LP.length);iv.renderOrder=4;LP.forEach(([x,y,z,rot,gx,gz,gh],k)=>{const hh=Math.max(3,P[k*3+1]-gh-0.9);M4.compose(V.set(P[k*3],P[k*3+1]-0.05,P[k*3+2]),Q.identity(),V2.set(3.3,hh,3.3));iv.setMatrixAt(k,M4);});iv.computeBoundingSphere&&0;iv.frustumCulled=false;scene.add(iv);T.dobj.push(iv);
         const isr=new THREE.InstancedMesh(streakG,streakM,LP.length);LP.forEach(([x,y,z,rot,gx,gz,gh],k)=>{M4.makeTranslation(P[k*3],gh+0.09,P[k*3+2]);isr.setMatrixAt(k,M4);});isr.frustumCulled=false;isr.renderOrder=3;scene.add(isr);T.dobj.push(isr);
-        T.lampP=P;}}
+        T.lampP=P;T.lampLP=LP;}}
     if(MH.length){const im=new THREE.InstancedMesh(manG,manM,MH.length);MH.forEach(([x,y,z],k)=>im.setMatrixAt(k,M4.compose(V.set(x,y,z),Q.identity(),S1)));scene.add(im);T.dobj.push(im);}}
   const RLS=(NW.J.rails||[]).map(([k,p])=>({k,p})),railT=new Map();RLS.forEach((R,ri)=>{for(let i=0;i<R.p.length/2-1;i++){const k=tk(Math.floor((R.p[i*2]+R.p[i*2+2])/2/TS),Math.floor((R.p[i*2+1]+R.p[i*2+3])/2/TS));let l=railT.get(k);if(!l)railT.set(k,l=[]);l.push(ri,i);}});
   const trackM=new THREE.MeshStandardMaterial({color:0x9a9ea3,metalness:0.7,roughness:0.35,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-12});
@@ -1237,13 +1269,15 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
               const a=[p0x+ix,h0+Hs,p0z+iz],b=[p1x+ix,h1+Hs,p1z+iz],c=[p0x+ox,h0+Hs,p0z+oz],d=[p1x+ox,h1+Hs,p1z+oz];
               // (v239) cordolo scuro: fascia di 20 cm in testa e faccia verso la strada; il resto del marciapiede in lastre chiare
               const cw=0.2,a2=[a[0]+nx*sd*cw,a[1],a[2]+nz*sd*cw],b2=[b[0]+nx*sd*cw,b[1],b[2]+nz*sd*cw],sl=L/n;
-              q4([a2,b2,c,d],[[a2[0]/2,a2[2]/2],[b2[0]/2,b2[2]/2],[c[0]/2,c[2]/2],[d[0]/2,d[2]/2]]);
+              // (v246) lastre in pietra vere: coordinate lungo la strada, così le file di lastre seguono il marciapiede (2,4 m di trama)
+              const s0=(R.cum[i]+t0*L)/2.4,s1=(R.cum[i]+t1*L)/2.4,uw=W/2.4,uq=cw/2.4,ue=(W+1.8)/2.4;
+              q4([a2,b2,c,d],[[uq,s0],[uq,s1],[uw,s0],[uw,s1]]);
               q4([a,b,a2,b2],[[0,0],[sl/1.2,0],[0,0.18],[sl/1.2,0.18]],1);
               q4([[a[0],h0+0.03,a[2]],[b[0],h1+0.03,b[2]],a,b],[[0,0.2],[sl/1.2,0.2],[0,0.33],[sl/1.2,0.33]],1);
               // (v239) verso le case niente gradino: il marciapiede scende dolcemente al livello del terreno (sotto i muri dove le case sono vicine)
               const e=[c[0]+nx*sd*1.8,gH(c[0]+nx*sd*1.8,c[2]+nz*sd*1.8)-0.02,c[2]+nz*sd*1.8],f=[d[0]+nx*sd*1.8,gH(d[0]+nx*sd*1.8,d[2]+nz*sd*1.8)-0.02,d[2]+nz*sd*1.8];
               e[1]=Math.min(e[1],h0+Hs-0.01);f[1]=Math.min(f[1],h1+Hs-0.01);
-              q4([c,d,e,f],[[c[0]/2,c[2]/2],[d[0]/2,d[2]/2],[e[0]/2,e[2]/2],[f[0]/2,f[2]/2]]);
+              q4([c,d,e,f],[[uw,s0],[uw,s1],[ue,s0],[ue,s1]]);
               q4([e,f,[e[0],e[1]-1.3,e[2]],[f[0],f[1]-1.3,f[2]]],[[0,0],[sl/2,0],[0,0.2],[sl/2,0.2]]);}}});}
       if(I.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(A,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(Uv,2));g.setIndex(I);g.computeVertexNormals();
         const m=new THREE.Mesh(g,swM);m.position.set(x0,0,z0);m.receiveShadow=true;scene.add(m);T.objs.push(m);}
@@ -2756,7 +2790,25 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     const glowT=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d'),gr=g.createRadialGradient(32,32,2,32,32,31);gr.addColorStop(0,'rgba(255,255,255,0.75)');gr.addColorStop(0.25,'rgba(255,255,255,0.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(cv);})();
     const TLglow=new THREE.InstancedMesh(new THREE.PlaneGeometry(2.6,2.6),new THREE.MeshBasicMaterial({map:glowT,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false}),TLn);   /* (v220) alone più grande e colori pieni: rosso e verde si distinguono anche da lontano */TLglow.count=TLn;TLglow.frustumCulled=false;TLglow.renderOrder=3;
     const GLM=[];
-    {let hi=0;const G=new THREE.Object3D(),C=new THREE.Object3D();G.add(C);const OFFc=new THREE.Color(0x1a1a1a);
+    // (v246) semafori veri dal modello: per le auto palo alto con sbraccio sopra la strada (lanterna sul palo e lanterna sullo sbraccio), per i pedoni palo basso con l'omino
+    const HDTL=(()=>{try{const Mo=typeof MODELS!=='undefined'&&MODELS.hd_tl;if(!Mo)return null;const sc=Mo.scene;sc.updateMatrixWorld(true);const by=n=>{let r=null;sc.traverse(o=>{if(!r&&o.name&&o.name.replace(/[\s.]/g,'').indexOf(n.replace(/[\s.]/g,''))===0)r=o;});return r;};
+      const sC=0.165,sP=0.19,mk=mat=>new THREE.MeshStandardMaterial({map:mat.map||null,color:0xffffff,roughness:0.55,metalness:0.35});
+      // auto: le lanterne nel modello guardano +z e lo sbraccio va verso +x; nel semaforo del gioco la luce guarda +x e la strada sta a +z: basta scambiare x e z
+      const MC=new THREE.Matrix4().set(0,0,sC,-0.03*sC, 0,sC,0,0.21*sC, sC,0,0,-0.02*sC, 0,0,0,1);
+      const MP=new THREE.Matrix4().set(-sP,0,0,37.5*sP, 0,sP,0,0.21*sP, 0,0,-sP,0.03*sP, 0,0,0,1);
+      // la lanterna sullo sbraccio è la stessa del palo, appesa all'estremità (quella a sei luci con le frecce non serve)
+      const OV=[22.67,12.1],MO=MC.clone().multiply(new THREE.Matrix4().makeTranslation(OV[0],OV[1],0));
+      // palo pedonale accorciato: finisce poco sopra la scatola con l'omino
+      const MPp=MP.clone().multiply(new THREE.Matrix4().makeTranslation(0,-0.21,0)).multiply(new THREE.Matrix4().makeScale(1,0.655,1)).multiply(new THREE.Matrix4().makeTranslation(0,0.21,0));
+      const car=hdBake([[by('pole_suspended'),MC],[by('traffic_light_head_3A_0'),MC],[by('traffic_light_head_3A_0'),MO]],mk),ped=hdBake([[by('pole_small'),MPp],[by('metal_6'),MP]],mk);
+      if(!car.length||!ped.length)return null;
+      const pC=(x,y,z)=>new THREE.Vector3(z,y,x).multiplyScalar(sC).add(new THREE.Vector3(-0.03*sC,0.21*sC,-0.02*sC)),pP=(x,y,z)=>new THREE.Vector3(-(x-37.5),y,-z).multiplyScalar(sP).add(new THREE.Vector3(0,0.21*sP,0.03*sP));
+      const h3=[18.0,16.5,15.0].map(y=>pC(0.0,y,2.55)),h6=[18.0,16.5,15.0].map(y=>pC(OV[0],y+OV[1],2.55)),pd=[pP(37.05,12.6,-1.3),pP(37.05,10.95,-1.3)];
+      return{car,ped,h3,h6,pd,lr:0.72*sC/0.15};}catch(e){console.warn('semafori',e);return null;}})();
+    window.__HDTL=HDTL;
+    // (v246) i corpi dei semafori veri si disegnano solo vicino alla camera (entro 320 m: lì contano); più lontano restano le luci e gli aloni
+    const HDTN=96,HDTc=HDTL?HDTL.car.map(({G,m})=>new THREE.InstancedMesh(G,m,HDTN)):[],HDTp=HDTL?HDTL.ped.map(({G,m})=>new THREE.InstancedMesh(G,m,HDTN)):[],HDTcL=[],HDTpL=[],TLped=new THREE.InstancedMesh(lampG,TLlampM,Math.max(1,TLS.length*8));
+    {let hi=0,ci=0,pi=0;const G=new THREE.Object3D(),C=new THREE.Object3D();G.add(C);const OFFc=new THREE.Color(0x1a1a1a);
       TLS.forEach(T=>{let wmax=7;for(const q of NW.near(T.x,T.z,4))if(q.R.c<10)wmax=Math.max(wmax,q.R.w);
         // per ogni arrivo: il semaforo sull'angolo a destra prima dell'incrocio e il ripetitore oltre l'incrocio, a destra (come in Italia)
         [[T.ax,T.az,0],[-T.ax,-T.az,0],[-T.az,T.ax,1],[T.az,-T.ax,1]].flatMap(a=>[[...a,1],[...a,-1]]).forEach(([dx,dz,g,far])=>{const al=Math.max(9.5,wmax/2+4.5);let wa=7;for(const q of NW.near(T.x-dx*(al+8),T.z-dz*(al+8),8))if(q.R.c<10)wa=Math.max(wa,q.R.w);const lat=Math.max(6.8,wa/2+1.4);
@@ -2764,15 +2816,27 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           // (v239) gli incroci non sono sempre ad angolo retto: se il palo cade in una carreggiata lo si sposta verso l'esterno finché esce, altrimenti niente palo
           {const onR=(x,z)=>NW.near(x,z,0).some(q=>!q.R.t&&q.d<q.R.w/2+0.6);let k=0;while(onR(x,z)&&k<14){x-=dz*0.6;z+=dx*0.6;k++;}if(onR(x,z)){x=1e6;z=1e6;}}
           const h=x>1e5?-999:gH(x,z);G.position.set(x,h,z);G.rotation.y=Math.atan2(dz,-dx);
+        if(HDTL){C.position.set(0,0,0);C.rotation.set(0,0,0);C.scale.set(1,1,1);G.updateMatrixWorld(true);
+          if(far===1){HDTcL.push([x,z,C.matrixWorld.clone()]);ci++;
+            for(const H of[HDTL.h3,HDTL.h6]){const L=[0,1,2].map(i=>{C.position.copy(H[i]);C.rotation.set(0,Math.PI/2,0);C.scale.setScalar(HDTL.lr);C.updateMatrixWorld(true);const li=hi*3+i;TLlamp.setMatrixAt(li,C.matrixWorld);TLlamp.setColorAt(li,OFFc);
+                C.position.x+=0.06;C.scale.setScalar(0.55);C.updateMatrixWorld(true);GLM[li]=C.matrixWorld.clone();return li;});L.gi=hi;TLglow.setMatrixAt(hi,GLM[L[0]]);TLglow.setColorAt(hi,OFFc);hi++;T.heads[g].push(L);}}
+          else{HDTpL.push([x,z,C.matrixWorld.clone()]);const L=[0,1].map(i=>{C.position.copy(HDTL.pd[i]);C.rotation.set(0,0,0);C.scale.setScalar(HDTL.lr*1.15);C.updateMatrixWorld(true);const li=pi*2+i;TLped.setMatrixAt(li,C.matrixWorld);TLped.setColorAt(li,OFFc);return li;});pi++;(T.peds||(T.peds=[[],[]]))[g].push(L);}
+          C.scale.set(1,1,1);addSeg(TLsegT,x-0.12,z,x+0.12,z);return;}
         C.position.set(0,0,0);C.rotation.set(0,0,0);G.updateMatrixWorld(true);TLpole.setMatrixAt(hi,C.matrixWorld);C.position.set(0,3.1,0);C.updateMatrixWorld(true);TLbox.setMatrixAt(hi,C.matrixWorld);
         const L=[0,1,2].map(i=>{C.position.set(0.2,3.52-i*0.38,0);C.rotation.y=Math.PI/2;C.updateMatrixWorld(true);const li=hi*3+i;TLlamp.setMatrixAt(li,C.matrixWorld);TLlamp.setColorAt(li,OFFc);
           C.position.set(0.24,3.52-i*0.38,0);C.updateMatrixWorld(true);GLM[li]=C.matrixWorld.clone();return li;});L.gi=hi;TLglow.setMatrixAt(hi,GLM[L[0]]);TLglow.setColorAt(hi,OFFc);
         hi++;T.heads[g].push(L);addSeg(TLsegT,x-0.12,z,x+0.12,z);});});
+      if(HDTL){TLpole.count=0;TLbox.count=0;[...HDTc,...HDTp].forEach(im=>{im.count=0;im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;im.matrixAutoUpdate=false;scene.add(im);});TLped.count=pi*2;TLped.frustumCulled=false;scene.add(TLped);
+        let lx=1e9,lz=1e9;const near=(L,ims)=>{const cx=camera.position.x,cz=camera.position.z;const sel=L.filter(e=>Math.abs(e[0]-cx)+Math.abs(e[1]-cz)<420).sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cz)-Math.hypot(b[0]-cx,b[1]-cz)).slice(0,HDTN);
+            ims.forEach(im=>{sel.forEach((e,k)=>im.setMatrixAt(k,e[2]));im.count=sel.length;im.instanceMatrix.needsUpdate=true;});};
+        window.__tlNear=()=>{lx=1e9;};window.__tlDbg=()=>({c:HDTc.map(m=>m.count),car:HDTcL.filter(e=>e[0]<1e5).map(e=>[e[0],e[1],e[2].elements[0],e[2].elements[2],e[2].elements[13],e[2].elements[8],e[2].elements[10]]),ped:HDTpL.filter(e=>e[0]<1e5).map(e=>[e[0],e[1],e[2].elements[8],e[2].elements[10],e[2].elements[13]])});setInterval(()=>{const cx=camera.position.x,cz=camera.position.z;if(Math.abs(cx-lx)+Math.abs(cz-lz)<25)return;lx=cx;lz=cz;near(HDTcL,HDTc);near(HDTpL,HDTp);},300);}
       [TLpole,TLbox].forEach(im=>{im.castShadow=true;im.receiveShadow=true;});[TLpole,TLbox,TLlamp,TLglow].forEach(im=>{im.matrixAutoUpdate=false;scene.add(im);});}
-    const TLC={R:new THREE.Color(0xff1505).multiplyScalar(2.2),Y:new THREE.Color(0xffa000).multiplyScalar(2.0),G:new THREE.Color(0x00ff60).multiplyScalar(2.0),off:new THREE.Color(0x141414)};
+    const TLC={R:new THREE.Color(0xff1505).multiplyScalar(2.2),Y:new THREE.Color(0xffa000).multiplyScalar(2.0),G:new THREE.Color(0x00ff60).multiplyScalar(2.0),PG:new THREE.Color(0x40ffc0).multiplyScalar(1.8),off:new THREE.Color(0x141414)};
     window.__tlu=()=>tlUpdate();
     function tlUpdate(){const cx=camera.position.x,cz=camera.position.z;TLS.forEach(T=>{if(Math.abs(T.x-cx)+Math.abs(T.z-cz)>700)return;[0,1].forEach(g=>{const s=tlState(T,g);if(s===T.st[g])return;T.st[g]=s;T.heads[g].forEach(L=>{TLlamp.setColorAt(L[0],s==='R'?TLC.R:TLC.off);TLlamp.setColorAt(L[1],s==='Y'?TLC.Y:TLC.off);TLlamp.setColorAt(L[2],s==='G'?TLC.G:TLC.off);
-        const li=L[s==='R'?0:s==='Y'?1:2];TLglow.setMatrixAt(L.gi,GLM[li]);TLglow.setColorAt(L.gi,TLC[s]);});TLlamp.instanceColor.needsUpdate=true;TLglow.instanceMatrix.needsUpdate=true;TLglow.instanceColor.needsUpdate=true;});});
+        const li=L[s==='R'?0:s==='Y'?1:2];TLglow.setMatrixAt(L.gi,GLM[li]);TLglow.setColorAt(L.gi,TLC[s]);});
+        // (v246) pedoni: verde quando le auto di quel gruppo hanno il rosso
+        if(T.peds){T.peds[g].forEach(P=>{TLped.setColorAt(P[0],s!=='R'?TLC.R:TLC.off);TLped.setColorAt(P[1],s==='R'?TLC.PG:TLC.off);});TLped.instanceColor&&(TLped.instanceColor.needsUpdate=true);}TLlamp.instanceColor.needsUpdate=true;TLglow.instanceMatrix.needsUpdate=true;TLglow.instanceColor.needsUpdate=true;});});
       // passaggio col rosso del giocatore
       TLS.forEach(T=>{if(Math.abs(T.x-pl.x)+Math.abs(T.z-pl.z)>40)return;const d=Math.hypot(T.x-pl.x,T.z-pl.z),inside=d<7;if(inside&&!T.in&&Math.abs(pl.vx)>2){const fx=Math.cos(pl.h),fz=-Math.sin(pl.h),s=tlState(T,tlGroup(T,fx,fz));if(s==='R'){pl.infr.rosso++;pl.infrMsg='Passato col rosso!';pl.infrT=3;ding(2);penalty('rosso');}}T.in=inside;});}
     // ---- strisce pedonali: agli incroci delle vie di città, qualche metro prima del centro dell'incrocio ----

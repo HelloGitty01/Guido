@@ -176,7 +176,7 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
         if(prev&&Math.hypot(prev[0][0]-x,prev[0][2]-z)<50)for(let k=0;k<3;k++){const a=prev[k],b=pts[k];let qx=a[0],qy=a[1],qz=a[2];for(let m=1;m<=8;m++){const u=m/8,rx=a[0]+(b[0]-a[0])*u,ry2=a[1]+(b[1]-a[1])*u-0.7*4*u*(1-u),rz=a[2]+(b[2]-a[2])*u;LP.push(qx,qy,qz,rx,ry2,rz);qx=rx;qy=ry2;qz=rz;}}
         prev=pts;}}
     const inst=(G,Mt,A)=>{if(!A.length)return;const im=new THREE.InstancedMesh(G,Mt,A.length);A.forEach((m,k)=>im.setMatrixAt(k,m));im.castShadow=true;im.frustumCulled=false;out.push(im);};
-    inst(poleG,woodM,PM);inst(armG,woodM,PM);inst(insG,insM,IM);
+    const WZ=window.__HDL&&window.__HDL.wz;if(WZ){for(const{G,m}of WZ)inst(G,m,PM);}else inst(poleG,woodM,PM);inst(armG,woodM,PM);inst(insG,insM,IM);   // (v246) palo in cemento vero, se il modello è caricato
     if(LP.length){const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(LP,3));const ls=new THREE.LineSegments(G,cabM);ls.frustumCulled=false;out.push(ls);}
     NW.yh=NaN;return out;}
   window.__poli=T=>poles(T);
