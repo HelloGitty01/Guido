@@ -98,7 +98,13 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
   const TEX={pl:roadTex('pl'),r2:roadTex('r2'),r2u:roadTex('r2u'),r2x:(()=>{const t=roadTex('r2x');t.repeat.set(1,12/7.5);return t;})(),r0:roadTex('r0'),pv:roadTex('pv'),m1:roadTex('m',1),m2:roadTex('m',2),m3:roadTex('m',3),m4:roadTex('m',4),r1:roadTex('m',1)};
   const RANK=[9,7,8,7,6,5,4,3,2,1,0];
   const mcache=new Map();window.__roadMats=mcache;
-  function roadMat(key,rank){const k=key+rank;if(mcache.has(k))return mcache.get(k);const m=new THREE.MeshStandardMaterial({map:TEX[key],color:key==='pv'?0xc4bfb6:0xffffff,roughness:key==='pv'?0.85:0.92,polygonOffset:true,polygonOffsetFactor:-1-rank*0.5,polygonOffsetUnits:-2-rank*2});addRelief(m,key==='pv'?5:3.5,0.55);if(key!=='pv')puddleHook(m);mcache.set(k,m);return m;}
+  // (v250) chiavi con strisce dipinte; il loro materiale nasconde le strisce dove il nastro lo chiede (aMk), rimettendo l'asfalto preso fra margine e corsia
+  const MARKK=new Set(['r2','r2u','r2x','m1','m2','m3','m4','r1']);
+  const markHook=m=>{m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aMk;varying vec3 vMk;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMk=aMk;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vMk;').replace('#include <map_fragment>',`#include <map_fragment>
+      {float k_=vUv.x<0.2?vMk.x:(vUv.x>0.8?vMk.z:vMk.y);if(k_>0.001){vec4 a_=mapTexelToLinear(texture2D(map,vec2(0.165+fract(vUv.x*2.7)*0.05,vUv.y)));float w_=smoothstep(0.06,0.2,dot(texelColor.rgb-a_.rgb,vec3(0.333)));
+       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb/max(texelColor.rgb,vec3(0.001))*a_.rgb,w_*clamp(k_,0.0,1.0));}}`);};m.customProgramCacheKey=()=>'mark1';};
+  function roadMat(key,rank){const k=key+rank;if(mcache.has(k))return mcache.get(k);const m=new THREE.MeshStandardMaterial({map:TEX[key],color:key==='pv'?0xc4bfb6:0xffffff,roughness:key==='pv'?0.85:0.92,polygonOffset:true,polygonOffsetFactor:-1-rank*0.5,polygonOffsetUnits:-2-rank*2});if(MARKK.has(key))markHook(m);addRelief(m,key==='pv'?5:3.5,0.55);if(key!=='pv')puddleHook(m);mcache.set(k,m);return m;}
   const FUELP=()=>NW.__fuelP||(NW.__fuelP=(NW.J.lms||[]).filter(l=>l[0]==='fuel').map(l=>[l[1],l[2]]));
   // (v217) imbocchi di aree di servizio, distributori e piazzole: lì il guard rail si apre, così ci si entra in auto
   const ACCR=R=>/^(Area di servizio|Distributore|Piazzola)/.test(R.n||'');
@@ -1082,7 +1088,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     const runs=new Map();for(let q=0;q<l.length;q+=2){const ri=l[q],i=l[q+1];let r=runs.get(ri);if(!r)runs.set(ri,r=[]);r.push(i);}
     // dove una rampa o la corsia di un'area di servizio si sovrappone alla carreggiata principale (immissioni e uscite) il suo asfalto è senza strisce: restano solo quelle della strada principale, niente linee che si incrociano
     const ovl=(R,i)=>{if(R.c===0||R.c>=8||R.b||R.t)return false;const mx=(R.X[i]+R.X[i+1])/2,mz=(R.Z[i]+R.Z[i+1])/2,h=(R.Hh[i]+R.Hh[i+1])/2;for(const q of NW.near(mx,mz,R.w/2))if(q.R!==R&&RANK[q.R.c]>RANK[R.c]&&q.R.c<=1&&q.d<q.R.w/2+R.w/2+(R.c===1?0.6:-0.4)&&Math.abs(q.h-h)<2)return true;return false;};   // rampe: senza linee dove si affiancano all'autostrada (le disegnano i segni dello svincolo)
-    runs.forEach((list,ri)=>{const R=NW.roads[ri];list.sort((a,b)=>a-b);let s=list[0],p=list[0];const emit=(a,b)=>{const key=ovl(R,a)?'pl':texKey(R),rank=RANK[R.c],k=key+'|'+rank;let G=groups.get(k);if(!G)groups.set(k,G={key,rank,P:[],U:[],I:[]});ribbon(R,a,b+2,G,x0,z0);
+    runs.forEach((list,ri)=>{const R=NW.roads[ri];list.sort((a,b)=>a-b);let s=list[0],p=list[0];const emit=(a,b)=>{const key=ovl(R,a)?'pl':texKey(R),rank=RANK[R.c],k=key+'|'+rank;let G=groups.get(k);if(!G)groups.set(k,G={key,rank,P:[],U:[],I:[],M:MARKK.has(key)?[]:null});ribbon(R,a,b+2,G,x0,z0);
         if(R.t)tun.push([R,a,b+2]);if(R.b)brg.push([R,a,b+2]);if(R.c===0&&!R.b&&!R.t&&!NW.cityAt(R.X[a],R.Z[a]))rails.push([R,a,b+2]);if(R.n==='Piazzola di sosta')lays.push([R,a,b+2]);};
       if(R.t){list=list.filter(i=>NW.Hg((R.X[i]+R.X[i+1])/2,(R.Z[i]+R.Z[i+1])/2)-(R.Hh[i]+R.Hh[i+1])/2>3);if(!list.length)return;s=p=list[0];}
       for(let k=1;k<list.length;k++){if(list[k]!==p+1||ovl(R,list[k])!==ovl(R,s)){emit(s,p);s=list[k];}p=list[k];}emit(s,p);});
@@ -1103,7 +1109,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           if(prev>=0){for(let k=0;k<OF.length-1;k++){const a=prev+k,b=base+k;if(sd>0)I.push(a,b,a+1,a+1,b,b+1);else I.push(a,a+1,b,a+1,b+1,b);}}prev=base;}}if(performance.now()-__t0>4){yield;__t0=performance.now();}}}
       if(I.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));if(ROCK)g.setAttribute('rk',new THREE.Float32BufferAttribute(K,1));g.setIndex(I);g.computeVertexNormals();
         const m=new THREE.Mesh(g,terrM);m.position.set(x0,0,z0);m.receiveShadow=true;scene.add(m);T.objs.push(m);}}
-    groups.forEach(G=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(G.P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(G.U,2));g.setIndex(G.I);g.computeVertexNormals();
+    groups.forEach(G=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(G.P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(G.U,2));if(G.M)g.setAttribute('aMk',new THREE.Float32BufferAttribute(G.M,3));g.setIndex(G.I);g.computeVertexNormals();
       const m=new THREE.Mesh(g,roadMat(G.key,G.rank));m.position.set(x0,0,z0);m.receiveShadow=true;scene.add(m);T.objs.push(m);});
     yield;
     // gallerie: pareti e volta con lampade
@@ -1305,12 +1311,23 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         P.push(ax-nx-x0,ha,az-nz-z0,ax+nx-x0,ha,az+nz-z0,bx-nx-x0,hb,bz-nz-z0,bx+nx-x0,hb,bz+nz-z0);I.push(base,base+1,base+2,base+1,base+3,base+2);}
       if(I.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,riverM);m.position.set(x0,0,z0);scene.add(m);T.objs.push(m);}}}
   function nrm(R,i){const a=Math.max(0,i-1),b=Math.min(R.N-1,i+1);let dx=R.X[b]-R.X[a],dz=R.Z[b]-R.Z[a];const l=Math.hypot(dx,dz)||1;return[-dz/l,dx/l];}
-  function ribbon(R,a,b,G,x0,z0){const base=G.P.length/3,hw=R.w/2,lift=0.05+(R.c>=9?0.02:0);
+  // (v250) LE STRISCE NON SI INCROCIANO MAI. Il nastro si suddivide in passi di ~2 m e ogni passo dice (attributo aMk, 1 = nascondi) se la riga di sinistra,
+  // quelle centrali e quella di destra cadono sulla carreggiata di un'altra strada: le righe di margine si interrompono su qualunque altra strada
+  // (imbocchi delle laterali, incroci, svincoli, distributori), quelle centrali sulle strade di pari o maggiore importanza (nell'incrocio fra pari resta asfalto).
+  // Le gallerie e le strade a quote molto diverse (ponti, sottopassi) non contano.
+  const markCov=(x,z,R,h,lane)=>{const rk=RANK[R.c];for(const q of NW.near(x,z,0)){if(q.R===R||q.R.t||q.R.c>=10)continue;if(Math.abs(q.h-h)>3)continue;if(q.d>q.R.w/2-0.15)continue;if(!lane||RANK[q.R.c]>=rk)return 1;}return 0;};
+  function ribbon(R,a,b,G,x0,z0){const hw=R.w/2,lift=0.05+(R.c>=9?0.02:0),mk=!!G.M,ST=[];
     for(let i=a;i<b;i++){// normale a mitra: media delle direzioni dei due segmenti, con larghezza compensata
       let n1=null,n2=null;if(i>0){const dx=R.X[i]-R.X[i-1],dz=R.Z[i]-R.Z[i-1],l=Math.hypot(dx,dz)||1;n1=[-dz/l,dx/l];}if(i<R.N-1){const dx=R.X[i+1]-R.X[i],dz=R.Z[i+1]-R.Z[i],l=Math.hypot(dx,dz)||1;n2=[-dz/l,dx/l];}
       let nx=(n1?n1[0]:0)+(n2?n2[0]:0),nz=(n1?n1[1]:0)+(n2?n2[1]:0);const nl=Math.hypot(nx,nz)||1;nx/=nl;nz/=nl;const ref=n2||n1,cs=Math.max(0.5,nx*ref[0]+nz*ref[1]),w=hw/cs;
-      const h=R.Hh[i]+lift,v=R.cum[i]/12;G.P.push(R.X[i]-nx*w-x0,h,R.Z[i]-nz*w-z0,R.X[i]+nx*w-x0,h,R.Z[i]+nz*w-z0);G.U.push(0,v,1,v);
-      if(i>a){const p=base+(i-a-1)*2;G.I.push(p,p+1,p+2,p+1,p+3,p+2);}}}
+      ST.push([R.X[i]-nx*w,R.Z[i]-nz*w,R.X[i]+nx*w,R.Z[i]+nz*w,R.Hh[i]+lift,R.cum[i]/12]);}
+    let base=G.P.length/3,n=0;
+    const put=(A,B,f)=>{const lx=A[0]+(B[0]-A[0])*f,lz=A[1]+(B[1]-A[1])*f,rx=A[2]+(B[2]-A[2])*f,rz=A[3]+(B[3]-A[3])*f,h=A[4]+(B[4]-A[4])*f,v=A[5]+(B[5]-A[5])*f;
+      G.P.push(lx-x0,h,lz-z0,rx-x0,h,rz-z0);G.U.push(0,v,1,v);
+      if(mk){const at=u=>[lx+(rx-lx)*u,lz+(rz-lz)*u],hr=h-lift,L=at(0.084),Rr=at(0.916),c1=at(0.3),c2=at(0.5),c3=at(0.7);
+        const mL=markCov(L[0],L[1],R,hr,false),mR=markCov(Rr[0],Rr[1],R,hr,false),mC=Math.max(markCov(c1[0],c1[1],R,hr,true),markCov(c2[0],c2[1],R,hr,true),markCov(c3[0],c3[1],R,hr,true));G.M.push(mL,mC,mR,mL,mC,mR);}
+      if(n>0){const p=base+(n-1)*2;G.I.push(p,p+1,p+2,p+1,p+3,p+2);}n++;};
+    for(let k=0;k<ST.length;k++){if(k===0){put(ST[0],ST[0],0);continue;}const A=ST[k-1],B=ST[k];const L=Math.hypot((A[0]+A[2]-B[0]-B[2])/2,(A[1]+A[3]-B[1]-B[3])/2),M=mk?Math.max(1,Math.ceil(L/2)):1;for(let u=1;u<=M;u++)put(A,B,u/M);}}
   // ---------- dettagli: edifici veri, paesi, alberi, mucche ----------
   const bseg=new Map(),BC=24;
   function addSeg(T,x1,z1,x2,z2,y0,y1){const s=y0!=null?[x1,z1,x2,z2,y0,y1]:[x1,z1,x2,z2];T.segs.push(s);for(let a=Math.floor(Math.min(x1,x2)/BC);a<=Math.floor(Math.max(x1,x2)/BC);a++)for(let b=Math.floor(Math.min(z1,z2)/BC);b<=Math.floor(Math.max(z1,z2)/BC);b++){const k=tk(a,b);let l=bseg.get(k);if(!l)bseg.set(k,l=[]);l.push(s);}}
