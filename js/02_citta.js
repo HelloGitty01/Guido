@@ -10,7 +10,7 @@ const obstaclesCirc = [];                // {x,z,r}
 
 
 function asphaltTex(){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
-  g.fillStyle='#45474b';g.fillRect(0,0,512,512);
+  g.fillStyle='#4a4947';g.fillRect(0,0,512,512);
   for(let i=0;i<26000;i++){const v=50+Math.random()*55|0;g.fillStyle=`rgba(${v},${v},${v+3},.55)`;g.fillRect(Math.random()*512,Math.random()*512,1.6,1.6);}
   for(let i=0;i<500;i++){const v=110+Math.random()*60|0;g.fillStyle=`rgba(${v},${v},${v},.5)`;g.fillRect(Math.random()*512,Math.random()*512,1,1);}
   g.strokeStyle='rgba(25,25,27,.55)';g.lineWidth=1.2;for(let k=0;k<5;k++){let x=Math.random()*512,y=Math.random()*512;g.beginPath();g.moveTo(x,y);for(let j=0;j<12;j++){x+=(Math.random()-0.5)*30;y+=Math.random()*14;g.lineTo(x,y);}g.stroke();}
@@ -44,8 +44,8 @@ const grassTex=canvasTex(512,(g,n)=>{g.fillStyle='#6a8644';g.fillRect(0,0,n,n);
     g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+(Math.random()-0.5)*2.5,y-l);g.stroke();}
   for(let i=0;i<220;i++){g.fillStyle=Math.random()<0.6?'rgba(120,100,70,.35)':['rgba(250,250,240,.8)','rgba(250,220,70,.8)','rgba(200,120,200,.7)'][(Math.random()*3)|0];const x=Math.random()*n,y=Math.random()*n;g.fillRect(x,y,1.5+Math.random()*2,1.5+Math.random()*2);}});
 // lastre di pietra a correre (giunti sfalsati), toni leggermente diversi, venature e qualche macchia d'usura
-const paverTex=canvasTex(512,(g,n)=>{g.fillStyle='#8f8a82';g.fillRect(0,0,n,n);const H=32,W=64;for(let r=0;r*H<n;r++){const off=(r%2)*W/2;for(let x=-W;x<n+W;x+=W){const v=172+Math.random()*26|0,w=(Math.random()-0.5)*8|0;
-    g.fillStyle=`rgb(${v+w},${v-2},${v-8-w})`;g.fillRect(x+off+1.5,r*H+1.5,W-3,H-3);for(let k=0;k<14;k++){const sx=x+off+2+Math.random()*(W-6),sy=r*H+2+Math.random()*(H-6);g.fillStyle=`rgba(${Math.random()<0.5?255:60},${Math.random()<0.5?250:60},${Math.random()<0.5?240:60},.07)`;g.fillRect(sx,sy,2+Math.random()*4,1+Math.random()*2);}
+const paverTex=canvasTex(512,(g,n)=>{g.fillStyle='#6f6f6e';g.fillRect(0,0,n,n);const H=40,W=80;for(let r=0;r*H<n;r++){const off=(r%2)*W/2;for(let x=-W;x<n+W;x+=W){const v=150+Math.random()*30|0,w=(Math.random()-0.5)*6|0;   // (v242) lastre di pietra grigia come nelle città del nord (prima beige)
+    g.fillStyle=`rgb(${v+w},${v},${v+3})`;g.fillRect(x+off+1.5,r*H+1.5,W-3,H-3);for(let k=0;k<14;k++){const sx=x+off+2+Math.random()*(W-6),sy=r*H+2+Math.random()*(H-6);g.fillStyle=`rgba(${Math.random()<0.5?255:60},${Math.random()<0.5?250:60},${Math.random()<0.5?240:60},.07)`;g.fillRect(sx,sy,2+Math.random()*4,1+Math.random()*2);}
     g.fillStyle='rgba(255,255,255,.06)';g.fillRect(x+off+1.5,r*H+1.5,W-3,2);g.fillStyle='rgba(0,0,0,.08)';g.fillRect(x+off+1.5,r*H+H-3.5,W-3,2);}}
   for(let i=0;i<6;i++){const gr=g.createRadialGradient(Math.random()*n,Math.random()*n,0,0,0,0);const x=Math.random()*n,y=Math.random()*n,r=20+Math.random()*50,rg=g.createRadialGradient(x,y,0,x,y,r);rg.addColorStop(0,'rgba(70,60,50,.10)');rg.addColorStop(1,'rgba(70,60,50,0)');g.fillStyle=rg;g.fillRect(x-r,y-r,2*r,2*r);}});
 const dirtTex=canvasTex(256,(g,n)=>{g.fillStyle='#8a7354';g.fillRect(0,0,n,n);for(let i=0;i<7000;i++){const v=Math.random();g.fillStyle=`rgba(${110+v*80|0},${90+v*60|0},${60+v*40|0},.55)`;g.fillRect(Math.random()*n,Math.random()*n,2,2);}
@@ -128,7 +128,9 @@ function facadeTex2(kind){const c=document.createElement('canvas');c.width=c.hei
   g.fillStyle='rgba(90,80,70,.18)';for(let r=0;r<4;r++)g.fillRect(0,r*64+60,256,2);
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.sRGBEncoding;return t;}
 const fTexB=facadeTex2(1),fTexC=facadeTex2(2);
-const tileTex=canvasTex(128,(g,n)=>{g.fillStyle='#9e4f35';g.fillRect(0,0,n,n);for(let y=0;y<n;y+=10){for(let x=(y/10)%2*8;x<n;x+=16){g.fillStyle=`rgb(${150+Math.random()*30|0},${70+Math.random()*20|0},${45+Math.random()*15|0})`;g.fillRect(x,y,14,8);}g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,y+8,n,2);}});
+// (v242) coppi veri: terracotta meno satura, ogni coppo con la sua tinta (nuovo arancio, vecchio bruno, qualcuno annerito o sbiancato dal sole)
+const tileTex=canvasTex(128,(g,n)=>{g.fillStyle='#7c5444';g.fillRect(0,0,n,n);for(let y=0;y<n;y+=10){for(let x=(y/10)%2*8;x<n;x+=16){const r=Math.random(),k=0.85+Math.random()*0.3;let c=r<0.55?[158,96,72]:r<0.75?[176,108,74]:r<0.88?[128,88,74]:r<0.95?[110,84,76]:[186,140,118];
+    g.fillStyle=`rgb(${c[0]*k|0},${c[1]*k|0},${c[2]*k|0})`;g.fillRect(x,y,14,8);g.fillStyle='rgba(255,240,220,.12)';g.fillRect(x,y,14,2);}g.fillStyle='rgba(0,0,0,.3)';g.fillRect(0,y+8,n,2);}});
 const roofTileM=mat(0xffffff,{map:tileTex});
 // negozi al piano terra: atlante di 8 vetrine in un'unica texture e un'unica mesh
 // insegne: attività inventate divise per zona (c centro, s semicentro, p periferia, t località turistiche, * ovunque), con stili e caratteri diversi; alcune al neon

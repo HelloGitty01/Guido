@@ -206,6 +206,12 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Tetti e pavimentazioni più veri (v242).**
+  - Coppi (`tileTex`, 02): terracotta meno satura, ogni coppo con la sua tinta (arancio nuovo, bruno vecchio, annerito, sbiancato).
+  - Tetti (14): più tinte per tetto (`TT`, 11 tinte, luminosità 0,74–1,14); per le case a istanze 7 tinte meno sature.
+  - `roofMottle` (14) su `tileRoofVM` e `hroofM`: chiazze, licheni e annerimenti in coordinate del mondo.
+  - Comignoli (`chimG`/`chimM`): da uno a tre per tetto a falde, vicino al colmo, a istanze per mattonella.
+  - Marciapiedi, piazze e strade lastricate in pietra grigia (`paverTex` a lastre 80×40, `swM 0xa4a4a2`, strade lastricate `#8e8c88`) invece del beige; asfalto un filo più caldo (`#4a4947`).
 - **Più aria e più profondità (v241).**
   - Foschia nel mondo (10): la distanza piena della nebbia passa da ×3,1 a ×1,75 di giorno e a ×1,3 nelle ore dorate. La foschia tinta dal sole c'era già; ora si vede e separa i piani.
   - Ore dorate più lunghe (`ENVSEQ`): alba 6:30–9:12, tramonto 16:18–19:12.
