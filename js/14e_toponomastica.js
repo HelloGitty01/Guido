@@ -68,7 +68,7 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
         for(const sd of[1,-1]){for(let d=R.w/2+2;d<Math.min(18,l);d+=1){const ax=j.x+dx*d,az=j.z+dz*d,px=-dz*sd,pz=dx*sd;
             for(let o=R.w/2+0.6;o<R.w/2+9;o+=0.4){if(S.nearB(ax+px*o,az+pz*o,0.15)){hit={ax,az,px,pz,o};break;}}if(hit)break;}if(hit)break;}
         if(!hit)continue;hit.ax+=dx*0.75;hit.az+=dz*0.75;const ow=hit.o-0.12,x=hit.ax+hit.px*ow,z=hit.az+hit.pz*ow;   /* (v237) subito dopo lo spigolo, non a cavallo */if(x<x0-20||x>x0+TS+20||z<z0-20||z>z0+TS+20)continue;
-        if(NW.near(x,z,0.8).some(q=>q.d<q.R.w/2))continue;   // il punto trovato non deve cadere in strada
+        if(!NW.free(x,z,0.8,{sw:true,bld:false,rail:false}))continue;   // il punto trovato non deve cadere in strada
         const g=H0(x,z),v1=1-k/names.length,v0=1-(k+1)/names.length;
         // la faccia guarda la strada (verso -p); quella sul retro resta dentro il muro
         const fx=-hit.px,fz=-hit.pz,ux=fz,uz=-fx;quad(x+fx*0.01,g+3.0,z+fz*0.01,ux,uz,1.0,0.25,v0,v1);}
@@ -146,16 +146,16 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
   function yards(T){const out=[],x0=T.i*TS,z0=T.j*TS,S=window.__simb;if(!S)return out;if(!S.grid)S.bInit();const PZ=window.__PIAZ||[];const L={trk:[],cr:[],gr:[],pl:[],sh:[],lw:[],bn:[]};let seed=T.i*92821+T.j*68917+11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
     const inPz=(x,z)=>PZ.some(P=>{const dx=x-P.x,dz=z-P.z;if(Math.abs(dx)>P.S||Math.abs(dz)>P.S)return false;const a=dx*P.ux+dz*P.uz,b=-dx*P.uz+dz*P.ux;return Math.abs(a)<P.S/2+3&&Math.abs(b)<P.S/2+3;});
     for(let gx=x0+6;gx<x0+TS;gx+=11)for(let gz=z0+6;gz<z0+TS;gz+=11){const x=gx+(rnd()-0.5)*5,z=gz+(rnd()-0.5)*5;if(!NW.cityAt(x,z))continue;
-      if(S.nearB(x,z,3.2)||NW.lakeAt(x,z)||inPz(x,z))continue;NW.yh=NaN;if(NW.near(x,z,0).some(q=>q.d<q.R.w/2+(NW.swRoad(q.R)?NW.SWW:1.2)+1.6))continue;
+      if(S.nearB(x,z,3.2)||inPz(x,z)||!NW.free(x,z,1.6))continue;NW.yh=NaN;
       const y=NW.Hground?NW.Hground(x,z):NW.H(x,z),r=rnd(),a=rnd()*6.28;
       // (v247) niente più alberelli a palloncino né cespugli a palla: restano prati (solo dove c'è posto per tutto il prato) e panchine
       if(r<0.56)continue;
-      else if(r<0.8){const w=5+rnd()*4,d=4+rnd()*4,rr=Math.hypot(w,d)/2;if(S.nearB(x,z,rr)||NW.near(x,z,rr+8).some(q=>q.d<q.R.w/2+(NW.swRoad(q.R)?NW.SWW:1.2)+rr+0.5))continue;L.lw.push([x,y,z,a,w,1,d]);}
+      else if(r<0.8){const w=5+rnd()*4,d=4+rnd()*4,rr=Math.hypot(w,d)/2;if(!NW.free(x,z,rr+0.5))continue;L.lw.push([x,y,z,a,w,1,d]);}
       else if(r<0.92){L.bn.push([x,y,z,a,1,1,1]);L.bn.push([x+Math.cos(a)*2.4,y,z-Math.sin(a)*2.4,a,1,1,1]);}}
     const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),SC=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0),C=new THREE.Color();
     const inst=(G,Mt,A,col)=>{if(!A.length)return;const im=new THREE.InstancedMesh(G,Mt,A.length);A.forEach((e,k)=>{Q.setFromAxisAngle(Y,e[3]);V.set(e[0],e[1],e[2]);SC.set(e[4],e[5],e[6]);im.setMatrixAt(k,M.compose(V,Q,SC));if(col)im.setColorAt(k,col(C,k));});im.castShadow=G!==lwG&&G!==grG;im.receiveShadow=true;im.frustumCulled=false;out.push(im);};
     const GRN=[[0.09,0.17,0.06],[0.12,0.2,0.07],[0.08,0.15,0.07],[0.15,0.21,0.08],[0.18,0.2,0.08]];
-    inst(trkG,trkM,L.trk);inst(crG,crM,L.cr,(c,k)=>c.setRGB(...GRN[k%5]));inst(grG,grM,L.gr);inst(plG,plM,L.pl);inst(shG,crM,L.sh,(c,k)=>{const g=GRN[(k*3)%5];return (k%7===0)?c.setRGB(0.35,0.12,0.2):c.setRGB(g[0]*0.95,g[1]*0.95,g[2]);});inst(lwG,lwM,L.lw);inst(bnG,bnM,L.bn);
+    inst(trkG,trkM,L.trk);inst(crG,crM,L.cr,(c,k)=>c.setRGB(...GRN[k%5]));inst(grG,grM,L.gr);inst(plG,plM,L.pl);inst(shG,crM,L.sh,(c,k)=>{const g=GRN[(k*3)%5];return (k%7===0)?c.setRGB(0.35,0.12,0.2):c.setRGB(g[0]*0.95,g[1]*0.95,g[2]);});inst(lwG,lwM,L.lw);{const BT=typeof PROPS!=='undefined'&&PROPS&&PROPS.bench&&PROPS.bench[0];if(BT)BT.meshes.forEach(p=>inst(p.geo,p.mat,L.bn));else inst(bnG,bnM,L.bn);}   // (v248) panchina vera del pacchetto di arredi, se c'è
     NW.yh=NaN;return out;}
   window.__cortili=T=>yards(T);
   // (v241) pali della luce in legno con i cavi lungo le strade di campagna e di periferia (fuori dai centri), da un lato solo, ogni ~38 m
@@ -167,7 +167,7 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
       for(let s=ph+10;s<tot-5;s+=38){let i=0;while(i<R.N-2&&R.cum[i+1]<s)i++;const L=R.cum[i+1]-R.cum[i]||1,t=(s-R.cum[i])/L,tx=(xb[i+1]-xb[i])/L,tz=(zb[i+1]-zb[i])/L,nx=-tz*sd,nz=tx*sd,off=R.w/2+2.6;
         const x=xb[i]+(xb[i+1]-xb[i])*t+nx*off,z=zb[i]+(zb[i+1]-zb[i])*t+nz*off;
         if(x<x0||x>=x0+TS||z<z0||z>=z0+TS){prev=null;continue;}
-        const C=NW.cityAt(x,z);const bad=(C&&Math.hypot(x-C.wx,z-C.wz)<C.r1*0.6)||NW.near(x,z,0).some(q=>q.d<q.R.w/2+1.4)||(S&&S.nearB&&S.nearB(x,z,1.2))||(NW.lakeAt&&NW.lakeAt(x,z));
+        const C=NW.cityAt(x,z);const bad=(C&&Math.hypot(x-C.wx,z-C.wz)<C.r1*0.6)||!NW.free(x,z,1.2,{sw:true});
         if(bad){prev=null;continue;}NW.yh=NaN;const g=NW.Hground?NW.Hground(x,z):NW.H(x,z);const ry=Math.atan2(-tz,tx);
         Q.setFromAxisAngle(Y,ry);V.set(x,g,z);M.compose(V,Q,SC);PM.push(M.clone());
         // tre isolatori sulla traversa (che è perpendicolare alla strada): i cavi partono da lì

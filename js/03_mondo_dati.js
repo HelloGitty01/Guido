@@ -268,6 +268,13 @@ NW=(()=>{const D=window.NWDATA;if(!D)return null;
     return urb?50:90;}
   api.pgIn=(x,z)=>x>17715&&x<19085&&z>16335&&z<16895;   // recinto del centro prove: niente alberi, campi, case
   api.rail=RAIL;api.railNear=(x,z,r)=>RAIL?RAIL.near(x,z,r):null;
+  // (v248) UN SOLO CONTROLLO "POSTO LIBERO" per tutto ciò che si appoggia a terra (alberi, panchine, pali, prati, semafori…).
+  // Libero = fuori dalla carreggiata e dal marciapiede (o solo dalla carreggiata con o.sw), lontano r metri; niente binari (o.rail metri, false = non conta),
+  // acqua, recinto prove e case (o.bld:false per non guardarle). Le gallerie non contano; con o.h si ignorano strade molto più alte o più basse (ponti).
+  // Attenzione: near(x,z,lim) restituisce solo le strade entro lim dal bordo, quindi lim deve comprendere il margine voluto (prima molti controlli usavano 0).
+  api.free=(x,z,r=0,o={})=>{const m=r+(o.sw?0:SWW)+0.6;for(const q of near(x,z,m)){if(q.R.t)continue;if(o.h!=null&&Math.abs(q.h-o.h)>4)continue;const e=q.R.w/2+(o.sw?0:(swRoad(q.R)?SWW:0.6))+r;if(q.d<e)return false;}
+    const rr=o.rail===undefined?r+2.5:o.rail;if(rr!==false&&RAIL&&RAIL.near(x,z,rr))return false;if(lakeAt(x,z))return false;if(api.pgIn(x,z))return false;
+    if(o.bld!==false){const S=window.__simb;if(S&&S.nearB){if(!S.grid&&S.bInit)S.bInit();if(S.nearB(x,z,Math.max(0.2,r)))return false;}}return true;};
   return Object.assign(api,{lakeSD,Hg0,BRX,nearJ,sidewalk,SWW,SWH,swRoad,inside,Hg,Hground,H,near,roadAt,surf,limit,lakeAt,lakes,roads,cities,places,placeAt,cityAt,J,M,GX0,GZ0,GX1,GZ1,HC,hk,hash});
 })();
 

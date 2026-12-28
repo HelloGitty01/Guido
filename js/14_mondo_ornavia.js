@@ -441,7 +441,7 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
   const crownG=new THREE.IcosahedronGeometry(1,1),trunkG=new THREE.CylinderGeometry(0.12,0.18,1,6).translate(0,0.5,0),firG=new THREE.ConeGeometry(1,1,7).translate(0,0.5,0);
   const crownM=mat(0xffffff,{roughness:1}),firM=mat(0xffffff,{roughness:1}),trkM=mat(0x5b4633);
   // un albero non nasce mai sulla carreggiata (v179): controllo unico per censimento, boschi, filari, piazze e viali (le gallerie non contano)
-  const onRoadW=(x,z,m)=>{if(NW.railNear(x,z,m+7.5)||NW.pgIn(x,z))return true;const L=NW.near(x,z,m);for(const q of L)if(!q.R.t&&q.d<q.R.w/2+m)return true;return false;};
+  const onRoadW=(x,z,m)=>!NW.free(x,z,m,{sw:true,bld:false,rail:m+7.5});   // (v248) controllo unico
   // ... e la chioma non entra nelle case (v180): distanza dal bordo dell'edificio più vicino, su una griglia di 50 m costruita alla prima richiesta
   let BGR=null;const nearBld=(x,z,r)=>{if(!BGR){BGR=new Map();NW.J.blds.forEach((b,bi)=>{const g=b[3];if(!g||g.length<6)return;let a=1e9,c=-1e9,d=1e9,e=-1e9;for(let q=0;q<g.length;q+=2){a=Math.min(a,g[q]);c=Math.max(c,g[q]);d=Math.min(d,g[q+1]);e=Math.max(e,g[q+1]);}
       for(let i=Math.floor(a/50);i<=Math.floor(c/50);i++)for(let j=Math.floor(d/50);j<=Math.floor(e/50);j++){const k=i*100003+j;let l=BGR.get(k);if(!l)BGR.set(k,l=[]);l.push(bi);}});}
@@ -1671,7 +1671,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       const nearBi=(x,z)=>{let best=-1,bd=1e9;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=G.get(gk(Math.floor(x/GC)+a,Math.floor(z/GC)+b));if(l)for(const[a2,b2,c2,d2,r,bi]of l){const cx=(a2+b2)/2,cz=(c2+d2)/2,dd=Math.hypot(cx-x,cz-z);if(dd<bd&&B[bi][4]!==1&&B[bi][0]<40){bd=dd;best=bi;}}}return bd<60?best:-1;};
       const AR=(NW.J.areas||[]).map(a=>a[1]).filter(r=>r&&r.length>=6),inAr=(x,z)=>AR.some(r=>{const n=r.length/2;let ins=false;for(let i=0,j=n-1;i<n;j=i++){const xi=r[i*2],zi=r[i*2+1],xj=r[j*2],zj=r[j*2+1];if((zi>z)!=(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins;}return ins;});
       const LMQ=(NW.J.lms||[]).filter(l=>typeof l[1]==='number').map(l=>[l[1],l[2],l[0]==='church'?Math.max(l[4]||10,l[5]||10)*0.7+4:14]);
-      const bad=(x,z)=>{if(inBl(x,z,0.6)>=0)return true;NW.yh=NaN;if(NW.near(x,z,0).some(q=>!q.R.t&&q.d<q.R.w/2+(NW.swRoad(q.R)?NW.SWW:1.2)+0.3))return true;
+      const bad=(x,z)=>{if(inBl(x,z,0.6)>=0)return true;NW.yh=NaN;if(!NW.free(x,z,0.3,{bld:false}))return true;
         if(inPiaz(x,z,3)||NW.lakeAt(x,z)||NW.railNear(x,z,11))return true;if(LMQ.some(([a,b,r])=>Math.abs(a-x)<r&&Math.abs(b-z)<r&&Math.hypot(a-x,b-z)<r))return true;
         if(MS.some(M=>Math.abs(x-M.x)<130&&Math.abs(z-M.z)<130))return true;if(inAr(x,z))return true;return false;};
       let added=0;
@@ -1837,13 +1837,20 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       for(let k=0;k<60;k++){const x=Math.random()*w,l=h*(0.2+Math.random()*0.75*(i+1)/3);const g2=g.createLinearGradient(0,0,0,l);g2.addColorStop(0,`rgba(15,13,12,${0.25+Math.random()*0.35})`);g2.addColorStop(1,'rgba(15,13,12,0)');g.fillStyle=g2;g.fillRect(x,0,2+Math.random()*7,l);}
       for(let k=0;k<25;k++){const x=Math.random()*w,y=h*(0.5+Math.random()*0.5),r=8+Math.random()*30,g3=g.createRadialGradient(x,y,1,x,y,r);g3.addColorStop(0,'rgba(90,60,30,.28)');g3.addColorStop(1,'rgba(90,60,30,0)');g.fillStyle=g3;g.fillRect(x-r,y-r,2*r,2*r);}},256,256)}));
     const SMK=[];const smkT=canvasTex(128,(g,n)=>{g.clearRect(0,0,n,n);for(let i=0;i<24;i++){const a=Math.random()*6.28,r=Math.random()*n*0.25,x=n/2+Math.cos(a)*r,y=n/2+Math.sin(a)*r,R=n*(0.12+Math.random()*0.16),v=95+Math.random()*45|0,gr=g.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,`rgba(${v},${v-3},${v-6},.34)`);gr.addColorStop(1,`rgba(${v},${v-3},${v-6},0)`);g.fillStyle=gr;g.fillRect(x-R,y-R,R*2,R*2);}});   // (v244) fumo a nuvola grigio scuro, non più a pallini neri
+    // (v248) tutte le nuvole di fumo delle ciminiere in un solo disegno: quadrati rivolti alla camera, trasparenza e rotazione per copia, nebbia calcolata qui
+    let _smki=null;function SMKI(){if(_smki)return _smki;const N=640,g=new THREE.PlaneGeometry(1,1),aO=new THREE.InstancedBufferAttribute(new Float32Array(N),1),aR=new THREE.InstancedBufferAttribute(new Float32Array(N),1);aO.setUsage(THREE.DynamicDrawUsage);aR.setUsage(THREE.DynamicDrawUsage);g.setAttribute('aO',aO);g.setAttribute('aR',aR);
+      const u={map:{value:smkT},fC:{value:new THREE.Color()},fN:{value:300},fF:{value:3000}};
+      const mt=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,vertexShader:`attribute float aO;attribute float aR;varying vec2 vU;varying float vO;varying float vF;uniform float fN;uniform float fF;
+        void main(){vec4 c=modelViewMatrix*instanceMatrix*vec4(0.0,0.0,0.0,1.0);float s=length(instanceMatrix[0].xyz);float cr=cos(aR),sr=sin(aR);vec2 p=vec2(position.x*cr-position.y*sr,position.x*sr+position.y*cr)*s;c.xy+=p;vU=uv;vO=aO;vF=smoothstep(fN,fF,-c.z);gl_Position=projectionMatrix*c;}`,
+        fragmentShader:`uniform sampler2D map;uniform vec3 fC;varying vec2 vU;varying float vO;varying float vF;void main(){vec4 t=texture2D(map,vU);gl_FragColor=vec4(mix(t.rgb,fC,vF),t.a*vO*(1.0-0.85*vF));}`});   /* la trama resta in sRGB come usciva dagli sprite: niente conversioni */
+      const m=new THREE.InstancedMesh(g,mt,N);m.count=0;m.frustumCulled=false;m.renderOrder=5;scene.add(m);return _smki={m,aO,aR,N,u};}
     function industry(T,pb){const x0=T.i*TS,z0=T.j*TS,bl=bldT.get(T.key);if(!bl)return;const C=NW.cityAt(x0+TS/2,z0+TS/2);
       const B=[];for(const bi of bl){const b=NW.J.blds[bi],r=b[3],n=r.length/2,kd=b[7]==null?0:b[7],k00=(kd&15)%FAC_N;if((k00!==3&&k00!==5)||b[4]===1||n<3)continue;
         let a=1e9,c=-1e9,d=1e9,e=-1e9,cx=0,cz=0;for(let q=0;q<n;q++){a=Math.min(a,r[q*2]);c=Math.max(c,r[q*2]);d=Math.min(d,r[q*2+1]);e=Math.max(e,r[q*2+1]);cx+=r[q*2];cz+=r[q*2+1];}B.push({bi,h:b[0],gnd:b[2],r,n,cx:cx/n,cz:cz/n,a,c,d,e,k00});}
       if(!B.length)return;
       const ALL=bl.map(bi=>{const r=NW.J.blds[bi][3];let a=1e9,c=-1e9,d=1e9,e=-1e9;for(let q=0;q<r.length;q+=2){a=Math.min(a,r[q]);c=Math.max(c,r[q]);d=Math.min(d,r[q+1]);e=Math.max(e,r[q+1]);}return[a,c,d,e,r];});
       const nearB=(x,z,m)=>{for(const[a,c,d,e,r]of ALL){if(x<a-m||x>c+m||z<d-m||z>e+m)continue;let ins=false;const n=r.length/2;for(let i=0,j=n-1;i<n;j=i++){const xi=r[i*2],zi=r[i*2+1],xj=r[j*2],zj=r[j*2+1];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins;const dx=xj-xi,dz=zj-zi,L2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-xi)*dx+(z-zi)*dz)/L2));if(Math.hypot(x-xi-dx*t,z-zi-dz*t)<m)return true;}if(ins)return true;}return false;};
-      const freeAt=(x,z,m)=>{if(x<x0||z<z0||x>=x0+TS||z>=z0+TS)return false;if(nearB(x,z,m))return false;for(const q of NW.near(x,z,m+8))if(q.R.c<10&&q.d<q.R.w/2+m)return false;return !NW.lakeAt(x,z);};
+      const freeAt=(x,z,m)=>{if(x<x0||z<z0||x>=x0+TS||z>=z0+TS)return false;if(nearB(x,z,m))return false;return NW.free(x,z,m,{sw:true,bld:false,rail:false});};
       const GQ=new Map(),quad=(mi,ax,az,bx,bz,y0,y1,nx,nz)=>{const P=[ax+nx*0.09-x0,y0,az+nz*0.09-z0,bx+nx*0.09-x0,y0,bz+nz*0.09-z0,ax+nx*0.09-x0,y1,az+nz*0.09-z0,bx+nx*0.09-x0,y1,bz+nz*0.09-z0];if(!GQ.has(mi))GQ.set(mi,{P:[],U:[],I:[]});const G=GQ.get(mi),s0=G.P.length/3;G.P.push(...P);G.U.push(0,0,1,0,0,1,1,1);G.I.push(s0,s0+1,s0+2,s0+1,s0+3,s0+2);};
       let nch=0,ncr=0,ngt=0,nga=0;
       B.forEach((o,ix)=>{const{bi,h,gnd,r,n,cx,cz}=o,hb=hsh(bi,401);
@@ -1876,7 +1883,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
               if(sty===2){for(let a=-sw/2+1;a<=sw/2-1;a+=Math.max(2.5,sw/6)){const qx=wx+lx*a-nx*0.6,qz=wz+lz*a-nz*0.6;pb.add(GB,0x4a4d50,qx,gnd+h+sh2/2+0.3,qz,ry,0.12,sh2+0.6,0.12);pb.add(GB,0x4a4d50,qx-nx*0.6,gnd+h+0.4,qz-nz*0.6,ry,0.1,0.8,1.3);}pb.add(GB,0x4a4d50,wx-nx*0.6,gnd+h+0.5,wz-nz*0.6,ry,sw,0.12,0.12);}}}}
         // ciminiera di mattoni (fumo nero)
         if(nch<2&&hb>0.7&&LL>20){nch++;const px=cx+lx*LL*0.3,pz=cz+lz*LL*0.3,ch=h+18+hb*14;pb.add(GC,0x8a4a36,px,gnd+ch/2,pz,0,2.2,ch,2.2);pb.add(GC,0x2a2624,px,gnd+ch-0.6,pz,0,2.5,1.2,2.5);for(let y=gnd+4;y<gnd+ch-2;y+=6)pb.add(GC,0xd8d4cc,px,y,pz,0,2.3,0.4,2.3);
-          const P=[];for(let q=0;q<28;q++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:smkT,transparent:true,depthWrite:false}));sp.material.rotation=Math.random()*6.28;scene.add(sp);T.dobj.push(sp);P.push({sp,t:q/28,j:Math.random()*6.28,k:0.8+Math.random()*0.4});}SMK.push({T,x:px,y:gnd+ch,z:pz,P});}
+          const P=[];for(let q=0;q<28;q++){const r0=Math.random()*6.28;P.push({r:r0,t:q/28,j:Math.random()*6.28,k:0.8+Math.random()*0.4});}SMK.push({T,x:px,y:gnd+ch,z:pz,P});}   // (v248) le nuvole di fumo si disegnano tutte insieme (SMKI), non più una per chiamata
         // gru a torre o carroponte nel piazzale
         if(ncr<1&&hsh(bi,450)<0.5){for(let t=0;t<14;t++){const a=hsh(bi,460+t)*6.28,d=Math.max(LL,WW)/2+10+hsh(bi,500+t)*25,px=cx+Math.cos(a)*d,pz=cz+Math.sin(a)*d;if(!freeAt(px,pz,5))continue;const g=gH(px,pz);ncr++;
             if(hsh(bi,470)<0.5){// gru a torre gialla
@@ -2193,7 +2200,10 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       if(force){if(JOB){while(!JOB.done)jobStep(JOB);JOB=null;}while(Q.length){const T=Q.shift();if(T.det)build(T);}}
       else for(let g=0;g<40&&performance.now()-t0<4;g++){if(!JOB){while(Q.length&&!Q[0].det)Q.shift();if(!Q.length)break;JOB=job(Q.shift());}jobStep(JOB);if(JOB.done)JOB=null;}
       const cx=camera.position.x,cz=camera.position.z,t=simT;FA.forEach(A=>animUpd(A,dt,t,cx,cz));
-      SMK.forEach(S=>{const near=Math.abs(S.x-cx)+Math.abs(S.z-cz)<1500;S.P.forEach(P=>{P.sp.visible=near;if(!near)return;P.t=(P.t+dt*0.045)%1;const u=P.t,ws=0.4+0.6*Math.min(1,WIND.s||0.4),b=Math.pow(u,1.5)*90*ws,tw=Math.sin(t*0.4+P.j)*u*5;P.sp.position.set(S.x+Math.cos(WIND.dir)*b+Math.cos(P.j)*tw,S.y+1+u*70*(1-0.3*ws),S.z+Math.sin(WIND.dir)*b+Math.sin(P.j)*tw);P.sp.scale.setScalar((2.5+u*u*55+u*10)*P.k);P.sp.material.opacity=0.8*Math.min(1,u*12)*Math.pow(1-u,1.3);P.sp.material.rotation+=dt*0.05;});});
+      {const I=SMKI(),M=I.m.instanceMatrix.array,O=I.aO.array,Rr=I.aR.array;let n=0;
+        SMK.forEach(S=>{if(Math.abs(S.x-cx)+Math.abs(S.z-cz)>=1500)return;S.P.forEach(P=>{P.t=(P.t+dt*0.045)%1;P.r+=dt*0.05;if(n>=I.N)return;const u=P.t,ws=0.4+0.6*Math.min(1,WIND.s||0.4),b=Math.pow(u,1.5)*90*ws,tw=Math.sin(t*0.4+P.j)*u*5,sc=(2.5+u*u*55+u*10)*P.k,j=n*16;
+          M.fill(0,j,j+16);M[j]=M[j+5]=M[j+10]=sc;M[j+15]=1;M[j+12]=S.x+Math.cos(WIND.dir)*b+Math.cos(P.j)*tw;M[j+13]=S.y+1+u*70*(1-0.3*ws);M[j+14]=S.z+Math.sin(WIND.dir)*b+Math.sin(P.j)*tw;O[n]=0.8*Math.min(1,u*12)*Math.pow(1-u,1.3);Rr[n]=P.r;n++;});});
+        I.m.count=n;I.m.instanceMatrix.needsUpdate=true;I.aO.needsUpdate=true;I.aR.needsUpdate=true;if(scene.fog){I.u.fC.value.copy(scene.fog.color).convertLinearToSRGB();I.u.fN.value=scene.fog.near;I.u.fF.value=scene.fog.far;}}
       const blink=(t%0.8)<0.4;FIRE.forEach(F=>{if(F.trk){const m=F.trk;F.tt-=dt;let f=null,back=false;
           if(F.st==='in'){f=1;if(F.tt<=0){F.st='out';F.tt=13;}}
           else if(F.st==='out'){f=Math.max(0,F.tt/13);back=true;if(F.tt<=0){// al cancello: si immette nella strada e diventa traffico
@@ -2837,7 +2847,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         [[T.ax,T.az,0],[-T.ax,-T.az,0],[-T.az,T.ax,1],[T.az,-T.ax,1]].flatMap(a=>[[...a,1],[...a,-1]]).forEach(([dx,dz,g,far])=>{const al=Math.max(9.5,wmax/2+4.5);let wa=7;for(const q of NW.near(T.x-dx*(al+8),T.z-dz*(al+8),8))if(q.R.c<10)wa=Math.max(wa,q.R.w);const lat=Math.max(6.8,wa/2+1.4);
           let x=T.x-dx*al*far-dz*lat,z=T.z-dz*al*far+dx*lat;
           // (v239) gli incroci non sono sempre ad angolo retto: se il palo cade in una carreggiata lo si sposta verso l'esterno finché esce, altrimenti niente palo
-          {const onR=(x,z)=>NW.near(x,z,0).some(q=>!q.R.t&&q.d<q.R.w/2+0.6);let k=0;while(onR(x,z)&&k<14){x-=dz*0.6;z+=dx*0.6;k++;}if(onR(x,z)){x=1e6;z=1e6;}}
+          {const onR=(x,z)=>!NW.free(x,z,0.6,{sw:true,bld:false,rail:false});let k=0;while(onR(x,z)&&k<14){x-=dz*0.6;z+=dx*0.6;k++;}if(onR(x,z)){x=1e6;z=1e6;}}
           const h=x>1e5?-999:gH(x,z);G.position.set(x,h,z);G.rotation.y=Math.atan2(dz,-dx);
         if(HDTL){C.position.set(0,0,0);C.rotation.set(0,0,0);C.scale.set(1,1,1);G.updateMatrixWorld(true);
           if(far===1){HDTcL.push([x,z,C.matrixWorld.clone()]);ci++;
@@ -3347,6 +3357,11 @@ const SHSWEEP=(()=>{let t=0;const keep=o=>{const u=o.userData||{};return u.shKee
 // paesaggio "a manifesto" (v176): case, strade, arredo e terreno lasciano il materiale fisico (PBR, il più caro da disegnare) per uno semplice e opaco.
 // I veicoli e le persone non si toccano. Il nuovo materiale legge le proprietà da quello vecchio (colore, trasparenza, luci notturne restano in sincronia);
 // la luce diffusa del cielo che il PBR prendeva dall'ambiente qui è sostituita da un'amplificazione della luce emisferica.
+// (v249) CATENA DEI MATERIALI, in quest'ordine e solo qui:
+//   1. alla creazione, chi costruisce aggiunge i propri ritocchi (rilievo addRelief, pozzanghere puddleHook, intemperie e incassi delle facciate, luci notturne);
+//   2. MANIF, un oggetto della scena alla volta: i materiali Standard semplici (senza ritocchi) diventano Phong 'poster1', che costa meno;
+//   3. ultimo, sempre qui, lo stile dipinto (paintHook) su tutto il paesaggio; veicoli e persone restano fuori.
+//   Un ritocco aggiunto dopo il passo 3 si avvolge attorno agli altri e funziona lo stesso, ma va messo al passo 1.
 const MANIF=(()=>{if(window.__noPoster)return null;const cache=new Map(),done=new WeakSet(),U={uEnvK:{value:1.35}};let t=0;
   const PX=['color','emissive','map','emissiveMap','emissiveIntensity','opacity','transparent','alphaTest','side','visible','vertexColors','alphaMap','aoMap','aoMapIntensity','lightMap','lightMapIntensity','depthWrite','depthTest','colorWrite','polygonOffset','polygonOffsetFactor','polygonOffsetUnits','blending','fog','flatShading','toneMapped'];
   const def=THREE.Material.prototype.onBeforeCompile;
