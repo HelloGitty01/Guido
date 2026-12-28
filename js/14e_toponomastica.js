@@ -42,7 +42,7 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
       const t=0.13,d=0.14,hw=w/2,hh=h/2;
       box(-hw-t,-hw,-hh,hh,0,d,'flr');box(hw,hw+t,-hh,hh,0,d,'flr');box(-hw-t,hw+t,hh,hh+0.15,0,d+0.02,'ftblr');box(-hw-0.17,hw+0.17,-hh-0.09,-hh,0,0.2,'ftblr');
       g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);FRG.set(key,g);return g;};
-  const potG=new THREE.BoxGeometry(1,0.22,0.26),flG=new THREE.IcosahedronGeometry(0.5,1).scale(1.0,0.34,0.26).translate(0,0.2,0),acG=new THREE.BoxGeometry(0.78,0.52,0.32);
+  const potG=new THREE.BoxGeometry(1,0.22,0.26),flG=new THREE.IcosahedronGeometry(0.5,0).scale(1.0,0.34,0.26).translate(0,0.2,0),acG=new THREE.BoxGeometry(0.78,0.52,0.32);
   const potM=new THREE.MeshStandardMaterial({color:0x8a4630,roughness:0.85}),flM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9}),acM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.55,metalness:0.2,map:canvasTex(64,(g)=>{g.fillStyle='#e4e4e0';g.fillRect(0,0,64,64);g.fillStyle='#6d7174';g.beginPath();g.arc(40,32,17,0,7);g.fill();g.strokeStyle='#d0d0cc';g.lineWidth=2;for(let k=-16;k<17;k+=5){g.beginPath();g.moveTo(40+k,15);g.lineTo(40+k,49);g.stroke();}})});
   // (v237) strada vissuta: tombini, rattoppi d'asfalto, segni di frenata prima degli incroci (decalcomanie a terra, un unico atlante)
   const decT=canvasTex(512,(g)=>{g.canvas.height=128;g.clearRect(0,0,512,128);
@@ -108,7 +108,7 @@ const TOPO=(()=>{if(!NW||!NW.roads)return null;try{
         for(let i=0;i<n;i++){const a=i*10,sg=(-A[a+4]*A[a+5]+A[a+3]*A[a+6])<0?-1:1;BM.makeBasis(new THREE.Vector3(A[a+3]*sg,0,A[a+4]*sg),new THREE.Vector3(0,1,0),new THREE.Vector3(A[a+5],0,A[a+6]));BM.setPosition(A[a],A[a+1],A[a+2]);BM.multiply(SM.makeScale(A[a+7],A[a+8],A[a+9]));im.setMatrixAt(i,BM);if(col)im.setColorAt(i,col(c,i));}
         im.castShadow=true;im.receiveShadow=true;out.push(im);};
       // le cornici: una mesh a istanze per misura di finestra, con il centro della mattonella come origine (così si scartano le mattonelle fuori vista)
-      {const tcx=x0+TS/2,tcz=z0+TS/2;frames.forEach(A=>{for(let i=0;i<A.length;i+=10){A[i]-=tcx;A[i+2]-=tcz;}const g=frameGeo(A.w,A.h).clone();g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,30,0),320);const n0=out.length;place(g,stoneM,A,(c,i)=>c.setRGB(A.c[i*3],A.c[i*3+1],A.c[i*3+2]));const im=out[out.length-1];if(out.length>n0){im.position.set(tcx,0,tcz);im.updateMatrix();}});}place(potG,potM,pots);place(flG,flM,pots,(c,i)=>c.setHSL([0.0,0.95,0.12,0.3,0.83,0.28][(i*7)%6],0.75,0.36));place(acG,acM,acs);}
+      {const tcx=x0+TS/2,tcz=z0+TS/2;frames.forEach(A=>{for(let i=0;i<A.length;i+=10){A[i]-=tcx;A[i+2]-=tcz;}const g=frameGeo(A.w,A.h);const n0=out.length;place(g,stoneM,A,(c,i)=>c.setRGB(A.c[i*3],A.c[i*3+1],A.c[i*3+2]));const im=out[out.length-1];if(out.length>n0){im.position.set(tcx,0,tcz);im.updateMatrix();im.userData.far=200;im.castShadow=false;}});}place(potG,potM,pots);place(flG,flM,pots,(c,i)=>c.setHSL([0.0,0.95,0.12,0.3,0.83,0.28][(i*7)%6],0.75,0.36));place(acG,acM,acs);}
     // ---------- strada vissuta ----------
     {const P=[],U=[],I=[];let seed=T.i*31337+T.j*7331+5;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
       const dec=(x,z,ux,uz,w,l,u0,u1)=>{if(x<x0||x>=x0+TS||z<z0||z>=z0+TS)return;NW.yh=NaN;const y=NW.H(x,z)+0.03,vx=-uz,vz=ux,s=P.length/3;

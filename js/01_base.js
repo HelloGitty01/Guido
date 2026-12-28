@@ -187,9 +187,8 @@ function cloudTex(seed){const W=512,H=256,c=document.createElement('canvas');c.w
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;}
 const cloudTexs=[cloudTex(),cloudTex(),cloudTex(),cloudTex(),cloudTex(),cloudTex()];
 const clouds=[];
-for(let i=0;i<70;i++){const m=new THREE.SpriteMaterial({map:cloudTexs[i%6],transparent:true,depthWrite:false,fog:false,opacity:0.75+Math.random()*0.25});
-  const sp=new THREE.Sprite(m);const a=Math.random()*Math.PI*2,r=300+Math.random()*2600;sp.position.set(400+Math.cos(a)*r,260+Math.random()*320,Math.sin(a)*r);
-  const w=240+Math.random()*460;sp.scale.set(w,w*(0.42+Math.random()*0.12),1);scene.add(sp);clouds.push(sp);}
+// (v248) le nuvolette disegnate non ci sono più (nascoste dalla v245): si consumano solo i numeri casuali che usavano, perché il resto del mondo resti identico
+for(let i=0;i<70*6;i++)Math.random();
 // Alpi a nord, colline a sud: catene con creste frattali, roccia e neve (fuori dalla nebbia)
 function ridgeMesh(x0,x1,z0,z1,nx,nz,hf,colf){const g=new THREE.PlaneGeometry(x1-x0,z1-z0,nx,nz);g.rotateX(-Math.PI/2);g.translate((x0+x1)/2,0,(z0+z1)/2);
   const p=g.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=hf(x,z);p.setY(i,h);}
@@ -208,6 +207,28 @@ const sun = new THREE.DirectionalLight(0xfff0d8, 1.75);
 const MOBILE=navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<900;
 // prestazioni: gli oggetti nascosti (auto del traffico in attesa, abitacoli, pedoni fuori vista) non ricalcolano le matrici a ogni fotogramma
 {const _umw=THREE.Object3D.prototype.updateMatrixWorld;THREE.Object3D.prototype.updateMatrixWorld=function(force){if(!this.visible&&!this.isCamera&&!this.isLight&&this.parent){this._stale=true;return;}if(this._stale){this._stale=false;force=true;}_umw.call(this,force);};}
+// (v248) GRUPPI DI COPIE (InstancedMesh): un'unica regola per tutto il gioco.
+// - Si tagliano come gli oggetti normali, ma con la sfera che contiene tutte le copie (calcolata dalle matrici, rifatta solo quando cambiano):
+//   prima molti gruppi avevano il taglio spento e si disegnavano anche dietro la camera e in ogni passaggio delle ombre.
+// - Le cose piccole (raggio < 0,9 m: vasi, cornici, condizionatori, lampade dei semafori…) spariscono oltre IST.far metri dalla camera
+//   e non fanno ombra (raggio < 0,6 m); chi vuole altro lo dice in userData.far / userData.shadow.
+// - Restano senza taglio solo i materiali con shader propri (coni di luce, scie) e chi ha userData.noCull.
+const IST={far:170,on:true};
+{const _bs=new THREE.Sphere(),_mx=new THREE.Vector3(),_mn=new THREE.Vector3(),_c=new THREE.Vector3();
+  function instSphere(o){const im=o.instanceMatrix,n=o.count;if(o._isV===im.version&&o._isN===n&&o._isG===o.geometry)return o._isS;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const gs=g.boundingSphere,a=im.array;
+    _mn.set(1e12,1e12,1e12);_mx.set(-1e12,-1e12,-1e12);let sc=0,any=false;
+    for(let k=0;k<n;k++){const j=k*16;if(a[j+15]===0)continue;const s2=Math.max(a[j]*a[j]+a[j+1]*a[j+1]+a[j+2]*a[j+2],a[j+4]*a[j+4]+a[j+5]*a[j+5]+a[j+6]*a[j+6],a[j+8]*a[j+8]+a[j+9]*a[j+9]+a[j+10]*a[j+10]);if(s2>sc)sc=s2;
+      const x=a[j+12],y=a[j+13],z=a[j+14];if(x<_mn.x)_mn.x=x;if(y<_mn.y)_mn.y=y;if(z<_mn.z)_mn.z=z;if(x>_mx.x)_mx.x=x;if(y>_mx.y)_mx.y=y;if(z>_mx.z)_mx.z=z;any=true;}
+    const S=o._isS||(o._isS=new THREE.Sphere());sc=Math.sqrt(sc);
+    if(!any){S.center.set(0,-1e7,0);S.radius=0;}else{S.center.copy(_mn).add(_mx).multiplyScalar(0.5);S.radius=_mn.distanceTo(_mx)/2+(gs.radius+gs.center.length())*sc+1.5;}
+    o._isR=gs.radius*sc;o._isV=im.version;o._isN=n;o._isG=g;return S;}
+  window.__instSphere=instSphere;
+  const FI=THREE.Frustum.prototype.intersectsObject;
+  THREE.Frustum.prototype.intersectsObject=function(o){if(!o.isInstancedMesh||!IST.on){if(IST.on&&o.userData.far){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();_bs.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);if(_bs.center.distanceTo(camera.position)-_bs.radius>o.userData.far)return false;return this.intersectsSphere(_bs);}return FI.call(this,o);}if(o.count===0)return false;const S=instSphere(o);_bs.copy(S).applyMatrix4(o.matrixWorld);if(_bs.radius===0)return false;
+    const far=o.userData.far!==undefined?o.userData.far:(o._isR<0.9?IST.far:0);if(far>0&&_bs.center.distanceTo(camera.position)-_bs.radius>far)return false;return this.intersectsSphere(_bs);};
+  const noCull=o=>o.userData.noCull||!o.material||o.material.isShaderMaterial||o.material.isPointsMaterial;
+  Object.defineProperty(THREE.InstancedMesh.prototype,'frustumCulled',{configurable:true,get(){return this._fc===false&&(!IST.on||noCull(this))?false:true;},set(v){this._fc=v;}});
+  Object.defineProperty(THREE.InstancedMesh.prototype,'castShadow',{configurable:true,get(){if(!this._cs)return false;if(!IST.on||this.userData.shadow)return true;if(this.count===0)return false;instSphere(this);return this._isR>=0.6;},set(v){this._cs=v;}});}
 // ================= MODELLI glTF: utilità comuni =================
 // legge un attributo anche se quantizzato (interi normalizzati) o interlacciato
 function gRd(a,i,c){const il=a.isInterleavedBufferAttribute,arr=il?a.data.array:a.array,st=il?a.data.stride:a.itemSize,off=il?a.offset:0;let v=arr[i*st+off+c];
