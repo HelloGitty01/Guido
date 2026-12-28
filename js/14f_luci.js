@@ -100,3 +100,25 @@ const GLARE=(()=>{const mkT=(fn)=>{const c=document.createElement('canvas');c.wi
   return{tick,dbg};})();
 {const e=document.getElementById('cfgGlare');if(e){e.checked=CFG.glare!==false;e.onchange=()=>{CFG.glare=e.checked;savePrefs();};}}
 window.__glare=GLARE;window.__pud=PUD;
+
+// ================= (v238) RIFLESSI DEI LAMPIONI SULLE CARROZZERIE =================
+// Di notte l'ambiente riflesso da vernici e vetri non è più un cielo buio fisso: tre volte al secondo si ridisegna attorno alla tua auto
+// con una macchia calda per ogni lampione (e colorata per ogni neon) vicino, nella sua direzione vera. Passando sotto un lampione il riflesso
+// scorre sul tetto e sul cofano, allontanandosi si rimpicciolisce e sparisce. Il riflesso fisso della luna sulla vernice lucida si allarga di notte
+// (trasparente più ruvido), così non sembra più un lampione appiccicato al tetto.
+const NENV=(()=>{if(QG.lo||!NWT)return null;const S=32,faces=[],ctx=[];for(let i=0;i<6;i++){const c=document.createElement('canvas');c.width=c.height=S;faces.push(c);ctx.push(c.getContext('2d'));}
+  let cur=null,acc=1,wasN=false;const NC=['#fff2dc','#ff7cc8','#7fdcff','#ffb870'];
+  const blob=(d,col,r,a)=>{const x=-d.x,y=d.y,z=d.z,ax=Math.abs(x),ay=Math.abs(y),az=Math.abs(z);let f,sc,tc,ma;   // x specchiato: three.js ribalta le mappe a cubo
+    if(ax>=ay&&ax>=az){ma=ax;if(x>0){f=0;sc=-z;tc=-y;}else{f=1;sc=z;tc=-y;}}else if(ay>=az){ma=ay;if(y>0){f=2;sc=x;tc=z;}else{f=3;sc=x;tc=-z;}}else{ma=az;if(z>0){f=4;sc=x;tc=-y;}else{f=5;sc=-x;tc=-y;}}
+    const u=(sc/ma+1)/2*S,v=(tc/ma+1)/2*S,g=ctx[f],R=r*S,gr=g.createRadialGradient(u,v,0,u,v,R);gr.addColorStop(0,col);gr.addColorStop(0.35,col);gr.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=a;g.fillStyle=gr;g.fillRect(u-R,v-R,R*2,R*2);g.globalAlpha=1;};
+  const D=new THREE.Vector3();
+  function tick(dt){const night=NIGHT;if(night!==wasN){wasN=night;window.__ccR=night?0.32:0.05;(window.__CCM||[]).forEach(m=>{m.clearcoatRoughness=window.__ccR;});if(!night){window.__nEnv=null;}}
+    if(!night||(acc+=dt)<0.33)return;acc=0;const px=pl.x,pz=pl.z,py=(pl.terrH||0)+1.2;
+    ctx.forEach((g,i)=>{g.fillStyle=i===2?'#0b1426':i===3?'#06080c':'#090f1c';g.fillRect(0,0,S,S);if(i!==2&&i!==3){g.fillStyle='#05070b';g.fillRect(0,S*0.55,S,S*0.45);}});
+    NWT.tiles.forEach(T=>{const x0=T.i*400,z0=T.j*400;if(px<x0-60||px>x0+460||pz<z0-60||pz>z0+460)return;
+      const P=T.lampP;if(P)for(let k=0;k<P.length;k+=3){const dx=P[k]-px,dz=P[k+2]-pz,d=Math.hypot(dx,dz);if(d>45)continue;D.set(dx,P[k+1]-py,dz).normalize();blob(D,'#ffe2b0',Math.min(0.55,2.0/Math.max(2.5,d)),Math.min(1,12/Math.max(4,d)));}
+      const H=T.hangL;if(H)for(let k=0;k<H.length;k+=3){const dx=H[k]-px,dz=H[k+2]-pz,d=Math.hypot(dx,dz);if(d>35)continue;D.set(dx,H[k+1]-py,dz).normalize();blob(D,'#ffe0b0',Math.min(0.4,1.2/Math.max(2.5,d)),Math.min(1,8/Math.max(5,d)));}
+      const Q=T.neon;if(Q)for(let k=0;k<Q.length;k+=4){const dx=Q[k]-px,dz=Q[k+2]-pz,d=Math.hypot(dx,dz);if(d>30)continue;D.set(dx,Q[k+1]-py,dz).normalize();blob(D,NC[Q[k+3]],Math.min(0.35,1.0/Math.max(2.5,d)),Math.min(0.9,6/Math.max(5,d)));}});
+    const t=new THREE.CubeTexture(faces.map(c=>{const n=document.createElement('canvas');n.width=n.height=S;n.getContext('2d').drawImage(c,0,0);return n;}));t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;   /* cielo notturno davvero scuro: a dominare sono le macchie dei lampioni */
+    const old=cur;cur=t;window.__nEnv=t;scene.environment=t;if(old)setTimeout(()=>old.dispose(),100);}
+  return{tick};})();

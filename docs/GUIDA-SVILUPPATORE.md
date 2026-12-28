@@ -206,6 +206,10 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Riflessi notturni che seguono i lampioni (v238).**
+  - `NENV` (14f): di notte l'ambiente riflesso (`scene.environment`) è una mappa a cubo 32 px ridisegnata 3 volte al secondo attorno all'auto: cielo molto scuro (sRGB) più una macchia calda per ogni lampione o lampada sospesa entro 45/35 m e una colorata per ogni neon entro 30 m, nella direzione vera. La x è specchiata, perché three.js ribalta le mappe a cubo.
+  - 10 usa `window.__nEnv` al posto del cubo notturno fisso.
+  - Di notte il trasparente delle vernici (`__CCM`) passa a `clearcoatRoughness` 0,32, così il riflesso puntiforme della luna non sembra un lampione fisso.
 - **Dettagli di città, riflessi delle auto, onde, gocce (v237).**
   - Riflessi delle luci delle auto sull'asfalto bagnato: `carStreakM` (04), strisce bianche sotto i fari e rosse sotto i fanali posteriori (colore per istanza), dentro `CARBEAM` entro 60 m; intensità `STREAKK`.
   - Facciate: il costruttore in 14 registra in `FACS` le facciate con portoni (12 valori per facciata: estremi, inizio, piano terra, cima, passo della texture, centro, seme). In 14e le fioriere vanno sotto le finestre (alla quota del davanzale ricavata dalla texture: righe a 0,125 e 0,625 del passo verticale, colonne a 0,25 e 0,75 di quello orizzontale); i condizionatori fra una finestra e l'altra. Tutto a istanze.
