@@ -754,7 +754,9 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
       g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,l/3,0,0,w/5,l/3,w/5,0,0,l/3,0],2));g.setIndex([0,2,1,1,2,3,4,5,2,5,3,2,0,4,2,1,3,5]);g.computeVertexNormals();return g;};
     const grp=new THREE.Group();scene.add(grp);const add=(m,sh)=>{m.castShadow=sh!==false;m.receiveShadow=true;grp.add(m);return m;};
     const anim={boats:[],smoke:[],herds:[]};
-    L.forEach(e=>{const k=e[0];try{
+    // (v255) la ferrovia non attraversa più edifici: autogrill, distributori, chiese, torri, ciminiere, gru e cartelloni troppo vicini ai binari non si costruiscono
+    const RAILR={fuel:e=>e[5]==='hw'?70:30,church:()=>26,monu:()=>16,tower:()=>12,chim:()=>12,crane:()=>16,bill:()=>7,sign:()=>4,umbr:()=>4,one:()=>10};
+    L.forEach(e=>{const k=e[0];if(RAILR[k]&&typeof e[1]==='number'&&NW.railNear&&NW.railNear(e[1],e[2],RAILR[k](e)+5))return;try{
       if(k==='church'){const [,x,z,rot,w,l,h,g]=e,G=new THREE.Group();G.position.set(x,g,z);G.rotation.y=-rot;
         const nave=new THREE.Mesh(new THREE.BoxGeometry(l,h,w),plasterM);nave.position.y=h/2;G.add(nave);const rf=new THREE.Mesh(gable(w,l,w*0.4),tileRoofM);rf.position.y=h;G.add(rf);
         const tw=w*0.42,th=h*2.3,tow=new THREE.Mesh(new THREE.BoxGeometry(tw,th,tw),plasterM);tow.position.set(l/2-tw/2,th/2,w/2+tw/2);G.add(tow);
@@ -912,6 +914,8 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
   // (v246) lampioni veri dal pacchetto di modelli (palo in metallo con sbraccio e armatura; lanterna su palo basso per i centri storici)
   // Le parti si fondono in una geometria per materiale, con il piede del palo nell'origine e lo sbraccio verso +x (verso la strada).
   const HDLAMPM=new Set();
+  // (v255) un edificio tocca la ferrovia? (cerchio che lo contiene più 6 m: massicciata, pali della linea aerea)
+  const railHit=ring=>{if(!NW.railNear)return false;const n=ring.length/2;let cx=0,cz=0;for(let q=0;q<n;q++){cx+=ring[q*2];cz+=ring[q*2+1];}cx/=n;cz/=n;let r=0;for(let q=0;q<n;q++)r=Math.max(r,Math.hypot(ring[q*2]-cx,ring[q*2+1]-cz));return !!NW.railNear(cx,cz,r+6);};
   // (v248) materiale dell'ombra negli angoli: nero con trasparenza sfumata (forte contro il muro, nulla a 1,1-1,5 m)
   const AOM=(()=>{const cv=document.createElement('canvas');cv.width=4;cv.height=64;const g=cv.getContext('2d'),gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,'rgba(0,0,0,0.7)');gr.addColorStop(0.2,'rgba(0,0,0,0.42)');gr.addColorStop(0.55,'rgba(0,0,0,0.12)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,4,64);
     const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.flipY=false;return new THREE.MeshBasicMaterial({color:0x000000,map:t,transparent:true,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});})();
@@ -948,24 +952,26 @@ vec3 fieldTint(vec4 f,float dist){float id=f.x;vec3 t=id<.28?vec3(1.):id<.50?vec
     fragmentShader:`uniform float uK;uniform vec3 uC;varying vec2 vU;varying float vD;void main(){float a=uK*(1.0-abs(vU.x*2.0-1.0));a*=a;a*=smoothstep(0.0,0.08,vU.y)*pow(1.0-vU.y,1.4)*(1.0-smoothstep(45.0,70.0,vD))*smoothstep(3.0,8.0,vD);
       a*=0.75+0.25*sin(vU.y*40.0+vD);gl_FragColor=vec4(uC*a,1.0);}`});   /* (v232) cono di luce sotto ogni lampione */
   const lampGlowM=new THREE.PointsMaterial({map:poolTex,size:3.2,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:true,toneMapped:false});
-  function furniture(T){const x0=T.i*TS,z0=T.j*TS,l=segT.get(T.key);if(!l)return;const LP=[],MH=[];
+  function furniture(T){const x0=T.i*TS,z0=T.j*TS,l=segT.get(T.key);if(!l)return;const LP=[],MH=[],LPS=[];if(T.snap)T.snap=T.snap.filter(e=>!e.dt);
     for(let q=0;q<l.length;q+=2){const R=NW.roads[l[q]],i=l[q+1];if(!NW.swRoad(R)||!NW.cityAt(R.X[i],R.Z[i]))continue;const a=R.cum[i],b=R.cum[i+1],L=b-a;if(L<0.5)continue;
       const tx=(R.X[i+1]-R.X[i])/L,tz=(R.Z[i+1]-R.Z[i])/L,nx=-tz,nz=tx;
       for(let s=Math.ceil(a/29)*29;s<b;s+=29){const t=(s-a)/L,x=R.X[i]+tx*(s-a),z=R.Z[i]+tz*(s-a),h=R.Hh[i]+(R.Hh[i+1]-R.Hh[i])*t,sd=((s/29)|0)%2?1:-1;if(NW.nearJ(x,z,13))continue;
-        const lo=R.w/2+Math.min(1.5,(NW.SWW||2.5)*0.55),px=x+nx*sd*lo,pz=z+nz*sd*lo;if(NW.near(px,pz,0.5).some(q=>q.R!==R&&!q.R.t&&q.d<q.R.w/2+0.5)||nearBld(px,pz,0.3))continue;LP.push([px,h+NW.SWH,pz,Math.atan2(nz*sd,-nx*sd),x+nx*sd*(R.w/2-1.0),z+nz*sd*(R.w/2-1.0),h]);addSeg(T,px-0.1,pz,px+0.1,pz);}
+        const lo=R.w/2+Math.min(1.5,(NW.SWW||2.5)*0.55),px=x+nx*sd*lo,pz=z+nz*sd*lo;if(NW.near(px,pz,0.5).some(q=>q.R!==R&&!q.R.t&&q.d<q.R.w/2+0.5)||nearBld(px,pz,0.3))continue;LP.push([px,h+NW.SWH,pz,Math.atan2(nz*sd,-nx*sd),x+nx*sd*(R.w/2-1.0),z+nz*sd*(R.w/2-1.0),h]);addSeg(T,px-0.1,pz,px+0.1,pz);LPS.push(T.segs[T.segs.length-1]);}
       for(let s=Math.ceil((a+17)/43)*43-17;s<b;s+=43){const t=(s-a)/L,x=R.X[i]+tx*(s-a),z=R.Z[i]+tz*(s-a),h=R.Hh[i]+(R.Hh[i+1]-R.Hh[i])*t,sd=((s/43)|0)%2?1:-1;MH.push([x+nx*sd*R.w/4,h+0.06,z+nz*sd*R.w/4]);}}
     const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),V2=new THREE.Vector3(),S1=new THREE.Vector3(1,1,1),UPV=new THREE.Vector3(0,1,0);
-    if(LP.length){const io=new THREE.InstancedMesh(poolG,poolM,LP.length);
+    if(LP.length){const io=new THREE.InstancedMesh(poolG,poolM,LP.length),LPP=LP.map(()=>[]);
       // (v246) nei centri storici lanterne su palo basso, altrove lampioni con lo sbraccio sulla strada (modelli veri, se caricati)
       const KD=LP.map(([x,,z])=>{if(!HDL||!HDL.park)return 0;const C=NW.cityAt(x,z);return C&&Math.hypot(x-C.wx,z-C.wz)<C.r1*0.45?1:0;});
       const HX=k=>KD[k]?0:(HDL&&HDL.street?HDL.hx:1.6),HY=k=>KD[k]?(HDL.park.h-0.35):(HDL&&HDL.street?HDL.hy:7.3);
       if(HDL&&HDL.street){for(const[kind,parts]of[[0,HDL.street],[1,HDL.park]]){if(!parts)continue;const ids=[];KD.forEach((v,k)=>{if(v===kind)ids.push(k);});if(!ids.length)continue;
-          for(const{G,m}of parts){const im=new THREE.InstancedMesh(G,m,ids.length);ids.forEach((k,j)=>{const[x,y,z,rot]=LP[k];Q.setFromAxisAngle(UPV,rot);im.setMatrixAt(j,M4.compose(V.set(x,y,z),Q,S1));});im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;scene.add(im);T.dobj.push(im);if(m.userData.lamp)HDLAMPM.add(m);}}}
-      else{const ip=new THREE.InstancedMesh(lampPoleG,lampPoleM,LP.length),ih=new THREE.InstancedMesh(lampHeadG,lampHeadM,LP.length);LP.forEach(([x,y,z,rot],k)=>{Q.setFromAxisAngle(UPV,rot);M4.compose(V.set(x,y,z),Q,S1);ip.setMatrixAt(k,M4);ih.setMatrixAt(k,M4);});ip.castShadow=true;[ip,ih].forEach(m=>{scene.add(m);T.dobj.push(m);});}
+          for(const{G,m}of parts){const im=new THREE.InstancedMesh(G,m,ids.length);ids.forEach((k,j)=>{const[x,y,z,rot]=LP[k];Q.setFromAxisAngle(UPV,rot);im.setMatrixAt(j,M4.compose(V.set(x,y,z),Q,S1));LPP[k].push([im,j]);});im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;scene.add(im);T.dobj.push(im);if(m.userData.lamp)HDLAMPM.add(m);}}}
+      else{const ip=new THREE.InstancedMesh(lampPoleG,lampPoleM,LP.length),ih=new THREE.InstancedMesh(lampHeadG,lampHeadM,LP.length);LP.forEach(([x,y,z,rot],k)=>{Q.setFromAxisAngle(UPV,rot);M4.compose(V.set(x,y,z),Q,S1);ip.setMatrixAt(k,M4);ih.setMatrixAt(k,M4);LPP[k].push([ip,k],[ih,k]);});ip.castShadow=true;[ip,ih].forEach(m=>{scene.add(m);T.dobj.push(m);});}
       LP.forEach(([x,y,z,rot,gx,gz,gh],k)=>{Q.identity();io.setMatrixAt(k,M4.compose(V.set(gx,gh+0.08,gz),Q,S1));});scene.add(io);T.dobj.push(io);
       {const P=new Float32Array(LP.length*3);LP.forEach(([x,y,z,rot],k)=>{const c=Math.cos(rot),sn=Math.sin(rot);P[k*3]=x+c*HX(k);P[k*3+1]=y+HY(k);P[k*3+2]=z-sn*HX(k);});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));const pt=new THREE.Points(g,lampGlowM);scene.add(pt);T.dobj.push(pt);
         const iv=new THREE.InstancedMesh(VOLGEO,lampVolM,LP.length);iv.renderOrder=4;LP.forEach(([x,y,z,rot,gx,gz,gh],k)=>{const hh=Math.max(3,P[k*3+1]-gh-0.9);M4.compose(V.set(P[k*3],P[k*3+1]-0.05,P[k*3+2]),Q.identity(),V2.set(3.3,hh,3.3));iv.setMatrixAt(k,M4);});iv.computeBoundingSphere&&0;iv.frustumCulled=false;scene.add(iv);T.dobj.push(iv);
         const isr=new THREE.InstancedMesh(streakG,streakM,LP.length);LP.forEach(([x,y,z,rot,gx,gz,gh],k)=>{M4.makeTranslation(P[k*3],gh+0.09,P[k*3+2]);isr.setMatrixAt(k,M4);});isr.frustumCulled=false;isr.renderOrder=3;scene.add(isr);T.dobj.push(isr);
+        // (v255) lampioni che si spezzano a velocità molto alta (oltre ~80 km/h): via il palo, la luce, la chiazza, il cono e il riflesso
+        LP.forEach(([x,y,z],k)=>SNAP.add(T,{dt:1,x,y,z,r:0.25,v0:22,v1:22,heavy:true,parts:[...LPP[k],[io,k,false],[iv,k,false],[isr,k,false]],pts:[[g.attributes.position,k]],seg:LPS[k]}));
         T.lampP=P;T.lampLP=LP;}}
     if(MH.length){const im=new THREE.InstancedMesh(manG,manM,MH.length);MH.forEach(([x,y,z],k)=>im.setMatrixAt(k,M4.compose(V.set(x,y,z),Q.identity(),S1)));scene.add(im);T.dobj.push(im);}}
   const RLS=(NW.J.rails||[]).map(([k,p])=>({k,p})),railT=new Map();RLS.forEach((R,ri)=>{for(let i=0;i<R.p.length/2-1;i++){const k=tk(Math.floor((R.p[i*2]+R.p[i*2+2])/2/TS),Math.floor((R.p[i*2+1]+R.p[i*2+3])/2/TS));let l=railT.get(k);if(!l)railT.set(k,l=[]);l.push(ri,i);}});
@@ -1202,7 +1208,9 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           [1,-1].forEach(sd=>{const px=x+nx*sd*(R.w/2+0.75),pz=z+nz*sd*(R.w/2+0.75),gh=NW.Hg(px,pz);if(gh<h-0.9)return;(sd>0?D:Dl).push(px-x0,Math.max(h-0.9,Math.min(gh,h+0.35))-0.05,pz-z0,ry);});}}   // (v252) il paletto sta sul terreno, non all'altezza della strada
       const put=(arr,geo,mat)=>{const n=arr.length/4;if(!n)return;const im=new THREE.InstancedMesh(geo,mat,n),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),V=new THREE.Vector3(),S1=new THREE.Vector3(1,1,1);
         for(let k=0;k<n;k++){Q.setFromAxisAngle(Y,arr[k*4+3]);V.set(arr[k*4],arr[k*4+1],arr[k*4+2]);M.compose(V,Q,S1);im.setMatrixAt(k,M);}im.position.set(x0,0,z0);im.frustumCulled=false;im.matrixAutoUpdate=false;im.updateMatrix();scene.add(im);T.objs.push(im);};
-      put(D,DELG.r,DELG.m);put(Dl,DELG.l,DELG.m);put(Pst,DELG.p,railM);}
+      put(D,DELG.r,DELG.m);put(Dl,DELG.l,DELG.m);put(Pst,DELG.p,railM);
+      // (v255) i paletti si possono abbattere: piano si piegano, forte volano via
+      {const ims=T.objs.slice(-3);[[D,DELG.r],[Dl,DELG.l]].forEach(([arr,geo])=>{const im=ims.find(o=>o.isInstancedMesh&&o.geometry===geo);if(!im)return;for(let k=0;k<arr.length/4;k++)SNAP.add(T,{x:arr[k*4]+x0,y:arr[k*4+1],z:arr[k*4+2]+z0,r:0.15,v0:1.5,v1:8.5,parts:[[im,k]]});});}}
     yield;
     // bordi strada di campagna: banchina di terra sfumata verso il prato e ciuffi d'erba alta che scorrono ai lati
     if(!QG.lo){const VP=[],VC=[],VA=[],VI=[],TF=[],dens=MOBILE?0.3:1;let __t1=performance.now();
@@ -1500,8 +1508,9 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         for(let s=Math.ceil((a+30)/61)*61-30;s<b;s+=61){{const d=((s+14.5)%87+87)%87;if(d<7||d>80)continue;}const t=(s-a)/L,x=R.X[i]+tx*(s-a),z=R.Z[i]+tz*(s-a);if(NW.nearJ(x,z,12))continue;
           const sd=hsh(l[q],(s|0)+5)<0.5?1:-1,bx=x+nx*sd*(R.w/2+0.4),bz=z+nz*sd*(R.w/2+0.4),h=R.Hh[i]+(R.Hh[i+1]-R.Hh[i])*t+NW.SWH,fr=Math.hypot(x-C.wx,z-C.wz)/(C.r1||800),ind=C.st==='industria'||smogK(x,z)<0.97;
           const dirt=Math.max(0,Math.min(1,Math.max(0,fr-0.3)*1.3+(ind?0.45:0)+(hsh(s|0,l[q]+3)-0.5)*0.3)),ctr=fr<0.3,col=ctr?0x26282a:dirt>0.5?0x5b6a4f:0x2f5a36,sd2=s|0;
-          pb.add(GC,0x55595d,bx,h+0.5,bz,0,0.07,1.0,0.07);pb.add(GC,col,bx,h+0.72,bz,0,0.56,0.7,0.56);pb.add(GC,ctr?0x8a7a52:0x4a4e52,bx,h+1.09,bz,0,0.6,0.05,0.6);
-          if(dirt>0.4&&hsh(sd2,11)<dirt)pb.add(GI,dirt>0.75?0x3a3c3e:0x18191a,bx,h+1.22,bz,sd2,0.62,0.42,0.6);
+          // (v255) il cestino si può urtare e far volare (prima era fisso)
+          loose(T,pb,bx,bz,h,0.35,18,()=>{pb.add(GC,0x55595d,bx,h+0.5,bz,0,0.07,1.0,0.07);pb.add(GC,col,bx,h+0.72,bz,0,0.56,0.7,0.56);pb.add(GC,ctr?0x8a7a52:0x4a4e52,bx,h+1.09,bz,0,0.6,0.05,0.6);
+          if(dirt>0.4&&hsh(sd2,11)<dirt)pb.add(GI,dirt>0.75?0x3a3c3e:0x18191a,bx,h+1.22,bz,sd2,0.62,0.42,0.6);});
           const nl=Math.round(dirt*dirt*9);for(let k=0;k<nl;k++){const a2=hsh(sd2+k,17)*6.283,rr=0.35+hsh(k,sd2)*1.6,lx=bx+Math.cos(a2)*rr,lz=bz+Math.sin(a2)*rr,lc=[0xe9e6df,0xd23a2a,0x2f6fb5,0xf0d040,0x9bc4d8,0x8a6a48][(k+sd2)%6];
             if(k%3===0)pb.add(GC,lc,lx,h+0.035,lz,a2,0.07,0.12,0.07,Math.PI/2);else pb.add(GB,lc,lx,h+0.008,lz,a2,0.12+hsh(k,3)*0.2,0.012,0.09+hsh(k,5)*0.15);}
           if(dirt>0.8&&hsh(sd2,23)<0.5)pb.add(GI,0x161718,bx+nx*sd*0.5+tx*0.6,h+0.22,bz+nz*sd*0.5+tz*0.6,sd2+1,0.7,0.5,0.6);}
@@ -1691,7 +1700,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     // Si cammina lungo ogni via di città, su tutti e due i lati: dove il fronte è libero per almeno 7 m (niente case, strade, piazze, landmark,
     // parcheggi, binari, acqua, centri commerciali) si costruisce un palazzo nuovo largo 8–16 m e profondo 9–14 m, con altezza, colore e tipo
     // di facciata presi dal vicino più prossimo. Dietro restano i cortili. Deterministico (stesso mondo, stesse case); va prima di tutto ciò che usa le case.
-    if(!NW.J.__fill)try{NW.J.__fill=1;const t0=performance.now();malls();const FK='sim_fill_'+[SEED,NW.J.blds.length,NW.roads.length,(NW.J.lms||[]).length,PIAZ.length,'v1'].join('_');let cached=null;try{cached=JSON.parse(localStorage.getItem(FK)||'null');}catch(e){}const MS=MALLS||[];const B=NW.J.blds,G=new Map(),gk=(i,j)=>i*100003+j,GC=40;
+    if(!NW.J.__fill)try{NW.J.__fill=1;const t0=performance.now();malls();const FK='sim_fill2_'+[SEED,NW.J.blds.length,NW.roads.length,(NW.J.lms||[]).length,PIAZ.length,'v1'].join('_');let cached=null;try{cached=JSON.parse(localStorage.getItem(FK)||'null');}catch(e){}const MS=MALLS||[];const B=NW.J.blds,G=new Map(),gk=(i,j)=>i*100003+j,GC=40;
       const addG=(r,bi)=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let q=0;q<r.length;q+=2){a=Math.min(a,r[q]);b=Math.max(b,r[q]);c=Math.min(c,r[q+1]);d=Math.max(d,r[q+1]);}const e=[a,b,c,d,r,bi];for(let i=Math.floor(a/GC);i<=Math.floor(b/GC);i++)for(let j=Math.floor(c/GC);j<=Math.floor(d/GC);j++){const k=gk(i,j);let l=G.get(k);if(!l)G.set(k,l=[]);l.push(e);}};
       B.forEach((b,bi)=>{if(b[3]&&b[3].length>=6)addG(b[3],bi);});
       const inBl=(x,z,m)=>{const l=G.get(gk(Math.floor(x/GC),Math.floor(z/GC)));if(!l)return -1;for(const[a,b,c,d,r,bi]of l){if(x<a-m||x>b+m||z<c-m||z>d+m)continue;if(m>0)return bi;let ins=false;const n=r.length/2;for(let i=0,j=n-1;i<n;j=i++){const xi=r[i*2],zi=r[i*2+1],xj=r[j*2],zj=r[j*2+1];if((zi>z)!=(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)ins=!ins;}if(ins)return bi;}return -1;};
@@ -1709,7 +1718,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
                 let D=12+hsh(ri+k,sd+31)*7;for(;D>=7;D-=1){let ok=true;for(const f of[0,0.5,1])for(const dd of[D*0.5,D]){const x=a.x+fx*f+nx*dd,z=a.z+fz*f+nz*dd;if(bad(x,z)){ok=false;break;}}if(ok)break;}
                 if(D<7){k+=wl;continue;}
                 const p0=[a.x-ux*0.4,a.z-uz*0.4],p1=[b.x+ux*0.4,b.z+uz*0.4],p2=[p1[0]+nx*D,p1[1]+nz*D],p3=[p0[0]+nx*D,p0[1]+nz*D],ring=[...p0,...p1,...p2,...p3];
-                const hs=[p0,p1,p2,p3].map(p=>NW.Hg(p[0],p[1]));if(Math.max(...hs)-Math.min(...hs)>3.5){k+=wl;continue;}
+                const hs=[p0,p1,p2,p3].map(p=>NW.Hg(p[0],p[1]));if(Math.max(...hs)-Math.min(...hs)>3.5){k+=wl;continue;}if(railHit(ring)){k+=wl;continue;}   // (v255) mai sopra la ferrovia
                 const ref=nearBi((a.x+b.x)/2+nx*D/2,(a.z+b.z)/2+nz*D/2),rb=ref>=0?B[ref]:null,C=NW.cityAt(a.x,a.z);
                 let h=rb?rb[0]*(0.85+0.3*hsh(ri,k+77)):(C&&C.r1>800?14:8)+hsh(ri,k)*6;h=Math.max(6.5,Math.min(h,28));
                 const nb=[h,rb?rb[1]:0xd9c49a,Math.min(...hs)-0.3,ring,0,null,0,rb&&rb[7]!=null?rb[7]:0,rb?(rb[8]||1):1];B.push(nb);addG(ring,B.length-1);added++;k+=wl;}}run=[];};
@@ -2251,7 +2260,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       const qSh=y=>{const f=Math.max(0,Math.min(1,(y-qGnd)/11));return 0.7+0.36*f*(2-f);};
       const quad=(G,ax,az,bx,bz,ya,yb,u0,u1,va,vb)=>{const s=G.P.length/3;G.P.push(ax-x0,ya,az-z0,bx-x0,ya,bz-z0,ax-x0,yb,az-z0,bx-x0,yb,bz-z0);G.U.push(u0,va,u1,va,u0,vb,u1,vb);const ka=qSh(ya),kb=qSh(yb);G.C.push(col.r*ka,col.g*ka,col.b*ka,col.r*ka,col.g*ka,col.b*ka,col.r*kb,col.g*kb,col.b*kb,col.r*kb,col.g*kb,col.b*kb);G.I.push(s,s+1,s+2,s+1,s+3,s+2);};
       const tri=(A,Uv,I,pts,uvs)=>{const s=A.length/3;pts.forEach(p=>A.push(p[0]-x0,p[1],p[2]-z0));uvs.forEach(u=>Uv.push(u[0],u[1]));I.push(s,s+1,s+2);};
-      const _bf=bi=>{const b=NW.J.blds[bi],h=b[0],cc=b[1],gnd=b[2],ring=b[3],church=b[4],holes=b[5],mh=b[6]||0,kd=b[7]==null?0:b[7];let roof=b[8]||0;
+      const _bf=bi=>{const b=NW.J.blds[bi],h=b[0],cc=b[1],gnd=b[2],ring=b[3],church=b[4],holes=b[5],mh=b[6]||0,kd=b[7]==null?0:b[7];let roof=b[8]||0;if(railHit(ring))return;   // (v255) niente case attraversate dalla ferrovia
         // un tetto a falde su cinque diventa un tetto piano a terrazza (non in montagna né nei borghi storici)
         if(roof===1&&h>8&&hsh(bi,401)<0.2){const st=(NW.cityAt(ring[0],ring[1])||{}).st;if(st!=='alpino'&&st!=='borgo'&&st!=='arte')roof=0;}const n=ring.length/2;if(n<3)return;
         // (v213) profilo dei paesi: le case basse a quattro lati con tetto piano prendono più spesso il tetto di coppi (non nella capitale né nelle zone industriali)
@@ -2707,7 +2716,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     // lontano: terreno semplificato fino a 7 km
     if(!HIDE&&(n>0||force)){const fi=Math.floor(cx/FS),fj=Math.floor(cz/FS);for(let a=-FR;a<=FR;a++)for(let b=-FR;b<=FR;b++){const i=fi+a,j=fj+b;if(!okTile(i*FS,j*FS,FS))continue;if(!far.has(tk(i,j))){buildFar(i,j);if(!force)break;}}}
     far.forEach((F,k)=>{const fi=Math.floor(cx/FS),fj=Math.floor(cz/FS);if(Math.abs(F.i-fi)>FR+1||Math.abs(F.j-fj)>FR+1){scene.remove(F.m);F.m.geometry.dispose();far.delete(k);}});
-    cullTiles();FARC.update(cx,cz,110*(QG.propD||380)/380);if(GRASS&&started)GRASS.update(dt);
+    cullTiles();SNAP.tick(dt);FARC.update(cx,cz,110*(QG.propD||380)/380);if(GRASS&&started)GRASS.update(dt);
     if(HDT)HDT.update(dt,force);if(!window.__noFuse)FUSE.step();WAVT.value+=dt;WNIGHT.value+=((NIGHT?1:0)-WNIGHT.value)*Math.min(1,dt);WIND.update(dt,camera.position.x,camera.position.y,camera.position.z);SEA.tick();
     // (v192) persone animate ferme (pensiline, tavolini): ognuna ha ~350 ossa ricalcolate a ogni fotogramma. Oltre 110 m non si disegnano
     // (sono alte una decina di pixel), tra 45 e 110 m l'animazione va a un terzo dei fotogrammi.
@@ -2715,6 +2724,33 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       if(d>110){if(m.visible){m.visible=false;ud.away=1;}continue;}if(ud.away){ud.away=0;m.visible=true;}if(!m.visible)continue;
       if(d<45)ud.mixer.update(dt+(ud.acc||0)),ud.acc=0;else{ud.acc=(ud.acc||0)+dt;if(((ud.fc=(ud.fc||0)+1)%3)===0){ud.mixer.update(ud.acc);ud.acc=0;}}}LMX.update(dt);VXW=heavy&&!force?VXW+1:0;if(!heavy||force||VXW>4){VXW=0;VX.update(dt,force);}}
   function segQ(x,z){return bseg.get(tk(Math.floor(x/BC),Math.floor(z/BC)))||[];}
+  // (v255) toglie un solo segmento d'urto (un palo spezzato non ferma più l'auto)
+  function segRemove(s){if(!s)return;for(let a=Math.floor(Math.min(s[0],s[2])/BC);a<=Math.floor(Math.max(s[0],s[2])/BC);a++)for(let b=Math.floor(Math.min(s[1],s[3])/BC);b<=Math.floor(Math.max(s[1],s[3])/BC);b++){const l=bseg.get(tk(a,b));if(l){const p=l.indexOf(s);if(p>=0)l.splice(p,1);}}}
+  // (v255) OGGETTI CHE SI SPEZZANO. Paletti delineatori: piano si piegano e cadono, a velocità media o alta (oltre ~30 km/h) volano via.
+  // Lampioni e semafori: restano solidi, ma a velocità molto alta (oltre ~80 km/h) si spezzano e volano via anche loro, spegnendosi.
+  // Ogni voce: posizione, raggio, soglie, copie da nascondere [gruppo, indice], punti luce da spegnere [attributo, indice], segmento d'urto, mesh da far volare.
+  const SNAP={list:new Map(),fly:[],
+    add(T,e){(T.snap||(T.snap=[])).push(e);},
+    hit(e){const v=Math.abs(pl.vx||0);if(v<e.v0)return false;const L=((pl.T&&pl.T.L)||4.3)/2,W=((pl.T&&pl.T.W)||1.8)/2,fx=Math.cos(pl.h),fz=-Math.sin(pl.h),dx=e.x-pl.x,dz=e.z-pl.z,lx=(dx*fx+dz*fz)*Math.sign(pl.vx||1),lz=Math.abs(-dx*fz+dz*fx);
+      return lz<W+e.r&&lx>-0.3&&lx<L+e.r+v*0.07;},
+    brk(T,e){e.done=true;const v=Math.abs(pl.vx||0),fx=Math.cos(pl.h)*Math.sign(pl.vx||1),fz=-Math.sin(pl.h)*Math.sign(pl.vx||1);const G=new THREE.Group();G.position.set(e.x,e.y,e.z);const inv=new THREE.Matrix4().makeTranslation(-e.x,-e.y,-e.z),MI=new THREE.Matrix4(),MW=new THREE.Matrix4();
+      for(const[im,i,fly]of e.parts){im.getMatrixAt(i,MI);if(fly!==false){MW.multiplyMatrices(im.matrixWorld,MI);const m=new THREE.Mesh(im.geometry,im.material);m.matrixAutoUpdate=false;m.matrix.multiplyMatrices(inv,MW);m.castShadow=true;G.add(m);}
+        MI.makeScale(0,0,0);im.setMatrixAt(i,MI);im.instanceMatrix.needsUpdate=true;}
+      if(e.mk)e.mk(G,inv);
+      if(e.pts)for(const[at,i]of e.pts){at.setY(i,-1e5);at.needsUpdate=true;}if(e.seg)segRemove(e.seg);if(e.onBreak)e.onBreak();
+      scene.add(G);const hard=v>=e.v1;
+      const F={G,t:0,tip:0,ax:fz,az:-fx,vx:hard?fx*v*0.75+(Math.random()-0.5)*3:0,vz:hard?fz*v*0.75+(Math.random()-0.5)*3:0,vy:hard?2+v*0.12+Math.random()*2:0,wtip:hard?3+v*0.25:2.2,spin:hard?(Math.random()-0.5)*8:0,y:e.y,hard};this.fly.push(F);
+      if(e.heavy){pl.vx*=0.86;if(typeof crashSound==='function')crashSound(Math.min(2,v*0.06),'front',0);if(typeof thump==='function')thump(1);}else{pl.vx*=0.995;if(typeof thump==='function')thump(0.25);}},
+    tick(dt){if(!pl||pl.flip)return;const i0=Math.floor(pl.x/TS),j0=Math.floor(pl.z/TS);for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){const T=tiles.get(tk(i0+di,j0+dj));if(!T||!T.snap)continue;
+        for(const e of T.snap){if(e.done)continue;if(Math.abs(e.x-pl.x)>8||Math.abs(e.z-pl.z)>8)continue;if(this.hit(e))this.brk(T,e);}}
+      if(TLSNAP)for(const e of TLSNAP){if(e.done||Math.abs(e.x-pl.x)>8||Math.abs(e.z-pl.z)>8)continue;if(this.hit(e))this.brk(null,e);}
+      for(let q=this.fly.length-1;q>=0;q--){const F=this.fly[q];F.t+=dt;const G=F.G;
+        if(F.hard){F.vy-=9.8*dt;G.position.x+=F.vx*dt;G.position.y+=F.vy*dt;G.position.z+=F.vz*dt;const g=gH(G.position.x,G.position.z);if(G.position.y<g){G.position.y=g;F.vy=F.vy<-2?-F.vy*0.25:0;F.vx*=0.55;F.vz*=0.55;F.spin*=0.5;}}
+        if(F.tip<Math.PI/2*0.96){F.tip=Math.min(Math.PI/2*0.96,F.tip+F.wtip*dt);}else F.wtip=0;
+        G.quaternion.setFromAxisAngle(_snapAx.set(F.ax,0,F.az),F.tip);if(F.spin)G.rotateY(F.spin*F.t);
+        if(F.t>40){scene.remove(G);this.fly.splice(q,1);}}}};
+  const _snapAx=new THREE.Vector3();let TLSNAP=null;
+  window.__snap=SNAP;
   function addDyn(list){const T={segs:[]};list.forEach(q=>addSeg(T,...q));return T;}
   function remDyn(T){T.segs.forEach(s=>{for(let a=Math.floor(Math.min(s[0],s[2])/BC);a<=Math.floor(Math.max(s[0],s[2])/BC);a++)for(let b=Math.floor(Math.min(s[1],s[3])/BC);b<=Math.floor(Math.max(s[1],s[3])/BC);b++){const l=bseg.get(tk(a,b));if(l){const p=l.indexOf(s);if(p>=0)l.splice(p,1);}}});T.segs=[];}
   // ---------- navigatore sulle strade vere ----------
@@ -2877,23 +2913,28 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           {const onR=(x,z)=>!NW.free(x,z,0.6,{sw:true,bld:false,rail:false});let k=0;while(onR(x,z)&&k<14){x-=dz*0.6;z+=dx*0.6;k++;}if(onR(x,z)){x=1e6;z=1e6;}}
           const h=x>1e5?-999:gH(x,z);G.position.set(x,h,z);G.rotation.y=Math.atan2(dz,-dx);
         if(HDTL){C.position.set(0,0,0);C.rotation.set(0,0,0);C.scale.set(1,1,1);G.updateMatrixWorld(true);
-          if(far===1){HDTcL.push([x,z,C.matrixWorld.clone()]);ci++;
+          const sE=x<1e5?{x,y:h,z,r:0.22,v0:22,v1:22,heavy:true,parts:[],heads:[]}:null;
+          if(far===1){const rec=[x,z,C.matrixWorld.clone()];HDTcL.push(rec);ci++;if(sE){sE.rec=rec;sE.body=HDTL.car;}
             for(const H of[HDTL.h3,HDTL.h6]){const L=[0,1,2].map(i=>{C.position.copy(H[i]);C.rotation.set(0,Math.PI/2,0);C.scale.setScalar(HDTL.lr);C.updateMatrixWorld(true);const li=hi*3+i;TLlamp.setMatrixAt(li,C.matrixWorld);TLlamp.setColorAt(li,OFFc);
-                C.position.x+=0.06;C.scale.setScalar(0.55);C.updateMatrixWorld(true);GLM[li]=C.matrixWorld.clone();return li;});L.gi=hi;TLglow.setMatrixAt(hi,GLM[L[0]]);TLglow.setColorAt(hi,OFFc);hi++;T.heads[g].push(L);}}
-          else{HDTpL.push([x,z,C.matrixWorld.clone()]);const L=[0,1].map(i=>{C.position.copy(HDTL.pd[i]);C.rotation.set(0,0,0);C.scale.setScalar(HDTL.lr*1.15);C.updateMatrixWorld(true);const li=pi*2+i;TLped.setMatrixAt(li,C.matrixWorld);TLped.setColorAt(li,OFFc);return li;});pi++;(T.peds||(T.peds=[[],[]]))[g].push(L);}
-          C.scale.set(1,1,1);addSeg(TLsegT,x-0.12,z,x+0.12,z);return;}
+                C.position.x+=0.06;C.scale.setScalar(0.55);C.updateMatrixWorld(true);GLM[li]=C.matrixWorld.clone();return li;});L.gi=hi;TLglow.setMatrixAt(hi,GLM[L[0]]);TLglow.setColorAt(hi,OFFc);if(sE){sE.heads.push(L);L.forEach(li=>sE.parts.push([TLlamp,li,false]));sE.parts.push([TLglow,hi,false]);}hi++;T.heads[g].push(L);}}
+          else{const rec=[x,z,C.matrixWorld.clone()];HDTpL.push(rec);if(sE){sE.rec=rec;sE.body=HDTL.ped;}const L=[0,1].map(i=>{C.position.copy(HDTL.pd[i]);C.rotation.set(0,0,0);C.scale.setScalar(HDTL.lr*1.15);C.updateMatrixWorld(true);const li=pi*2+i;TLped.setMatrixAt(li,C.matrixWorld);TLped.setColorAt(li,OFFc);if(sE)sE.parts.push([TLped,li,false]);return li;});pi++;(T.peds||(T.peds=[[],[]]))[g].push(L);}
+          C.scale.set(1,1,1);addSeg(TLsegT,x-0.12,z,x+0.12,z);
+          // (v255) semaforo che si spezza a velocità molto alta: via il palo vero dalle copie vicine, lanterne e aloni spenti, segmento d'urto tolto
+          if(sE){sE.seg=TLsegT.segs[TLsegT.segs.length-1];sE.onBreak=()=>{sE.rec[3]=1;sE.heads.forEach(L=>L.broken=1);if(window.__tlNear)window.__tlNear();};
+            sE.mk=(Gp,inv)=>{for(const{G,m}of sE.body){const me=new THREE.Mesh(G,m);me.matrixAutoUpdate=false;me.matrix.multiplyMatrices(inv,sE.rec[2]);me.castShadow=true;Gp.add(me);}};(TLSNAP||(TLSNAP=[])).push(sE);}
+          return;}
         C.position.set(0,0,0);C.rotation.set(0,0,0);G.updateMatrixWorld(true);TLpole.setMatrixAt(hi,C.matrixWorld);C.position.set(0,3.1,0);C.updateMatrixWorld(true);TLbox.setMatrixAt(hi,C.matrixWorld);
         const L=[0,1,2].map(i=>{C.position.set(0.2,3.52-i*0.38,0);C.rotation.y=Math.PI/2;C.updateMatrixWorld(true);const li=hi*3+i;TLlamp.setMatrixAt(li,C.matrixWorld);TLlamp.setColorAt(li,OFFc);
           C.position.set(0.24,3.52-i*0.38,0);C.updateMatrixWorld(true);GLM[li]=C.matrixWorld.clone();return li;});L.gi=hi;TLglow.setMatrixAt(hi,GLM[L[0]]);TLglow.setColorAt(hi,OFFc);
         hi++;T.heads[g].push(L);addSeg(TLsegT,x-0.12,z,x+0.12,z);});});
       if(HDTL){TLpole.count=0;TLbox.count=0;[...HDTc,...HDTp].forEach(im=>{im.count=0;im.castShadow=true;im.receiveShadow=true;im.frustumCulled=false;im.matrixAutoUpdate=false;scene.add(im);});TLped.count=pi*2;TLped.frustumCulled=false;scene.add(TLped);
-        let lx=1e9,lz=1e9;const near=(L,ims)=>{const cx=camera.position.x,cz=camera.position.z;const sel=L.filter(e=>Math.abs(e[0]-cx)+Math.abs(e[1]-cz)<420).sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cz)-Math.hypot(b[0]-cx,b[1]-cz)).slice(0,HDTN);
+        let lx=1e9,lz=1e9;const near=(L,ims)=>{const cx=camera.position.x,cz=camera.position.z;const sel=L.filter(e=>!e[3]&&Math.abs(e[0]-cx)+Math.abs(e[1]-cz)<420).sort((a,b)=>Math.hypot(a[0]-cx,a[1]-cz)-Math.hypot(b[0]-cx,b[1]-cz)).slice(0,HDTN);
             ims.forEach(im=>{sel.forEach((e,k)=>im.setMatrixAt(k,e[2]));im.count=sel.length;im.instanceMatrix.needsUpdate=true;});};
         window.__tlNear=()=>{lx=1e9;};window.__tlDbg=()=>({c:HDTc.map(m=>m.count),car:HDTcL.filter(e=>e[0]<1e5).map(e=>[e[0],e[1],e[2].elements[0],e[2].elements[2],e[2].elements[13],e[2].elements[8],e[2].elements[10]]),ped:HDTpL.filter(e=>e[0]<1e5).map(e=>[e[0],e[1],e[2].elements[8],e[2].elements[10],e[2].elements[13]])});setInterval(()=>{const cx=camera.position.x,cz=camera.position.z;if(Math.abs(cx-lx)+Math.abs(cz-lz)<25)return;lx=cx;lz=cz;near(HDTcL,HDTc);near(HDTpL,HDTp);},300);}
       [TLpole,TLbox].forEach(im=>{im.castShadow=true;im.receiveShadow=true;});[TLpole,TLbox,TLlamp,TLglow].forEach(im=>{im.matrixAutoUpdate=false;scene.add(im);});}
     const TLC={R:new THREE.Color(0xff1505).multiplyScalar(2.2),Y:new THREE.Color(0xffa000).multiplyScalar(2.0),G:new THREE.Color(0x00ff60).multiplyScalar(2.0),PG:new THREE.Color(0x40ffc0).multiplyScalar(1.8),off:new THREE.Color(0x141414)};
     window.__tlu=()=>tlUpdate();
-    function tlUpdate(){const cx=camera.position.x,cz=camera.position.z;TLS.forEach(T=>{if(Math.abs(T.x-cx)+Math.abs(T.z-cz)>700)return;[0,1].forEach(g=>{const s=tlState(T,g);if(s===T.st[g])return;T.st[g]=s;T.heads[g].forEach(L=>{TLlamp.setColorAt(L[0],s==='R'?TLC.R:TLC.off);TLlamp.setColorAt(L[1],s==='Y'?TLC.Y:TLC.off);TLlamp.setColorAt(L[2],s==='G'?TLC.G:TLC.off);
+    function tlUpdate(){const cx=camera.position.x,cz=camera.position.z;TLS.forEach(T=>{if(Math.abs(T.x-cx)+Math.abs(T.z-cz)>700)return;[0,1].forEach(g=>{const s=tlState(T,g);if(s===T.st[g])return;T.st[g]=s;T.heads[g].forEach(L=>{if(L.broken)return;TLlamp.setColorAt(L[0],s==='R'?TLC.R:TLC.off);TLlamp.setColorAt(L[1],s==='Y'?TLC.Y:TLC.off);TLlamp.setColorAt(L[2],s==='G'?TLC.G:TLC.off);
         const li=L[s==='R'?0:s==='Y'?1:2];TLglow.setMatrixAt(L.gi,GLM[li]);TLglow.setColorAt(L.gi,TLC[s]);});
         // (v246) pedoni: verde quando le auto di quel gruppo hanno il rosso
         if(T.peds){T.peds[g].forEach(P=>{TLped.setColorAt(P[0],s!=='R'?TLC.R:TLC.off);TLped.setColorAt(P[1],s==='R'?TLC.PG:TLC.off);});TLped.instanceColor&&(TLped.instanceColor.needsUpdate=true);}TLlamp.instanceColor.needsUpdate=true;TLglow.instanceMatrix.needsUpdate=true;TLglow.instanceColor.needsUpdate=true;});});

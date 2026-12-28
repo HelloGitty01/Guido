@@ -122,7 +122,7 @@ function unflip(){if(pl.wat){waterRescue();return;}if(!pl.flip)return;pl.flip=nu
 function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   if(pl.flip){stepFlip(dt);return;}
   if(!pl.flip&&waterStep(dt))return;
-  const P=pl.P,m=P.m,wb=pl.T.L*0.6,a=wb*(1-P.wf),b=wb*P.wf,Iz=m*a*b*1.05,tw=pl.T.W/2-0.15,AID=CFG.aids??1;
+  const P=pl.P,m=P.m,wb=pl.T.L*0.6,a=wb*(1-P.wf),b=wb*P.wf,Iz=m*a*b*1.3,tw=pl.T.W/2-0.15,AID=CFG.aids??1;
   const c0=Math.cos(pl.h),s0=Math.sin(pl.h);
   // le quattro ruote: 0 ant. sx, 1 ant. dx, 2 post. sx, 3 post. dx (x avanti, y a destra)
   const WX=[a,a,-b,-b],WY=[-tw,tw,-tw,tw];
@@ -195,7 +195,7 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   if(fwd&&pl.vx>1)Fdrive-=(1-drive)*[0.12,0.09,0.045][CFG.aids??1]*P.Tmax*ratio/P.rw*(pl.rpm/P.red);}
   if(pl.espCut)Fdrive*=pl.espCut;
   // trasferimenti di carico con la dinamica di molle e ammortizzatori (oscillano, non sono istantanei)
-  const om=2*Math.PI*(P.fq||1.45)*0.95,ze=Math.min(1.2,P.zeta||0.32)*1.15;
+  const om=2*Math.PI*(P.fq||1.45)*0.84,ze=Math.min(1.2,P.zeta||0.32)*1.3;   // (v255) scocca più lenta e più smorzata: l'auto si muove come una massa, non come un guscio
   pl.lx=pl.lx||0;pl.lxv=pl.lxv||0;pl.ly=pl.ly||0;pl.lyv=pl.lyv||0;
   const tx=Math.max(-12,Math.min(12,pl.axR||0)),ty=Math.max(-12,Math.min(12,pl.ayR||0));
   pl.lxv+=(om*om*(tx-pl.lx)-2*ze*om*pl.lxv)*dt;pl.lx+=pl.lxv*dt;
