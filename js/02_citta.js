@@ -29,10 +29,15 @@ function reliefOf(tex,str){if(!tex||!tex.image||!tex.image.getContext||QG.lo)ret
 // (v232) pozzanghere: con la pioggia l'asfalto non diventa lucido tutto uguale, ma a chiazze (rumore in coordinate del mondo):
 // nelle pozze quasi specchio, più scure, senza rilievo; fuori solo un po' più lucido. PUD.value = intensità della pioggia (0…1)
 const PUD={value:0};
+// (v251) le pozzanghere disegnate sono le stesse che sente la fisica: stesso rumore (hash senza seno, identico su scheda grafica e qui) e stessa soglia del disegno
+const _pdH=(x,y)=>{let a=(x*0.1031)%1,b=(y*0.1031)%1,c=a;if(a<0)a+=1;if(b<0)b+=1;c=a;const d=a*(b+33.33)+b*(c+33.33)+c*(a+33.33);a+=d;b+=d;c+=d;const r=((a+b)*c)%1;return r<0?r+1:r;};
+const _pdN=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);let fx=x-i,fy=y-j;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);const a=_pdH(i,j),b=_pdH(i+1,j),c=_pdH(i,j+1),d=_pdH(i+1,j+1);return (a+(b-a)*fx)+((c+(d-c)*fx)-(a+(b-a)*fx))*fy;};
+const _sst=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0)));return t*t*(3-2*t);};
+function puddleAt(x,z){const u=PUD.value;if(u<=0.01)return 0;const n=_pdN(x*0.16,z*0.16)*0.65+_pdN(x*0.53+7.3,z*0.53+7.3)*0.35;return _sst(0.6-0.12*u,0.68-0.12*u,n)*_sst(0.15,0.6,u);}
 function puddleHook(m){if(!m||m.userData.pud)return m;m.userData.pud=1;const ob=m.onBeforeCompile,ck=m.customProgramCacheKey;
   m.onBeforeCompile=function(sh,r){ob.call(this,sh,r);sh.uniforms.uPud=PUD;
     sh.vertexShader='varying vec2 vPw;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvPw=(modelMatrix*vec4(transformed,1.0)).xz;');
-    sh.fragmentShader='uniform float uPud;varying vec2 vPw;\nfloat pdH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat pdN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(pdH(i),pdH(i+vec2(1,0)),f.x),mix(pdH(i+vec2(0,1)),pdH(i+vec2(1,1)),f.x),f.y);}\n'+sh.fragmentShader
+    sh.fragmentShader='uniform float uPud;varying vec2 vPw;\nfloat pdH(vec2 p){vec3 q=fract(vec3(p.xyx)*0.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}\nfloat pdN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(pdH(i),pdH(i+vec2(1,0)),f.x),mix(pdH(i+vec2(0,1)),pdH(i+vec2(1,1)),f.x),f.y);}\n'+sh.fragmentShader
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat pdM=0.0;if(uPud>0.01){float n=pdN(vPw*0.16)*0.65+pdN(vPw*0.53+7.3)*0.35;pdM=smoothstep(0.6-0.12*uPud,0.68-0.12*uPud,n)*smoothstep(0.15,0.6,uPud);roughnessFactor=mix(roughnessFactor,0.04,pdM);diffuseColor.rgb*=1.0-0.35*pdM;}')
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,normalize(vNormal),pdM));');};
   m.customProgramCacheKey=function(){return ck.call(this)+'|pud';};m.needsUpdate=true;return m;}

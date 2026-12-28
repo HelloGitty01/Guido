@@ -154,7 +154,10 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   const ofr=sf=>sf==='asphalt'?1:(P.offroad||1);
   // aderenza ruota per ruota: con due ruote sull'erba o sulla ghiaia l'auto tira da quella parte
   const sfW=[0,1,2,3].map(i=>{const x=pl.x+c0*WX[i]+s0*WY[i],z=pl.z-s0*WX[i]+c0*WY[i];return (i<2?(Math.abs(WY[i])<0.01?sfF:surfaceAt(x,z)):surfaceAt(x,z))||sfR;}).map(sf=>SURF[sf]?sf:'asphalt');pl.surfW=sfW;
-  const muWi=sfW.map(sf=>P.mu*SURF[sf].mu*wf(sf)*ofr(sf));
+  // (v251) acquaplaning: una ruota sulla pozzanghera disegnata perde aderenza, tanto più quanto più si va forte (da ~50 km/h, quasi del tutto oltre i 100):
+  // con le anteriori in acqua lo sterzo si alleggerisce e l'auto va dritta per un attimo; con una sola ruota in acqua tira da quella parte
+  const pdW=[0,1,2,3].map(i=>sfW[i]!=='asphalt'||PUD.value<0.02?0:puddleAt(pl.x+c0*WX[i]+s0*WY[i],pl.z-s0*WX[i]+c0*WY[i])),aqV=Math.max(0,Math.min(1,(Math.abs(pl.vx)-14)/14));pl.aqua=Math.max(...pdW)*aqV;
+  const muWi=sfW.map((sf,i)=>P.mu*SURF[sf].mu*wf(sf)*ofr(sf)*(1-pdW[i]*(0.12+0.72*aqV)));
   const muF=(muWi[0]+muWi[1])/2,muR=(muWi[2]+muWi[3])/2;const rr=(SURF[sfW[0]].rr+SURF[sfW[1]].rr+SURF[sfW[2]].rr+SURF[sfW[3]].rr)/4;
   const sel=pl.sel,fwd=sel==='D',rev=sel==='R',neu=sel==='N';
   if(fwd&&pl.gear>1&&Math.abs(pl.vx)<1.5)pl.gear=1;
@@ -280,6 +283,7 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   pl.espCut=0;pl.espOn=false;
   if(AID>0&&pl.vx>6){const rT0=pl.vx*td/wb,rMax=(muF+muR)/2*G/pl.vx,rT=Math.max(-rMax,Math.min(rMax,rT0)),over=Math.abs(pl.r)-Math.abs(rT)-0.04;
     if(over>0&&(Math.sign(pl.r)!==Math.sign(rT)||Math.abs(pl.r)>Math.abs(rT))){const Fw=Math.min(1,over*5)*(muF+muR)/2*m*G*0.32;rd-=Math.sign(pl.r)*Fw*tw*1.6/Iz;ax-=Fw/m;pl.espCut=0.6;pl.espOn=true;}}
+  if(pl.aqua>0.02)pl.vx-=Math.sign(pl.vx)*Math.min(Math.abs(pl.vx),(pdW[0]+pdW[1]+pdW[2]+pdW[3])*aqV*0.9*dt);   // (v251) l'acqua frena
   if(Math.abs(pl.vx)<0.4&&brake>0.2&&Math.abs(Fdrive)+Math.abs(m*G*Math.sin(pl.slopeP))<Fb){pl.vx*=Math.max(0,1-dt*8);ax=0;}
   pl.vx+=ax*dt;pl.vy+=ay*dt;pl.r+=rd*dt;
   const k=Math.min(1,Math.max(0,(Math.abs(pl.vx)-1.5)/3)),rk=pl.vx*td/wb;

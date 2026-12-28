@@ -3202,6 +3202,10 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           else if(rem<12){const lk=lock.get(node);if(lk&&lk.c!==c&&simT-lk.t<4&&list.includes(lk.c)&&(lk.c.stuckT||0)<4&&c.stuckT<10){gap=Math.min(gap,rem-3);vl=0;c.wait+=dt;}else if(c.stuckT<4||!lk||lk.c===c)lock.set(node,{c,t:simT});}}
         // l'auto del giocatore davanti
         {const fx=c.dx||1,fz=c.dz||0,dx=pl.x-p0(c).x,dz=pl.z-p0(c).z,al=dx*fx+dz*fz,lt=Math.abs(-dx*fz+dz*fx);if(al>0&&al<45&&lt<2.6){gapP=al-((pl.T?pl.T.L:4.3)+c.T.L)/2;gap=Math.min(gap,gapP);vl=Math.max(0,pl.vx);}}
+        // (v251) reazioni al giocatore: clacson se resti fermo al verde davanti; frenata e clacson se gli tagli la strada; in autostrada chi è sulla corsia di sorpasso si sposta se arrivi forte
+        if(gapP<9&&c.v<0.3&&Math.abs(pl.vx)<0.4&&!red&&!(c.hold>0)){c.plW=(c.plW||0)+dt;if(c.plW>2.8+c.react&&c.honkCd<=0){aiHonk(c,0.35);c.plW=0.5;}}else c.plW=0;
+        if(gapP>-1&&gapP<5&&c.v>6&&c.v-Math.max(0,pl.vx)>3&&!(c.cutT>simT)){c.cutT=simT+6;c.brk=0.7;if(c.honkCd<=0)aiHonk(c,0.6);}
+        if(R.o&&R.w>=9&&c.lane===0&&!(c.lcT>0)&&pl.vx>c.v+4){const fx=c.dx||1,fz=c.dz||0,dx=pl.x-p0(c).x,dz=pl.z-p0(c).z,al=dx*fx+dz*fz,lt=Math.abs(-dx*fz+dz*fx);if(al<-6&&al>-90&&lt<2.2){const nl=nLanes(R);if(nl>1){let free=true;for(const o of l){if(o!==c&&o.lane===1&&o.s>c.s-12&&o.s<c.s+20){free=false;break;}}if(free){c.lcSide=1;c.lane=1;c.lcT=4.5;}}}}
         // strisce pedonali: ci si ferma per chi attraversa (e per chi aspetta, se c'è spazio per frenare)
         {const chk=(k,base)=>{const cl=CWE.get(k>>1);if(!cl)return;for(const w of cl){const cs=(k&1)?E[k>>1].len-w.s:w.s,d=base+cs-c.s-c.T.L/2;if(d<0.5||d>38)continue;const cl2=((k&1)?-1:1)*(c.lofs||0),occ=simT-w.occT<0.3&&cl2>w.occA-3&&cl2<w.occB+3,wt=simT-w.waitT<0.3;if(occ||(wt&&d>c.v*c.v/7+3)){gap=Math.min(gap,d-1.6);vl=0;}}};
           chk(c.k,0);if(rem<38&&c.nk!=null)chk(c.nk,rem);}
@@ -3232,10 +3236,13 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         if(c.distract){const D2=c.distract,gd=(D2.o.k===c.k?D2.o.s-c.s:rem+D2.o.s)-(D2.o.T.L+c.T.L)/2;if(gd<45&&!D2.bk&&D2.o.v>3){D2.bk=1;D2.o.brk=1.3+Math.random()*1.2;}gap=1e9;v0=Math.max(v0,c.v+2,12);}
         if(EVT.acc){const ex=EVT.acc.x-p0(c).x,ez=EVT.acc.z-p0(c).z,ed=Math.abs(ex)+Math.abs(ez);if(ed<320)v0=Math.min(v0,3.5+ed*0.035);}
         if(c.hold>0){c.hold-=dt;}
-        const ss=(2.2+c.v*1.3)*c.hw+c.v*(c.v-vl)/(2*Math.sqrt(1.6*2.4)),g=Math.max(0.3,gap);let a=1.6*(1-Math.pow(c.v/Math.max(1,v0),4)-Math.pow(ss/g,2));a=Math.max(-8,Math.min(2.2,a));if(c.hold>0)a=Math.min(a,-3);if(c.brk>0){c.brk-=dt;a=Math.min(a,-6.5);}if(c.distract)a=Math.max(a,0.3);
+        // (v251) ogni mezzo accelera e frena a modo suo: camion e autobus partono piano, i furgoni un po' meno, le auto secondo l'autista; qualcuno frena tardi e forte
+        if(c.am==null){const T=c.T||{};c.am=T.bus?0.75:T.truck?0.8:T.van?1.2:(1.25+Math.random()*0.75)*(c.vk>1.05?1.15:1);c.bc=T.bus||T.truck?1.7:T.van?2.1:2.2+Math.random()*0.8;c.late=!T.bus&&!T.truck&&Math.random()<0.1;if(c.late){c.hw*=0.75;c.bc=3.6;}}
+        const ss=(2.2+c.v*1.3)*c.hw+c.v*(c.v-vl)/(2*Math.sqrt(c.am*c.bc)),g=Math.max(0.3,gap);let a=c.am*(1-Math.pow(c.v/Math.max(1,v0),4)-Math.pow(ss/g,2));a=Math.max(-8,Math.min(c.am*1.35,a));if(c.hold>0)a=Math.min(a,-3);if(c.brk>0){c.brk-=dt;a=Math.min(a,-6.5);}if(c.distract)a=Math.max(a,0.3);
         if(c.v<0.3&&a>0.3){c.rt+=dt;if(c.rt<c.react)a=0;}else if(c.v>1)c.rt=0;
         if(c.v<0.3&&!red&&!(c.hold>0)&&!c.kn&&!c.dbl&&!(lead&&(lead.dbl||lead.bs))&&!c.bs&&gapP>40)c.stuckT+=dt;else if(c.v>1.5)c.stuckT=0;else if(c.v>=0.3)c.stuckT=Math.max(0,c.stuckT-dt*2);
         if(c.stuckT>25&&!camSees(p0(c).x,p0(c).z,150)&&Math.hypot(p0(c).x-pl.x,p0(c).z-pl.z)>45)despQ.push(c);
+        if(a<-5.5&&c.v>7)aiSqueal(c);   // (v251) frenata forte: stridio
         c.v=Math.max(0,c.v+a*dt);if(gap<0.5||!isFinite(c.v))c.v=0;c.a=a;c.s+=c.v*dt;
         if(c.s>=L){unplace(c);const ns=c.s-L,nk=c.nk;c.nk=null;if(lock.get(node)&&lock.get(node).c===c)lock.delete(node);c.pr=turnR(e,dir,E[nk>>1],nk&1);c.pk=c.pr>0?c.k:null;c.plofs=c.lofs;place(c,nk,ns);c.turnSideP=c.turnSide;c.turnT=c.turnSide?1.6:0;c.turnSide=null;
           const R2=NW.roads[E[nk>>1].ri],n2=nLanes(R2);if(n2<2)c.lane=0;else if(nLanes(R)<2)c.lane=n2-1;else c.lane=Math.min(c.lane,n2-1);}
@@ -3243,7 +3250,13 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         // curve raccordate: negli ultimi/primi metri di ogni tratto l'auto segue un arco (curva di Hermite) invece di girare a 90°
         if(c.pk!=null&&c.s<c.pr){const ep=E[c.pk>>1],A=roadPos(ep,c.pk&1,ep.len-c.pr,c.plofs),B=roadPos(e2,c.k&1,c.pr,c.lofs);q=arcPos(A,B,(c.pr+c.s)/(2*c.pr));}
         else{c.pk=null;if(c.nk!=null){const en=E[c.nk>>1],r=turnR(e2,c.k&1,en,c.nk&1),rm=e2.len-c.s;if(r>0&&rm<r){const A=roadPos(e2,c.k&1,e2.len-r,c.lofs),B=roadPos(en,c.nk&1,r,laneOff(NW.roads[en.ri],c));q=arcPos(A,B,(r-rm)/(2*r));}}}
-        if(!q)q=roadPos(e2,c.k&1,c.s,(c.bo||0)+c.lofs+(c.dbl?Math.min(0.8,(c.dblO=(c.dblO||0)+dt*0.5)):(c.dblO=Math.max(0,(c.dblO||0)-dt*0.5))));c.dx=q.dx;c.dz=q.dz;c.mesh.position.set(q.x,q.h+0.02,q.z);{const ty=Math.atan2(-q.dz,q.dx);if(c.yaw==null)c.yaw=ty;let dy=ty-c.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const Lv=(c.T&&c.T.L)||4.2;if(Math.abs(dy)>1.3)c.yaw=ty;else c.yaw+=dy*Math.min(1,dt*Math.max(2.2,(c.v||0)*2.4/Lv+1.2));c.mesh.rotation.y=c.yaw;}   /* (v218) niente scatti ai vertici della strada */
+        if(!q)q=roadPos(e2,c.k&1,c.s,(c.bo||0)+c.lofs+(c.dbl?Math.min(0.8,(c.dblO=(c.dblO||0)+dt*0.5)):(c.dblO=Math.max(0,(c.dblO||0)-dt*0.5))));c.dx=q.dx;c.dz=q.dz;
+        // (v251) traiettoria umana: l'auto non sta mai esattamente al centro (ondeggia piano di qualche decina di cm), in curva taglia verso l'interno; camion e autobus allargano
+        {const T=c.T||{},big=T.bus||T.truck,wa=c.wa??(c.wa=Math.random()*6.28),ww=c.ww??(c.ww=0.08+Math.random()*0.07),amp=(big?0.12:0.28)*Math.min(1,(c.v||0)/6)*(c.dbl||c.bs||c.lotMove?0:1);
+          const yr=c.yr||0,cutT=Math.max(-0.7,Math.min(0.7,(big?-0.05:0.045)*yr*(c.v||0)*Math.min(1,(c.v||0)/5))),off=amp*(Math.sin(simT*ww*6.28+wa)*0.7+Math.sin(simT*ww*2.3*6.28+wa*1.7)*0.3)+cutT;
+          c.lo2=(c.lo2||0)+(off-(c.lo2||0))*Math.min(1,dt*1.5);q.x+=q.dz*c.lo2;q.z-=q.dx*c.lo2;}
+        c.mesh.position.set(q.x,q.h+0.02,q.z);{const ty=Math.atan2(-q.dz,q.dx);if(c.yaw==null)c.yaw=ty;let dy=ty-c.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));const Lv=(c.T&&c.T.L)||4.2;const y0=c.yaw;if(Math.abs(dy)>1.3)c.yaw=ty;else c.yaw+=dy*Math.min(1,dt*Math.max(2.2,(c.v||0)*2.4/Lv+1.2));c.mesh.rotation.y=c.yaw;
+          if(dt>0&&Math.abs(dy)<=1.3){const r=(c.yaw-y0)/dt;c.yr=(c.yr||0)+(r-(c.yr||0))*Math.min(1,dt*5);}else c.yr=0;}   /* (v218) niente scatti ai vertici della strada */
         // in salita e in discesa l'auto segue la pendenza (con un po' di inerzia)
         // vicino al giocatore l'auto poggia sul fondo vero (anche nelle curve raccordate e sui dossi): altezza e pendenza dal muso alla coda, niente auto sospese in discesa
         {let gp=Math.atan(Math.max(-0.3,Math.min(0.3,q.g||0)));const pp=c.mesh.position;if(Math.abs(pp.x-pl.x)<1200&&Math.abs(pp.z-pl.z)<1200){const hl=((c.T&&c.T.L)||4)*0.42;
@@ -3252,7 +3265,14 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
           if(isFinite(hf)&&isFinite(hb)&&Math.abs(hf-hb)<2&&Math.abs((hf+hb)/2-q.h)<0.6){pp.y=(hf+hb)/2+0.02;gp=Math.atan2(hf-hb,2*hl);}}
           // ruote che girano (solo vicino al giocatore, dove si vedono)
           {const ud=c.mesh.userData;if(ud.glb&&ud.wheels&&Math.abs(pp.x-pl.x)+Math.abs(pp.z-pl.z)<160){const a=(c.v||0)*dt/((c.T&&c.T.wr)||0.31);for(const w of ud.wheels){const sp=w.children[0];if(sp&&sp.name==='WSPIN')sp.rotation.z-=a;}}}
-          c.pit=(c.pit||0)+(gp-(c.pit||0))*Math.min(1,dt*6);c.mesh.rotation.z=c.pit;}knock(c,dt);}
+          c.pit=(c.pit||0)+(gp-(c.pit||0))*Math.min(1,dt*6);
+          // (v251) carrozzeria viva: molle e ammortizzatori (beccheggio in frenata e in partenza, rollio in curva), più morbidi su camion, autobus e furgoni; ruote anteriori che sterzano
+          let bp=0,br=0;if(Math.abs(pp.x-pl.x)+Math.abs(pp.z-pl.z)<260&&dt>0){const T=c.T||{},soft=T.bus||T.truck?1.7:T.van?1.35:c.vk>1.06?0.75:1,w0=(T.bus||T.truck?5.5:7.5),ze=0.5,dtt=Math.min(dt,0.05);
+            const tp=Math.max(-0.045,Math.min(0.03,(c.a||0)*0.0042*soft)),tr=Math.max(-0.07,Math.min(0.07,(c.yr||0)*(c.v||0)*0.0105*soft));
+            c.bpv=(c.bpv||0)+(w0*w0*(tp-(c.bp||0))-2*ze*w0*(c.bpv||0))*dtt;c.bp=(c.bp||0)+c.bpv*dtt;c.brv=(c.brv||0)+(w0*w0*(tr-(c.br||0))-2*ze*w0*(c.brv||0))*dtt;c.br=(c.br||0)+c.brv*dtt;bp=c.bp;br=c.br;
+            const ud=c.mesh.userData;if(ud.wheels&&ud.wheels.length>=2){const Lw=((T.L)||4.2)*0.62,st=(c.v||0)>0.4?Math.max(-0.55,Math.min(0.55,Math.atan(Lw*(c.yr||0)/Math.max(1.5,c.v)))):0;c.stA=(c.stA||0)+(st-(c.stA||0))*Math.min(1,dt*6);ud.wheels[0].rotation.y=ud.wheels[1].rotation.y=c.stA;}}
+          else{c.bp=c.br=c.bpv=c.brv=0;}
+          if(c.mesh.rotation.order!=='YZX')c.mesh.rotation.order='YZX';c.mesh.rotation.z=c.pit+bp;c.mesh.rotation.x=br;}knock(c,dt);}
       despQ.forEach(c=>{if(list.includes(c))despawn(c);});while(crashQ.length){const[a,b]=crashQ.pop();crash(a,b);}
       glow();beams();
       tlUpdate();
@@ -3369,7 +3389,10 @@ vec2 gH(vec2 i){vec4 t=texture2D(uHt,(i+.5)/uHN);return vec2((floor(t.r*255.+.5)
 // ombre: le proiettano solo veicoli e persone (v174). Il resto del paesaggio le riceve: l'ombra dell'auto sulla strada resta, ma il passaggio delle ombre
 // non deve più ridisegnare case, alberi e lampioni di tutte le mattonelle
 const SHSWEEP=(()=>{let t=0;const keep=o=>{const u=o.userData||{};return u.shKeep||u.veh||u.role!==undefined||u.glb||u.body||u.tailM||u.mixer||u.human||o===pl.g||o===pl.mesh;};
-  return dt=>{if((t-=dt)>0)return;t=1;for(const o of scene.children){if(o.isLight)continue;if(!keep(o)){if(o.castShadow)o.castShadow=false;if(o.isGroup&&!o.userData.shs){o.userData.shs=1;o.traverse(c=>{c.castShadow=false;});}}}};})();
+  // (v251) oggetti sparsi del mondo (fuori dalle zone: stazioni, ciminiere, insegne, mezzi fermi…): si disegnano fino a una distanza che dipende dalla grandezza
+  // (2 m: 500 m; 10 m: 1,5 km; 40 m: 6 km). Prima arrivavano fino ai 12 km della camera, dentro la nebbia: circa 200 chiamate grafiche sprecate per fotogramma
+  function FARK(o){o.traverse(c=>{if(!c.isMesh||c.isInstancedMesh||c.userData.far!==undefined)return;const g=c.geometry;if(!g)return;if(!g.boundingSphere)g.computeBoundingSphere();const s=c.matrixWorld.getMaxScaleOnAxis(),r=(g.boundingSphere?g.boundingSphere.radius:1)*s;c.userData.far=Math.max(500,Math.min(6000,r*150));});}
+  return dt=>{if((t-=dt)>0)return;t=1;for(const o of scene.children){if(o.isLight)continue;if(!keep(o)){if(o.castShadow)o.castShadow=false;if(o.isGroup&&o.userData.shs&&(FARK.t=(FARK.t||0)+1)%5===0)FARK(o);if(o.isGroup&&!o.userData.shs){o.userData.shs=1;FARK(o);o.traverse(c=>{c.castShadow=false;});}}}};})();
 
 // paesaggio "a manifesto" (v176): case, strade, arredo e terreno lasciano il materiale fisico (PBR, il più caro da disegnare) per uno semplice e opaco.
 // I veicoli e le persone non si toccano. Il nuovo materiale legge le proprietà da quello vecchio (colore, trasparenza, luci notturne restano in sincronia);
