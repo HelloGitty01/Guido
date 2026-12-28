@@ -206,6 +206,14 @@ Il gioco è cresciuto per strati; alcune parti restano nel codice ma non sono pi
   - mai cambiare `sun.castShadow` mentre si gioca: obbliga a ricompilare tutti i materiali (~12 s su HD 4000); tolto dalla qualità automatica;
   - la prova prestazioni non conta i blocchi oltre 1,5 s (asterisco nella tabella).
   Restano: ~190 pezzi grandi con texture per fotogramma (asfalto, marciapiedi, scarpate… uno per materiale e per zona), ~60 cartelli, ~130 pezzi delle auto lontane (10 per modello).
+- **Balconi, terrazze, lastricati, cortili (v245).**
+  - Le nuvolette disegnate (sprite `clouds`) sono nascoste: le nuvole restano quelle del cielo.
+  - `ENT` accetta un colore per elemento (in vertex color) e la forma (`'p'` icosaedro per le piante, `'c'` cilindro).
+  - Materiali nuovi in `ENTM`: `stoneV` (pietra venata con colature), `plant`, `roofkit` (`userData.keep` per non finire nella tavolozza di FUSE).
+  - Balconi: lastra nella tinta della casa con bordo sagomato e mensole; ringhiera fitta (72%) o parapetto; vasi con piante sul 45%.
+  - Terrazze (tetti piani in città, sotto i 45 m): muretto, torrino della scala, serbatoio, condizionatori, antenna; vasi e piante sul 40%. Il materiale `roofM` ha piastrelle col giunto, chiazze, rappezzi di guaina e aloni.
+  - Lastricato (`cityM`): riquadri di 9 m di pietre diverse incorniciati da fasce di granito scuro, rappezzi e aloni.
+  - `__cortili` (14e): negli spazi lastricati liberi, a griglia di 11 m, alberi con la grata, fioriere con cespugli, aiuole col prato, panchine.
 - **Cortina edilizia, comignoli e fumo (v244).**
   - In `VX` (14), subito dopo `malls()`, si cammina lungo ogni via di città (classi 2–7, larghe fino a 18 m), su tutti e due i lati, a passi di 2 m.
   - Dove il fronte sul filo del marciapiede è libero per almeno 7 m si aggiunge un palazzo largo 8–16 m e profondo 7–19 m, con altezza, colore, tipo di facciata e tetto del vicino più prossimo. Un punto non è libero se cade in case, strade con il loro marciapiede, piazze, landmark, aree (parcheggi, parchi), binari, acqua o centri commerciali, oppure su un dislivello di oltre 3,5 m.

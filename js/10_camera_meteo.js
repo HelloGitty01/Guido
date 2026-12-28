@@ -706,7 +706,7 @@ function applyEnv(tick){if(WX==='var')WXV.start();if(!WXV.on)RK=WX==='rain'?1:0;
   {if(window.__smogK&&NW){const sk=1-window.__smogK(camera.position.x,camera.position.z);if(sk>0.01){const k=Math.min(1,sk/0.28);fogN*=1-0.7*k;fogF*=1-0.55*k;fogC=new THREE.Color(fogC).lerp(new THREE.Color(0xa49b8c).multiplyScalar(0.35+0.65*(K.day||0)),0.45*k);}}   /* (v244) nelle zone delle ciminiere l'aria è velata e giallo-grigia */
   const wet=WX==='fog'?1:Math.max(rk,(window.__mistD||0)*0.6);VOLW=WX==='fog'?1.3:0.28+0.72*wet;if(NIGHT){const kk=0.15+0.35*wet;fogN*=1-kk;fogF*=1-kk*0.8;}}   /* (v232) di notte, e più con la pioggia, l'aria è densa: nebbia un po' più vicina e fasci di luce visibili */
    sun.intensity=sunI;sun.color.set(sunC);hemiL.intensity=hemiI;U.uSun.value.copy(SUNOFF).normalize();U.uSunC.value.set(sunC).multiplyScalar(WX==='fog'?0.35:1-0.65*rk);if(!NIGHT&&ENVGEN&&(!tick||(frameN%600===0))){const t=ENVGEN.make(!tick);if(t&&scene.environment!==t)scene.environment=t;}ENVB.sun=sunI;ENVB.hemi=hemiI;ENVB.exp=exp;fog.color.set(fogC);fog.near=fogN*QG.fog*(QG.viewK||1);fog.far=fogF*QG.fog*(QG.viewK||1);scene.background.set(fogC);renderer.toneMappingExposure=exp*GRADE.exp;
-  clouds.forEach(c=>{c.material.color.set(clouds_c);c.visible=WX!=='fog';});
+  clouds.forEach(c=>{c.material.color.set(clouds_c);c.visible=false;});   // (v245) niente più nuvolette disegnate: le nuvole sono quelle del cielo
   HZN.color(fog.color,K.day||0);
   const night=NIGHT;if(chg)facadeMats.forEach(m=>{m.emissive.set(0xffffff);m.emissiveMap=night?litTex:null;m.emissiveIntensity=night?0.85:0;m.needsUpdate=true;});
   headM.emissive.set(0xffd9a0);headM.emissiveIntensity=night?2.5:0;lastNight=NIGHT;
