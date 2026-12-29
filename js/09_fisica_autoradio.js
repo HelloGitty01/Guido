@@ -46,12 +46,16 @@ const RADIO=(()=>{const web=/github\.io$|^localhost$|^127\./.test(location.hostn
   // --- Guido Radio: i brani della stazione in ordine casuale, senza ripetere subito l'ultimo; all'accensione parte sempre un jingle,
   //     poi ogni tanto un jingle fra un brano e l'altro (mai due di fila) ---
   const PL=[{f:'music/radio1.mp3',t:'Broken Radio',a:'mangmaru'},{f:'music/radio2.mp3',t:'Radio Active',a:'BearStockMusic'},{f:'music/radio3.mp3',t:'Radio Jingle',a:'Alex Morgan'},{f:'music/radio4.mp3',t:'Got a Space Shuttle Parked in My Yard',a:'Tim Kraaijvanger'},
-    {f:'music/radio5.mp3',t:"Promessa sull'asfalto"},{f:'music/radio6.mp3',t:'Compass on the Dash'},{f:'music/sigla.mp3',t:'Miles Under the Sun'}];
-  const JG=[{f:'music/jingle1.mp3',t:'Valdovia Drive Time'},{f:'music/jingle2.mp3',t:'Valdovia Calling'}];
+    {f:'music/radio5.mp3',t:"Promessa sull'asfalto"},{f:'music/radio6.mp3',t:'Compass on the Dash'},{f:'music/sigla.mp3',t:'Miles Under the Sun'},
+    {f:'music/valdovia_morning.mp3',t:'Valdovia Morning'},{f:'music/across_valdovia_plains.mp3',t:'Across Valdovia Plains'},{f:'music/bajo_un_manto_azul.mp3',t:'Bajo un manto azul'},
+    {f:'music/confidences_sur_lasphalte.mp3',t:"Confidences sur l'asphalte"},{f:'music/sin_rumbo_fijo.mp3',t:'Sin rumbo fijo'},{f:'music/west_of_the_city_line.mp3',t:'West of the City Line'},
+    {f:'music/valdovia_brucia.mp3',t:'Valdovia brucia'},{f:'music/fino_allalba.mp3',t:"Fino all'alba"},{f:'music/valdovia_at_dawn.mp3',t:'Valdovia at Dawn'}];
+  const JG=[{f:'music/jingle1.mp3',t:'Valdovia Drive Time'},{f:'music/jingle2.mp3',t:'Valdovia Calling'},{f:'music/jingle3.mp3',t:'Valdovia Bound'}];
+  let lastJ=-1;   // (v262) jingle a caso, mai due di fila e mai lo stesso della volta prima
   let order=[],oi=0,duck=1;
   function startPL(){const a=new Audio();a.preload='auto';audio=a;const me=a;let jing=false,first=true;
     const go=()=>{if(audio!==me)return;let tr;
-      if(first||(!jing&&_rnd()<0.45)){first=false;jing=true;tr=JG[(_rnd()*JG.length)|0];}
+      if(first||(!jing&&_rnd()<0.3)){first=false;jing=true;let j;do{j=(_rnd()*JG.length)|0;}while(JG.length>1&&j===lastJ);lastJ=j;tr=JG[j];}
       else{if(jing&&typeof DJB!=='undefined')setTimeout(()=>{if(audio===me)DJB.talk();},1800);jing=false;if(oi>=order.length){const last=order[order.length-1];let o;do{o=PL.map((_,i)=>i).sort(()=>_rnd()-0.5);}while(PL.length>1&&o[0]===last);order=o;oi=0;}tr=PL[order[oi++]];}
       a.src=tr.f;a.volume=vol*duck;window.RADIO_LBL='♪ Guido Radio';if(!paused)a.play().catch(()=>{});tag('♪ Guido Radio · '+(jing?'🎙 ':'')+tr.t+(tr.a?' — '+tr.a:''));};
     a.onended=go;a.onerror=()=>setTimeout(go,600);go();}

@@ -455,3 +455,21 @@ document.querySelectorAll('#tripKind .mode').forEach(b=>b.onclick=()=>{TK.set(b.
 // (v221) casella delle ombre: decise all'avvio, quindi si ricarica
 {const e=document.getElementById('cfgSh');if(e){e.checked=SHON;e.onchange=()=>{CFG.shadows=e.checked;savePrefs();if(confirm('Le ombre cambiano ricaricando Guido. Ricarico adesso?'))location.reload();};}
  const b=document.getElementById('cfgBloom');if(b){b.checked=(MOBILE?CFG.bloom===true:CFG.bloom!==false)&&BLOOM.ok;b.disabled=!BLOOM.ok;b.onchange=()=>{CFG.bloom=b.checked;savePrefs();};}}
+
+// (v262) album "Valdovia Vibes": i file della radio (già con titoli e copertina) impacchettati in uno zip, creato nel browser
+{const TR=[["music/sigla.mp3", "Miles Under the Sun", 1], ["music/valdovia_morning.mp3", "Valdovia Morning", 2], ["music/across_valdovia_plains.mp3", "Across Valdovia Plains", 3], ["music/radio6.mp3", "Compass on the Dash", 4], ["music/radio5.mp3", "Promessa sull'asfalto", 5], ["music/bajo_un_manto_azul.mp3", "Bajo un manto azul", 6], ["music/confidences_sur_lasphalte.mp3", "Confidences sur l'asphalte", 7], ["music/sin_rumbo_fijo.mp3", "Sin rumbo fijo", 8], ["music/west_of_the_city_line.mp3", "West of the City Line", 9], ["music/valdovia_brucia.mp3", "Valdovia brucia", 10], ["music/fino_allalba.mp3", "Fino all'alba", 11], ["music/valdovia_at_dawn.mp3", "Valdovia at Dawn", 12], ["music/jingle1.mp3", "Valdovia Drive Time", 13], ["music/jingle2.mp3", "Valdovia Calling", 14], ["music/jingle3.mp3", "Valdovia Bound", 15]];
+  const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+  const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;};
+  function zip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)),dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate());
+    for(const[name,data]of files){const nm=enc.encode(name),c=crc(data),h=new DataView(new ArrayBuffer(30));
+      h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);h.setUint32(14,c,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+      parts.push(h.buffer,nm,data);const z=new DataView(new ArrayBuffer(46));z.setUint32(0,0x02014b50,true);z.setUint16(4,20,true);z.setUint16(6,20,true);z.setUint16(8,0x0800,true);z.setUint16(10,0,true);z.setUint16(12,dt,true);z.setUint16(14,dd,true);
+      z.setUint32(16,c,true);z.setUint32(20,data.length,true);z.setUint32(24,data.length,true);z.setUint16(28,nm.length,true);z.setUint32(42,off,true);cen.push(z.buffer,nm);off+=30+nm.length+data.length;}
+    const cs=cen.reduce((a,b)=>a+(b.byteLength),0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+    return new Blob([...parts,...cen,e.buffer],{type:'application/zip'});}
+  const b=document.getElementById('albumDl'),n=document.getElementById('albumNote');
+  if(b)b.onclick=async()=>{if(b.disabled)return;b.disabled=true;const files=[];const safe=t=>t.replace(/'/g,' ').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim();
+    try{for(let i=0;i<TR.length;i++){const[f,t,k]=TR[i];n.textContent='preparo '+(i+1)+' di '+TR.length+'…';const r=await fetch(f);if(!r.ok)throw new Error(f);files.push(['Valdovia Vibes/'+String(k).padStart(2,'0')+' - '+safe(t)+'.mp3',new Uint8Array(await r.arrayBuffer())]);}
+      const c=await fetch('img/album_valdovia_vibes.jpg');files.push(['Valdovia Vibes/cover.jpg',new Uint8Array(await c.arrayBuffer())]);
+      const url=URL.createObjectURL(zip(files)),a=document.createElement('a');a.href=url;a.download='Valdovia Vibes - Guido Radio.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);n.textContent='fatto ✓';}
+    catch(e){n.textContent='non riesco a scaricarlo adesso: riprova (serve la connessione)';console.warn(e);}b.disabled=false;};}
