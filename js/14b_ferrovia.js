@@ -109,9 +109,12 @@ const FERR=(()=>{if(!NW||!NW.rail)return null;try{
     // ascissa dell'incrocio lungo la strada
     let cR=0,bd=1e9;const p=at(s,0);for(let k=0;k<R.N-1;k++){const ax=R.X[k],az=R.Z[k],ex=R.X[k+1]-ax,ez=R.Z[k+1]-az,l2=ex*ex+ez*ez||1;let t=((p.x-ax)*ex+(p.z-az)*ez)/l2;t=Math.max(0,Math.min(1,t));const d=Math.hypot(p.x-ax-ex*t,p.z-az-ez*t);if(d<bd){bd=d;cR=R.cum[k]+Math.sqrt(l2)*t;}}
     return {s,ri,R,cR,w:R.w,x:p.x,z:p.z,h:e.h,a:e.a,built:null,close:0,ang:0,closed:false,dyn:null,bellT:0};}).filter(Boolean);
-  function buildLC(C){const G=new THREE.Group(),rx=Math.cos(C.a),rz=Math.sin(C.a),qx=-rz,qz=rx,hw=C.w/2,arms=[],lamps=[];
-    // per ogni lato dei binari (lungo la strada a ±7,5 m) due semibarriere ai due bordi della carreggiata
-    for(const side of[1,-1])for(const edge of[1,-1]){const ox=C.x+rx*side*7.6+qx*edge*(hw+0.7),oz=C.z+rz*side*7.6+qz*edge*(hw+0.7),y=NW.H(ox,oz);
+  function buildLC(C){const G=new THREE.Group(),hw=C.w/2,arms=[],lamps=[];
+    // (v268) pali, croci e semibarriere si dispongono lungo la STRADA (non lungo i binari): con un incrocio obliquo prima finivano in mezzo alla carreggiata.
+    // Direzione della strada all'incrocio e distanza dai binari corretta per l'angolo; ogni palo sta 0,7 m oltre il bordo, e se lì c'è un'altra strada si allontana
+    const R=C.R;let k0=0;for(let k=0;k<R.N-1;k++)if(R.cum[k]<=C.cR)k0=k;const tx0=R.X[k0+1]-R.X[k0],tz0=R.Z[k0+1]-R.Z[k0],tl=Math.hypot(tx0,tz0)||1,rx=tx0/tl,rz=tz0/tl,qx=-rz,qz=rx;
+    const ra=Math.abs(Math.sin(Math.atan2(rz,rx)-C.a))||1,dS=Math.min(16,7.6/Math.max(0.45,ra));
+    for(const side of[1,-1])for(const edge of[1,-1]){let off=hw+0.7,ox=0,oz=0;for(let tr=0;tr<5;tr++){ox=C.x+rx*side*dS+qx*edge*off;oz=C.z+rz*side*dS+qz*edge*off;if(!NW.free||NW.free(ox,oz,0.4,{sw:true,bld:false,rail:false}))break;off+=0.6;}const y=NW.H(ox,oz);
       const post=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.1,2.6,8).translate(0,1.3,0),postM);post.position.set(ox,y,oz);post.castShadow=true;G.add(post);
       const bx=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.9,0.35),new THREE.MeshStandardMaterial({color:0x222222}));bx.position.set(ox,y+0.6,oz);G.add(bx);
       // due luci rosse sulla testata, rivolte alla strada

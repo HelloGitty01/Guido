@@ -291,7 +291,7 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   // controllo di stabilità (profilo Normale), come su un'auto vera: finché l'auto gira come chiede lo sterzo non fa nulla; se gira di più (sovrasterzo, coda che parte)
   // frena una ruota e toglie un po' di gas. La correzione ha la forza che può dare una ruota frenata, non di più: rallenta la rotazione e l'auto, non la raddrizza da sola
   pl.espCut=0;pl.espOn=false;
-  if(AID>0&&pl.vx>6){const rT0=pl.vx*td/wb,rMax=(muF+muR)/2*G/pl.vx,rT=Math.max(-rMax,Math.min(rMax,rT0)),over=Math.abs(pl.r)-Math.abs(rT)-0.04;
+  if(AID>0&&pl.vx>6){const rT0=pl.vx*td/wb,rMax=(muF+muR)/2*G/pl.vx,rT=Math.max(-rMax,Math.min(rMax,rT0)),over=Math.abs(pl.r)-Math.abs(rT)-0.1-0.12*Math.abs(rT);   /* (v268) tolleranza più ampia: prima frenava e tagliava il gas anche per una piccola correzione */
     if(over>0&&(Math.sign(pl.r)!==Math.sign(rT)||Math.abs(pl.r)>Math.abs(rT))){const Fw=Math.min(1,over*5)*(muF+muR)/2*m*G*0.32;rd-=Math.sign(pl.r)*Fw*tw*1.6/Iz;ax-=Fw/m;pl.espCut=0.6;pl.espOn=true;}}
   if(pl.aqua>0.02)pl.vx-=Math.sign(pl.vx)*Math.min(Math.abs(pl.vx),(pdW[0]+pdW[1]+pdW[2]+pdW[3])*aqV*0.9*dt);   // (v251) l'acqua frena
   if(Math.abs(pl.vx)<0.4&&brake>0.2&&Math.abs(Fdrive)+Math.abs(m*G*Math.sin(pl.slopeP))<Fb){pl.vx*=Math.max(0,1-dt*8);ax=0;}

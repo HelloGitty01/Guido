@@ -3197,18 +3197,24 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
        Urto forte (oltre ~20 km/h di velocità relativa nel punto d'urto): impulso tra corpi rigidi e relitti, come gli incidenti.
        Urto leggero: si separano, rimbalzano un poco (spinta laterale "knock") e si fermano; chi ha urtato aspetta che l'altro sia passato. */
     const _cgrid=new Map();
-    function obb(c){const p=c.mesh.position,ry=c.mesh.rotation.y,fx=Math.cos(ry),fz=-Math.sin(ry);return{c,x:p.x,z:p.z,fx,fz,hl:c.T.L/2*0.94,hw:c.T.W/2*0.92};}
+    function obb(c){const p=c.mesh.position,ry=c.mesh.rotation.y,fx=Math.cos(ry),fz=-Math.sin(ry),bg=c.T.bus||c.T.truck;return{c,x:p.x,z:p.z,fx,fz,hl:c.T.L/2*(bg?0.9:0.94),hw:c.T.W/2*(bg?0.82:0.92)};}
     function sat(A,B){let best=1e9,nx=0,nz=0;const D={x:B.x-A.x,z:B.z-A.z};
       for(const[ax,az]of[[A.fx,A.fz],[-A.fz,A.fx],[B.fx,B.fz],[-B.fz,B.fx]]){const ra=A.hl*Math.abs(A.fx*ax+A.fz*az)+A.hw*Math.abs(-A.fz*ax+A.fx*az),rb=B.hl*Math.abs(B.fx*ax+B.fz*az)+B.hw*Math.abs(-B.fz*ax+B.fx*az),d=D.x*ax+D.z*az,o=ra+rb-Math.abs(d);
         if(o<=0)return null;if(o<best){best=o;const sg=d<0?-1:1;nx=ax*sg;nz=az*sg;}}return{pen:best,nx,nz};}
     function aiContacts(dt){_cgrid.clear();const S=[];for(const c of list){if(!c.mesh.visible||c.parked||!c.T)continue;const p=c.mesh.position;if(Math.abs(p.x-pl.x)>320||Math.abs(p.z-pl.z)>320)continue;
-        if(c.waitFor){const o=c.waitFor;if(!list.includes(o)||Math.hypot(o.mesh.position.x-p.x,o.mesh.position.z-p.z)>(c.T.L+o.T.L)/2+3)c.waitFor=null;else c.hold=Math.max(c.hold||0,0.4);}
+        if(c.ghostT>0)c.ghostT-=dt;
+        if(c.waitFor){const o=c.waitFor;c.waitT=(c.waitT||0)+dt;
+          if(!list.includes(o)||Math.hypot(o.mesh.position.x-p.x,o.mesh.position.z-p.z)>(c.T.L+o.T.L)/2+3){c.waitFor=null;c.waitT=0;}
+          // (v268) attesa troppo lunga (incastro, per esempio un autobus che svolta in un incrocio stretto): per qualche secondo i due si ignorano e la colonna riparte
+          else if(c.waitT>4){c.ghost=o;c.ghostT=5;o.ghost=c;o.ghostT=5;c.waitFor=null;c.waitT=0;if(o.waitFor===c){o.waitFor=null;o.waitT=0;}}
+          else c.hold=Math.max(c.hold||0,0.4);}
         const k=((p.x/9)|0)+','+((p.z/9)|0);let a=_cgrid.get(k);if(!a)_cgrid.set(k,a=[]);a.push(c);S.push(c);}
       const seen=new Set();
       for(const c of S){const p=c.mesh.position,cx=(p.x/9)|0,cz=(p.z/9)|0;
         for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=_cgrid.get((cx+i)+','+(cz+j));if(!a)continue;
           for(const o of a){if(o===c)continue;const ia_=c.mesh.id,ib_=o.mesh.id,key=ia_<ib_?ia_*100000+ib_:ib_*100000+ia_;if(seen.has(key))continue;seen.add(key);
             const q=o.mesh.position,r=(c.T.L+o.T.L)/2;if(Math.abs(q.x-p.x)>r||Math.abs(q.z-p.z)>r)continue;
+            if((c.ghostT>0&&c.ghost===o)||(o.ghostT>0&&o.ghost===c))continue;
             const A=obb(c),B=obb(o),h=sat(A,B);if(!h)continue;contact(A,B,h,dt);}}}}
     function contact(A,B,h,dt){const a=A.c,b=B.c,nx=h.nx,nz=h.nz;   // n va da A verso B
       window.__aic=(window.__aic||0)+1;
@@ -3233,9 +3239,51 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         Ka.vx=PA.vx-A.fx*a.v;Ka.vz=PA.vz-A.fz*a.v;Ka.r=Math.max(-1.5,Math.min(1.5,PA.w));Kb.vx=PB.vx-B.fx*b.v;Kb.vz=PB.vz-B.fz*b.v;Kb.r=Math.max(-1.5,Math.min(1.5,PB.w));
         if(vn>1.2){const dc=Math.hypot(px-camera.position.x,pz-camera.position.z);if(dc<120&&simT-(a.bumpT||-9)>1){a.bumpT=simT;crashSound(Math.min(2.5,0.4+vn*0.35)*(1-dc/140),'front',0);}}}
       // chi ha urtato (la faccia anteriore verso l'altro) aspetta che l'altro sia passato; l'altro si ferma un attimo
-      const ia=nx*A.fx+nz*A.fz,ib=-(nx*B.fx+nz*B.fz);const hit=ia>ib?a:b,oth=hit===a?b:a;
-      hit.hold=Math.max(hit.hold||0,1.5);hit.waitFor=oth;oth.hold=Math.max(oth.hold||0,0.6);
+      const big=c=>c.T.bus||c.T.truck;let hit,oth;
+      // (v268) un mezzo grande (autobus, camion) non si ferma per un'auto: è l'auto ad aspettare (in svolta l'autobus occupa anche l'altra corsia)
+      if(big(a)!==big(b)){hit=big(a)?b:a;oth=hit===a?b:a;}else{const ia=nx*A.fx+nz*A.fz,ib=-(nx*B.fx+nz*B.fz);hit=ia>ib?a:b;oth=hit===a?b:a;}
+      if(oth.waitFor===hit){oth.waitFor=null;oth.waitT=0;}   // mai due che si aspettano a vicenda
+      hit.hold=Math.max(hit.hold||0,1.5);if(hit.waitFor!==oth){hit.waitFor=oth;hit.waitT=0;}if(!big(oth)||big(hit))oth.hold=Math.max(oth.hold||0,0.6);
       if(vn>0.6&&(oth.honkCd||0)<=0&&Math.random()<0.7){aiHonk(oth,0.5);oth.honkCd=6;}}
+    /* (v268) fumo dagli scarichi: sbuffi morbidi che escono dal tubo, salgono un poco, si allargano e svaniscono.
+       Benzina: bianchiccio e leggero (si vede di più col freddo, di notte e in accelerazione); diesel: grigiastro e più denso sotto sforzo. Anche il traffico vicino */
+    let EXH=null;
+    function exhInit(){const N=520,g=new THREE.PlaneGeometry(1,1),A=n=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(N),1);a.setUsage(THREE.DynamicDrawUsage);return a;},aO=A(),aR=A(),aG=A();
+      g.setAttribute('aO',aO);g.setAttribute('aR',aR);g.setAttribute('aG',aG);
+      const tex=canvasTex(128,(c,n)=>{c.clearRect(0,0,n,n);for(let i=0;i<18;i++){const a=Math.random()*6.28,r=Math.random()*n*0.18,x=n/2+Math.cos(a)*r,y=n/2+Math.sin(a)*r,R=n*(0.16+Math.random()*0.16),gr=c.createRadialGradient(x,y,0,x,y,R);
+        gr.addColorStop(0,'rgba(255,255,255,.30)');gr.addColorStop(0.6,'rgba(255,255,255,.12)');gr.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=gr;c.fillRect(x-R,y-R,R*2,R*2);}});
+      const mt=new THREE.ShaderMaterial({uniforms:{map:{value:tex},lv:{value:1}},transparent:true,depthWrite:false,
+        vertexShader:`attribute float aO;attribute float aR;attribute float aG;varying vec2 vU;varying float vO;varying float vG;void main(){vec4 c=modelViewMatrix*instanceMatrix*vec4(0.0,0.0,0.0,1.0);float s=length(instanceMatrix[0].xyz);float cr=cos(aR),sr=sin(aR);c.xy+=vec2(position.x*cr-position.y*sr,position.x*sr+position.y*cr)*s;vU=uv;vO=aO;vG=aG;gl_Position=projectionMatrix*c;}`,
+        fragmentShader:`uniform sampler2D map;uniform float lv;varying vec2 vU;varying float vO;varying float vG;void main(){vec4 t=texture2D(map,vU);gl_FragColor=vec4(vec3(vG)*lv,t.a*vO);}`});
+      const m=new THREE.InstancedMesh(g,mt,N);m.count=0;m.frustumCulled=false;m.renderOrder=5;scene.add(m);EXH={m,aO,aR,aG,N,P:[],u:mt.uniforms,acc:new Map()};window.__exh=EXH;}
+    function puff(x,y,z,vx,vz,diesel,k){const E=EXH;if(E.P.length>=E.N)E.P.shift();
+      E.P.push({x,y,z,vx:vx+(Math.random()-0.5)*0.35,vy:0.18+Math.random()*0.22,vz:vz+(Math.random()-0.5)*0.35,t:0,L:(diesel?2.2:1.6)+Math.random()*1.1,s0:0.14+Math.random()*0.06,s1:(diesel?1.9:1.5)+Math.random()*0.7,
+        o:(diesel?0.75:0.45)*k,g:diesel?0.36+Math.random()*0.08:0.9+Math.random()*0.06,r:Math.random()*6.28,w:(Math.random()-0.5)*0.6});}
+    function emitCar(key,mesh,T,v,thr,rpmK,diesel,dual,dt,k0){const E=EXH;let a=E.acc.get(key)||0;
+      const rate=(diesel?5:3.5)+(diesel?26:16)*thr*(0.5+0.5*rpmK)+(v<2?1.5:0);a+=rate*dt;if(a<1){E.acc.set(key,a);return;}
+      const ry=mesh.rotation.y,fx=Math.cos(ry),fz=-Math.sin(ry),p=mesh.position,bx=p.x-fx*(T.L/2+0.05),bz=p.z-fz*(T.L/2+0.05),sz=(T.W/2-0.35),vx=fx*v,vz=fz*v,y=p.y+0.3;
+      const k=k0*(0.7+0.9*thr)*(diesel?(0.8+0.8*thr):1);
+      while(a>=1){a-=1;const sd=dual?(Math.random()<0.5?1:-1):1,px=bx+(-fz)*sz*sd,pz=bz+fx*sz*sd;   // tubo a destra (o due tubi)
+        puff(px,y,pz,vx*0.55-fx*(1.2+thr*1.5),vz*0.55-fz*(1.2+thr*1.5),diesel,k);}E.acc.set(key,a);}
+    function exhTick(dt){if(!EXH)exhInit();const E=EXH;
+      const cold=window.__SEASON==='inverno'||WX==='snow'||WX==='fog'?1.6:NIGHT?1.25:1,lv=NIGHT?0.35:DAYLV<0.5?0.6:1;E.u.lv.value=lv*(WX==='rain'?0.85:1);
+      // la tua auto
+      if(pl.mesh&&pl.eng!=='off'&&!pl.flip&&!pl.wat&&pl.T){const P=pl.P,st=pl.eng==='start';const thr=st?0.9:Math.max(0,pl.thrIn||0),rk=Math.min(1,(pl.rpm||0)/(P.red||6000));
+        emitCar('pl',pl.mesh,pl.T,Math.max(0,pl.vx),thr,rk,!!P.diesel,selKey==='hellcat'||selKey==='wagoneer',dt,cold*(st?2.2:1));}
+      // il traffico vicino (entro 70 m dalla camera)
+      const cx=camera.position.x,cz=camera.position.z;let nC=0;
+      for(const c of list){if(!c.mesh.visible||!c.T)continue;const p=c.mesh.position;if(Math.abs(p.x-cx)>70||Math.abs(p.z-cz)>70)continue;if(++nC>22)break;
+        const T=c.T,dsl=!!(T.bus||T.truck||T.van||/daily|zil|camion|bus|furgone/.test(c.kt||'')),thr=Math.max(0,Math.min(1,(c.a||0)/Math.max(0.5,c.am||1.5)));
+        emitCar(c.mesh.id,c.mesh,T,c.v,thr,Math.min(1,c.v/25),dsl,c.kt==='hellcat',dt,cold*0.85);}
+      if(E.acc.size>200)E.acc.clear();
+      // aggiorna e disegna
+      const M=E.m.instanceMatrix.array,O=E.aO.array,R=E.aR.array,Gc=E.aG.array;let n=0,w=0;
+      for(let i=0;i<E.P.length;i++){const q=E.P[i];q.t+=dt;if(q.t>=q.L)continue;E.P[w++]=q;const u=q.t/q.L;
+        q.vx*=1-dt*1.2;q.vz*=1-dt*1.2;q.vy*=1-dt*0.4;q.x+=q.vx*dt+0.12*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.r+=q.w*dt;
+        const sc=q.s0+(q.s1-q.s0)*Math.sqrt(u),al=q.o*Math.min(1,u*6)*Math.pow(1-u,1.6);
+        const o=n*16;M[o]=sc;M[o+1]=0;M[o+2]=0;M[o+3]=0;M[o+4]=0;M[o+5]=sc;M[o+6]=0;M[o+7]=0;M[o+8]=0;M[o+9]=0;M[o+10]=sc;M[o+11]=0;M[o+12]=q.x;M[o+13]=q.y;M[o+14]=q.z;M[o+15]=1;
+        O[n]=al;R[n]=q.r;Gc[n]=q.g;n++;}
+      E.P.length=w;E.m.count=n;if(n){E.m.instanceMatrix.needsUpdate=true;E.aO.needsUpdate=true;E.aR.needsUpdate=true;E.aG.needsUpdate=true;}}
     function wreckStep(dt){const night=NIGHT||WX!=='clear';
       for(let i=WRECKS.length-1;i>=0;i--){const W=WRECKS[i],M=W.M,fx=Math.cos(W.yaw),fz=-Math.sin(W.yaw);W.t+=dt;
         if(W.phase==='slide'){const sp=Math.hypot(W.vx,W.vz);wreckSlide(W,dt);
@@ -3382,7 +3430,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         {const ud=c.mesh.userData;if(ud.indL&&!c.dbl){const side=c.bs?(c.bs.ph===2?-1:c.bs.ph===1?0:1):c.lcT>2?c.lcSide:c.turnT>0?c.turnSideP:(c.turnSide&&rem<45?c.turnSide:0),on=!!side&&((simT*1.5+(c.k%7)*0.13)%1<0.5);ud.indL.emissiveIntensity=on&&side<0?3:0;ud.indR.emissiveIntensity=on&&side>0?3:0;}}
         {const ud=c.mesh.userData,dark=NIGHT||DAYLV<0.35||WX==='fog'||RK>0.5;c.dark=dark;c.brkL=(c.a<-1.1&&c.v>0.3)||(c.v<0.3&&(red||c.hold>0));if(ud.headM){const v=dark?2.8:0.15;if(ud.headM.emissiveIntensity!==v)ud.headM.emissiveIntensity=v;}if(ud.tailM){const v=c.brkL?2.8:dark?1.0:0.12;if(ud.tailM.emissiveIntensity!==v)ud.tailM.emissiveIntensity=v;}}   /* (v218) fari, luci di posizione e stop del traffico */
         // mai fermi per sempre: dopo un po' si ignorano le precedenze bloccate; se nessuno guarda l'auto sparisce, altrimenti passa piano
-        if(c.stuckT>45){gap=gapP;vl=0;v0=Math.min(v0,3.5);}
+        if(c.stuckT>18){gap=gapP;vl=0;v0=Math.min(v0,3.5);}   /* (v268) prima 45 s: le colonne agli incroci restavano ferme troppo a lungo */
         if(c.distract){const D2=c.distract,gd=(D2.o.k===c.k?D2.o.s-c.s:rem+D2.o.s)-(D2.o.T.L+c.T.L)/2;if(gd<45&&!D2.bk&&D2.o.v>3){D2.bk=1;D2.o.brk=1.3+Math.random()*1.2;}gap=1e9;v0=Math.max(v0,c.v+2,12);}
         if(EVT.acc){const ex=EVT.acc.x-p0(c).x,ez=EVT.acc.z-p0(c).z,ed=Math.abs(ex)+Math.abs(ez);if(ed<320)v0=Math.min(v0,3.5+ed*0.035);}
         if(c.hold>0){c.hold-=dt;}
@@ -3423,7 +3471,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
             const ud=c.mesh.userData;if(ud.wheels&&ud.wheels.length>=2){const Lw=((T.L)||4.2)*0.62,st=(c.v||0)>0.4?Math.max(-0.55,Math.min(0.55,Math.atan(Lw*(c.yr||0)/Math.max(1.5,c.v)))):0;c.stA=(c.stA||0)+(st-(c.stA||0))*Math.min(1,dt*6);ud.wheels[0].rotation.y=ud.wheels[1].rotation.y=c.stA;}}
           else{c.bp=c.br=c.bpv=c.brv=0;}
           if(c.mesh.rotation.order!=='YZX')c.mesh.rotation.order='YZX';c.mesh.rotation.z=c.pit+bp;c.mesh.rotation.x=br;}knock(c,dt);}
-      aiContacts(dt);
+      aiContacts(dt);exhTick(dt);
       despQ.forEach(c=>{if(list.includes(c))despawn(c);});while(crashQ.length){const[a,b]=crashQ.pop();crash(a,b);}
       glow();beams();
       tlUpdate();

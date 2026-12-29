@@ -501,4 +501,4 @@ const PROF=(()=>{let S;try{S=JSON.parse(localStorage.getItem('sim_prof')||'null'
 window.__profili=PROF;
 
 // (v266) gamepad: mantieni la velocità lasciando il gas (attivo di base)
-{const c=document.getElementById('cfgPhold');if(c){c.checked=CFG.phold!==false;c.onchange=()=>{CFG.phold=c.checked;savePrefs();};}}
+

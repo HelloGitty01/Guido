@@ -9,7 +9,7 @@ const CTRL_DEF={keys:{thr:['KeyA',''],brk:['KeyZ',''],cruise:['KeyS',''],crUp:['
 const CTRL_LBL={thr:'Acceleratore',brk:'Freno',cruise:'Regolatore di velocità sì/no',crUp:'Regolatore +5 km/h (lo inserisce se è spento)',crDn:'Regolatore −5 km/h',lim:'Limitatore ai limiti della strada sì/no',left:'Sterzo a sinistra',right:'Sterzo a destra',hb:'Freno a mano',horn:'Clacson',gD:'Marcia D',gR:'Retromarcia R',
   lights:'Fari',view:'Cambia vista',blL:'Freccia sinistra',blR:'Freccia destra',haz:'Quattro frecce',pause:'Pausa',end:'Fine corsa',unflip:'Raddrizza auto',gear:'Cambio D↔R',car:'Cambia auto',radio:'Autoradio (stazione successiva)',radioP:'Autoradio (stazione precedente)',navMute:'Voce del navigatore sì/no',flash:'Lampeggio abbaglianti',volUp:'Volume radio +',volDn:'Volume radio −',map:'Mappa grande',photo:'Scatta una foto (va nell\'Album)',rec:'Registra clip, avvia/ferma (va nell\'Album)',lookL:'Guarda a sinistra (tenere premuto)',lookB:'Guarda dietro (tenere premuto)',lookR:'Guarda a destra (tenere premuto)',ign:'Avviamento / spegnimento del motore',park:'Freno di stazionamento (P) inserito / tolto',wip:'Tergicristalli (automatici / accesi / spenti)',high:'Abbaglianti accesi / spenti',radioPw:'Autoradio accesa / spenta'};
 // ordine in cui i comandi compaiono nelle pagine di assegnazione, raggruppati
-const CTRL_ORD=[['Guida',['ign','park','thr','brk','left','right','hb','gD','gR','gear']],['Regolatore e limitatore',['cruise','crUp','crDn','lim']],['Luci e segnali',['lights','high','flash','haz','blL','blR','wip','horn']],
+const CTRL_ORD=[['Guida',['ign','park','thr','brk','left','right','hb','gD','gR','gear']],['Limitatore',['lim']],['Luci e segnali',['lights','high','flash','haz','blL','blR','wip','horn']],
   ['Visuale',['view','lookL','lookB','lookR','map']],['Autoradio',['radioPw','radio','radioP','volUp','volDn']],['Altro',['photo','rec','unflip','car','pause','end']]];
 let CTRL=JSON.parse(JSON.stringify(CTRL_DEF));
 try{const sv=JSON.parse(localStorage.getItem('sim_ctrl')||'null');if(sv){
@@ -123,7 +123,7 @@ addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPU
     if(A==='unflip'){if(pl.wat)unflip();else if(pl.flip||pl.stuckT>1.5)unflip();else fuelRescue();}
     if(A==='car')cycleCar(1);
     if(A==='radio')RADIO.step(1);if(A==='radioP')RADIO.step(-1);if(A==='navMute')navMute();
-    if(A==='cruise')CRU.toggle();if(A==='crUp')CRU.step(1);if(A==='crDn')CRU.step(-1);if(A==='lim')CRU.limToggle();
+    if(A==='lim')CRU.limToggle();   /* (v268) regolatore tolto: lasciando il gas la velocità si mantiene da sola */
     if(A==='volDn')radioVol((CFG.vol??0.6)-0.1);if(A==='volUp')radioVol((CFG.vol??0.6)+0.1);
     if(A==='end')endRun('fine');
     if(A==='blL')manualBlink(-1);if(A==='blR')manualBlink(1);if(A==='haz')pl.hazard=!pl.hazard;
@@ -270,11 +270,11 @@ addEventListener('blur',()=>{MOUSE.l=MOUSE.r=false;});
 // Limitatore: l'auto non supera da sola il limite della strada (taglia il gas, non frena); gas a fondo per superarlo qualche secondo, per esempio in sorpasso
 // (v266) gamepad: lasciando il gas l'auto mantiene la velocità che aveva (non rallenta); la frenata o il gas di nuovo la riprendono in mano
 const PHOLD={v:0,on:false,I:0,wasT:false,
-  tick(t,b,dt){if(CFG.phold===false||pl.sel!=='D'||pl.park||pl.eng!=='on'){this.on=false;this.wasT=t;return;}
+  tick(t,b,dt){if(pl.sel!=='D'||pl.park||pl.eng!=='on'||pl.ended||pl.flip||pl.wat){this.on=false;this.wasT=t;return;}
     if(b||t||Math.abs(pl.vx)<1.5){if(b)this.on=false;if(t)this.on=false;}
     if(this.wasT&&!t&&!b&&pl.vx>2&&!CRU.on){this.on=true;this.v=pl.vx;this.I=0.05;}
     this.wasT=t;},
-  apply(thr,brk,dt){if(!this.on||CRU.on||pl.inDev!=='pad')return[thr,brk];if(brk>0.05||pl.vx<1.5){this.on=false;return[thr,brk];}
+  apply(thr,brk,dt){if(!this.on||CRU.on)return[thr,brk];if(brk>0.05||pl.vx<1.5){this.on=false;return[thr,brk];}
     const e=this.v-pl.vx;this.I=Math.max(-0.2,Math.min(0.5,this.I+e*0.3*dt));const tc=Math.max(0,Math.min(0.8,0.08+e*0.35+this.I+pl.vx/((pl.P.vmax||160)/3.6)*0.2));
     if(tc>thr)thr=tc;if(e<-1.2&&thr<0.05)brk=Math.max(brk,Math.min(0.3,(-e-1.2)*0.1));return[thr,brk];}};
 const CRU={on:false,v:0,I:0,kick:0,
@@ -293,7 +293,7 @@ const CRU={on:false,v:0,I:0,kick:0,
       if(e<-0.9&&thr<0.05)brk=Math.max(brk,Math.min(0.3,(-e-0.9)*0.1));}   // in discesa frena appena, come i regolatori moderni
     if(CFG.lim&&this.kick<=0&&lim<900){const e=lim/3.6-pl.vx;if(e<1.5)thr=Math.min(thr,Math.max(0,0.12+e*0.3));}
     this.ui();return[thr,brk];},
-  ui(){const hi=document.getElementById('holdInd');if(!hi)return;const t=(this.on?'▶ '+this.v:PHOLD.on&&pl.inDev==='pad'?'▶ '+Math.round(PHOLD.v*3.6)+' (gas lasciato)':'')+(this.on&&CFG.lim?' · ':'')+(CFG.lim?'LIM '+(pl.lastLimit||''):'');
+  ui(){const hi=document.getElementById('holdInd');if(!hi)return;const t=(CFG.lim?'':'')+(CFG.lim?'LIM '+(pl.lastLimit||''):'');
     const on=!!t&&started&&!pl.ended;if(on!==hi._on){hi._on=on;hi.style.display=on?'block':'none';}if(on&&hi.textContent!==t)hi.textContent=t;}};
 function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
   if(CINE.intro){pl.thrIn=0;pl.brkIn=1;pl.steerIn*=0.9;return;}
@@ -312,7 +312,7 @@ function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
     {const L=CP.lever;if(L&&L.mode==='two'){const on=q=>!!q&&(q.t==='b'?B(q.i):((gp.axes[q.i]||0)-(q.rest||0))*q.s>0.5),lp=pl.lvPrev||{},nD=on(L.D),nR=on(L.R);if(nD&&!lp.D)selectGear('D');if(nR&&!lp.R)selectGear('R');pl.lvPrev={D:nD,R:nR};}
       else if(ed('gear')){selectGear(pl.sel==='R'?'D':'R');}}
     if(ed('gD'))selectGear('D');if(ed('gR'))selectGear('R');
-    if(ed('cruise'))CRU.toggle();if(ed('crUp'))CRU.step(1);if(ed('crDn'))CRU.step(-1);if(ed('lim'))CRU.limToggle();
+    if(ed('lim'))CRU.limToggle();
     if(now.horn!==!!prev.horn)setHorn(now.horn);
     if(ed('view'))toggleView();if(ed('lights'))toggleLights();if(ed('haz'))pl.hazard=!pl.hazard;
     if(ed('blL'))manualBlink(-1);if(ed('blR'))manualBlink(1);if(ed('ign'))IGN.press();if(ed('park'))togglePark();if(ed('wip'))wiperMode();if(ed('high'))highBeam();if(ed('radioPw'))RADIO.power();if(ed('unflip')&&(pl.wat||pl.flip||pl.stuckT>1.5))unflip();if(ed('car'))cycleCar(1);if(ed('radio'))RADIO.next();if(ed('radioP'))RADIO.prev();if(ed('navMute'))navMute();if(ed('volUp'))radioVol((CFG.vol??0.6)+0.1);if(ed('volDn'))radioVol((CFG.vol??0.6)-0.1);
@@ -387,6 +387,7 @@ function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
       pl.steerIn-=Math.sign(pl.steerIn)*k;if(Math.abs(pl.steerIn)<0.004)pl.steerIn=0;pl.kbHold=0;
     }
   }
+  if(pl.inDev!=='pad')PHOLD.tick(thr>0.04,brk>0.04,dt);   /* tastiera e touch: stesso comportamento del gamepad */
   {const r0=PHOLD.apply(thr,brk,dt);thr=r0[0];brk=r0[1];const r=CRU.apply(thr,brk,dt);thr=r[0];brk=r[1];}
   pl.thrIn+=((pl.fuel!=null&&pl.fuel<=0&&(CFG.fuel??1))?0-pl.thrIn:(pl.P.gov&&Math.abs(pl.vx)*3.6>pl.P.gov?0:thr)-pl.thrIn)*Math.min(1,dt*(thr>pl.thrIn?3:8));pl.brkIn+=(brk-pl.brkIn)*Math.min(1,dt*(brk>pl.brkIn?4:10));
 }
