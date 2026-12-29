@@ -96,7 +96,7 @@ function drawNavScreen(ck){const g=ck.scv.getContext('2d'),W=512,H=256;g.fillSty
   else{g.font='bold 22px system-ui';g.textAlign='center';g.fillText('Destinazione',420,80);g.font='bold 34px system-ui';g.fillText(Math.round(route.left)+' m',420,130);}
   g.font='16px system-ui';g.fillStyle='#9fc2a8';g.textAlign='center';g.fillText('Arrivo: '+(route.left/1000).toFixed(1)+' km',420,236);
   // stazione radio anche col navigatore attivo
-  g.fillStyle='rgba(8,12,10,.78)';g.fillRect(0,222,330,34);g.fillStyle='#8fb6e0';g.font='19px system-ui';g.textAlign='left';{let t=window.RADIO_LBL||'Radio spenta';while(t.length>4&&g.measureText(t).width>300)t=t.slice(0,-2)+'…';g.fillText(t,12,246);}
+  g.fillStyle='rgba(8,12,10,.78)';g.fillRect(0,222,330,34);g.fillStyle='#8fb6e0';g.font='19px system-ui';g.textAlign='left';if(window.RADIO_TRK){g.fillText('♪',12,246);trackLine(g,32,246,290,'19px system-ui');}else{let t=window.RADIO_LBL||'Radio spenta';while(t.length>4&&g.measureText(t).width>300)t=t.slice(0,-2)+'…';g.fillText(t,12,246);}
   if(CFG.navMute){g.fillStyle='#ffb020';g.textAlign='right';g.fillText('🔇',322,246);}
   ck.stex.needsUpdate=true;}
 function wrapText(g,t,x,y,w){const ws=t.split(' ');let line='',yy=y;ws.forEach(wd=>{const tl=line?line+' '+wd:wd;if(g.measureText(tl).width>w){g.fillText(line,x,yy);line=wd;yy+=20;}else line=tl;});g.fillText(line,x,yy);}

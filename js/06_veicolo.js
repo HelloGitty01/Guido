@@ -151,10 +151,14 @@ function buildCockpit(T,P){
   return {g,spd,spin,tex,cv,stex,scv,gtex,gcv,wipers,wrain,eye:new THREE.Vector3(eyeX,eyeY+lift,drvZ),wsx,model:!!O.model,mirrors:[rm,...sms]};
 }
 
+// (v263) riga del brano in onda: scorre lentamente se non ci sta, più luminosa nei primi 6 secondi
+function trackLine(g,x,y,w,font){const R=window.RADIO_TRK;if(!R)return false;g.save();g.font=font;const tw=g.measureText(R.t).width,age=(performance.now()-R.t0)/1000;
+  g.fillStyle=age<6?'#f2f7fc':'#a9bccf';g.beginPath();g.rect(x,y-40,w,52);g.clip();let ox=0;R.long=tw>w;
+  if(R.long){const gap=60,cyc=tw+gap,sp=38,ph=Math.max(0,age-2)*sp%cyc;ox=-ph;g.fillText(R.t,x+ox+cyc,y);}g.fillText(R.t,x+ox,y);g.restore();return true;}
 function drawScreen(ck,st){
   const g=ck.scv.getContext('2d');const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#0d1622');gr.addColorStop(1,'#05080c');g.fillStyle=gr;g.fillRect(0,0,512,256);
   const d=new Date();g.fillStyle='#e6eef7';g.font='bold 64px system-ui';g.textAlign='left';g.fillText(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),28,90);
-  g.font='26px system-ui';g.fillStyle='#8fb6e0';g.fillText(window.RADIO_LBL||'Radio spenta',30,150);g.fillStyle='#7a8794';g.font='22px system-ui';g.fillText('Limite '+st.limit+' km/h · '+st.km.toFixed(1)+' km',30,200);
+  g.font='26px system-ui';g.fillStyle='#8fb6e0';g.fillText(window.RADIO_LBL||'Radio spenta',30,140);trackLine(g,30,178,285,'24px system-ui');g.fillStyle='#7a8794';g.font='22px system-ui';g.fillText('Limite '+st.limit+' km/h · '+st.km.toFixed(1)+' km',30,220);
   g.strokeStyle='#2f4a66';g.lineWidth=2;g.strokeRect(330,30,150,190);g.fillStyle='#16324f';g.fillRect(332,32,146,186);g.fillStyle='#3b82f6';g.beginPath();g.moveTo(405,140);g.lineTo(395,165);g.lineTo(405,158);g.lineTo(415,165);g.fill();
   ck.stex.needsUpdate=true;
   const q=ck.gcv.getContext('2d');q.fillStyle='#111';q.fillRect(0,0,128,128);q.font='bold 26px system-ui';q.textAlign='center';

@@ -26,7 +26,7 @@ const RADIO=(()=>{const web=/github\.io$|^localhost$|^127\./.test(location.hostn
   let ST=[];const build=()=>{ST=[{n:'Guido Radio',gen:true}].concat(web?user().filter(s=>s&&s.u&&/^https?:\/\//.test(s.u)).map(s=>({n:s.n||'Stazione',u:s.u})):[]);};build();
   let idx=-1,audio=null,gen=null,vol=(typeof CFG!=='undefined'&&typeof CFG.vol==='number')?CFG.vol:0.6,paused=false,tagT=null;
   const tag=t=>{const e=document.getElementById('radioTag');e.textContent=t;e.style.display='block';clearTimeout(tagT);tagT=setTimeout(()=>e.style.display='none',2600);};
-  function stop(){if(audio){audio.pause();audio.removeAttribute('src');audio.load();audio=null;}if(gen){gen.stop();gen=null;}}
+  function stop(){window.RADIO_TRK=null;if(audio){audio.pause();audio.removeAttribute('src');audio.load();audio=null;}if(gen){gen.stop();gen=null;}}
   // --- musica generata: pop allegro in Do, 104 bpm, giro Do-Sol-Lam-Fa ---
   function startGen(){initAudio();if(!AC)return null;const out=AC.createGain();out.gain.value=vol*0.5;out.connect(ACOUT());
     const nb=AC.createBuffer(1,AC.sampleRate*0.5,AC.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
@@ -57,15 +57,15 @@ const RADIO=(()=>{const web=/github\.io$|^localhost$|^127\./.test(location.hostn
     const go=()=>{if(audio!==me)return;let tr;
       if(first||(!jing&&_rnd()<0.3)){first=false;jing=true;let j;do{j=(_rnd()*JG.length)|0;}while(JG.length>1&&j===lastJ);lastJ=j;tr=JG[j];}
       else{if(jing&&typeof DJB!=='undefined')setTimeout(()=>{if(audio===me)DJB.talk();},1800);jing=false;if(oi>=order.length){const last=order[order.length-1];let o;do{o=PL.map((_,i)=>i).sort(()=>_rnd()-0.5);}while(PL.length>1&&o[0]===last);order=o;oi=0;}tr=PL[order[oi++]];}
-      a.src=tr.f;a.volume=vol*duck;window.RADIO_LBL='♪ Guido Radio';if(!paused)a.play().catch(()=>{});tag('♪ Guido Radio · '+(jing?'🎙 ':'')+tr.t+(tr.a?' — '+tr.a:''));};
+      a.src=tr.f;a.volume=vol*duck;window.RADIO_LBL='♪ Guido Radio';window.RADIO_TRK={t:(jing?'🎙 ':'')+tr.t+(tr.a?' — '+tr.a:''),t0:performance.now()};   /* (v263) titolo per lo schermo dell'autoradio */if(!paused)a.play().catch(()=>{});tag('♪ Guido Radio · '+(jing?'🎙 ':'')+tr.t+(tr.a?' — '+tr.a:''));};
     a.onended=go;a.onerror=()=>setTimeout(go,600);go();}
   function play(){stop();const s=ST[idx];window.RADIO_LBL='♪ '+s.n;tag('♪ '+s.n);
     if(s.gen){startPL();return;}
     audio=new Audio();audio.preload='none';audio.src=s.u;audio.volume=vol;const me=audio;
     const fail=()=>{if(audio!==me)return;tag(s.n+': non raggiungibile');setTimeout(()=>{if(audio===me)next();},900);};
     audio.onerror=fail;audio.play().catch(fail);}
-  function next(){idx++;if(idx>=ST.length){idx=-1;stop();window.RADIO_LBL='Radio spenta';tag('Radio spenta');return;}if(!paused)play();else window.RADIO_LBL='♪ '+ST[idx].n;}
-  function prev(){idx--;if(idx<-1)idx=ST.length-1;if(idx===-1){stop();window.RADIO_LBL='Radio spenta';tag('Radio spenta');return;}stop();if(!paused)play();else window.RADIO_LBL='♪ '+ST[idx].n;}
+  function next(){idx++;if(idx>=ST.length){idx=-1;stop();window.RADIO_LBL='Radio spenta';tag('Radio spenta');return;}if(!paused)play();else{window.RADIO_LBL='♪ '+ST[idx].n;window.RADIO_TRK=null;}}
+  function prev(){idx--;if(idx<-1)idx=ST.length-1;if(idx===-1){stop();window.RADIO_LBL='Radio spenta';tag('Radio spenta');return;}stop();if(!paused)play();else{window.RADIO_LBL='♪ '+ST[idx].n;window.RADIO_TRK=null;}}
   return {prev,web,DEF,user,reload(){stop();idx=-1;window.RADIO_LBL='Radio spenta';build();},next,prev,pause(b){if(b===paused)return;paused=b;if(b){if(audio)audio.pause();}else if(idx>=0){if(audio)audio.play().catch(()=>{});else if(!gen)play();}},
     setVol(v){vol=v;if(audio)audio.volume=v*duck;if(gen)gen.vol(v);},duck(on){duck=on?0.28:1;if(audio)audio.volume=vol*duck;},el:()=>audio};
 })();

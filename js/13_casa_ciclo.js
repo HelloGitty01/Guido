@@ -259,7 +259,7 @@ function loop(now){PERF.begin();
     const dmgTot=Math.min(1,(pl.dmg.front+pl.dmg.rear+pl.dmg.left+pl.dmg.right)/2);
     const st={dmg:dmgTot,rpm:pl.rpm,kmh,limit,over,gearTxt,km:pl.km,load:pl.load,slip:pl.slip};
     clusterT-=dt;if(clusterT<=0&&view==='cockpit'&&!roadV){drawCluster(pl.ck,pl.P,st);clusterT=MOBILE?1/12:1/30;}
-    screenT-=dt;if(screenT<=0&&view==='cockpit'&&!roadV){screenT=route?0.15:0.5;if(route)drawNavScreen(pl.ck);else drawScreen(pl.ck,st);}
+    screenT-=dt;if(screenT<=0&&view==='cockpit'&&!roadV){screenT=route?0.15:(window.RADIO_TRK&&window.RADIO_TRK.long)?0.1:0.5;if(route)drawNavScreen(pl.ck);else drawScreen(pl.ck,st);}
     PT.m('regole, cruscotto, schermo auto');RESUME.tick(dt);HZN.tick();try{BIRDS.tick(dt);}catch(e){}AUTOQ.tick(dt);AMB.tick(dt);RAINW.tick(dt);CABS.tick(dt);PCARD.tick(dt);fuelTick(dt);updateBlinker(dt);updateAudio(st);tunnelUpdate(dt);updateCamera(dt);if(DRV)DRV.tick(dt);drawMini(dt);PT.m('camera, audio, minimappa');
     lodT-=dt;if(lodT<=0){lodT=0.5;parked.forEach(c=>c.visible=Math.abs(c.position.x-camera.position.x)+Math.abs(c.position.z-camera.position.z)<420);}
     dashW(limit);document.getElementById('tGear').textContent=pl.sel==='R'?'D':'R';document.getElementById('extSpd').textContent=Math.round(kmh);document.getElementById('extGear').textContent=gearTxt+(over?' · ⚠ limite '+limit:'')+fuelTxt();
