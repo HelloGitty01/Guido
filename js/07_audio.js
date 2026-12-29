@@ -20,10 +20,10 @@ const SNDK={utilitaria:['mini',1],volvo:['berlina',1],wagoneer:['station',1],hel
 const SMETA={mini:{st:2.15},berlina:{st:2.85,stop:1},station:{st:2.45},sportiva:{st:2.85,stop:1},camion:{st:1.55}},SLOOP=[0.4,3.4];
 const SBUF={},SLOAD={};
 // (v260) motore a scoppi (js/scoppi_worklet.js): profilo, avviamento registrato/composto (durata, guadagno), intonazione
-const PCAR={utilitaria:{prof:'l4',start:'lasley',st:2.86,sg:1,pf:1},hellcat:{prof:'v8',start:'phoenix',st:2.91,sg:2.1,pf:1},
+const PCAR={utilitaria:{prof:'l4',start:'lasley',st:2.86,sg:1,pf:1},hellcat:{prof:'mc',start:'phoenix',st:2.91,sg:2.453,pf:1},wagoneer:{prof:'fh',start:'fairheaven',st:2.44,sg:1,pf:1},
   volvo:{prof:'v6',start:'v6',st:2.71,sg:1.035,pf:1},taxi:{prof:'v6',start:'v6',st:2.71,sg:1.035,pf:0.92},
   daily:{prof:'d4',start:'diesel',st:2.72,sg:1.57,pf:1},zil:{prof:'d4',start:'diesel',st:2.72,sg:1.57,pf:0.97}};
-const PCONST={"l4": {"gy": 0.085106, "pul": 0.073895, "asp": 0.122286, "mec": 0.357307, "out": 4.509814}, "v8": {"rms": 0.164026, "asp": 0.226407, "popK": 0.096615, "out": 4.288539}, "v6": {"rms": 0.114896, "asp": 0.25268, "out": 2.896087}, "d4": {"rms": 0.052261, "asp": 0.287891, "sw": 0.436062, "swe": 1.00047, "out": 9.029932}, "b6": {"rms": 0.062874, "asp": 0.206029, "out": 7.422165}},PIDLE={"l4": 0.0825, "v8": 0.2419, "v6": 0.1447, "d4": 0.242, "b6": 0.349};
+const PCONST={"l4": {"gy": 0.085106, "pul": 0.073895, "asp": 0.122286, "mec": 0.357307, "out": 4.509814}, "v8": {"rms": 0.164026, "asp": 0.226407, "popK": 0.096615, "out": 4.288539}, "v6": {"rms": 0.114896, "asp": 0.25268, "out": 2.896087}, "d4": {"rms": 0.052261, "asp": 0.287891, "sw": 0.436062, "swe": 1.00047, "out": 9.029932}, "b6": {"rms": 0.062874, "asp": 0.206029, "out": 7.422165}, "mc": {"rms": 0.152357, "asp": 0.150701, "popK": 0.06176, "out": 4.392258}, "fh": {"rms": 0.221165, "asp": 0.150449, "out": 2.703867}},PIDLE={"l4": 0.0825, "v8": 0.2419, "v6": 0.1447, "d4": 0.242, "b6": 0.349, "mc": 0.2801, "fh": 0.1601};
 const pcar=()=>(AC&&AC.audioWorklet&&CFG.pulse!==false)?PCAR[selKey]:null;
 let GRAINS=null,GRAINP=null;
 function loadGrains(){if(GRAINS)return Promise.resolve(GRAINS);if(GRAINP)return GRAINP;GRAINP=fetch('snd/scoppi.bin').then(r=>r.arrayBuffer()).then(b=>{const a=new Int16Array(b),n=96,L=a.length/n|0,k=0.1992861/32767,G=[];
@@ -196,10 +196,10 @@ const ENGK=c=>{const T=c.T||{};if(T.bus||T.truck||/zil|bus|camion|tir/.test(c.kt
   if(/hellcat|sport|v8/.test(c.kt||''))return{cyl:8,idle:750,red:5200,gb:[0,6,12,19,27,36],eg:1.3,lp:700,ro:0.7};return{cyl:4,idle:850,red:5000,gb:[0,4.5,9,14.5,21,29],eg:1,lp:650,ro:0.6};};
 // (v260) motore a scoppi anche per il traffico: [profilo, intonazione]; null = minimo registrato (TSND)
 const TPROF=c=>{const T=c.T||{},k=c.kt||'';if(T.bus||k==='bus'||T.truck||k==='camion')return['b6',k==='camion'?1.08:1];if(T.van||/daily|zil|furgone|shvan|amb/.test(k))return['d4',k==='zil'?0.97:1];
-  if(k==='hellcat')return['v8',1];if(k==='utilitaria'||k==='miner')return['l4',k==='miner'?1.04:1];if(k==='wagoneer')return null;return['v6',k==='taxi'?0.92:k==='suv'?0.95:1];};
+  if(k==='hellcat')return['mc',1];if(k==='utilitaria'||k==='miner')return['l4',k==='miner'?1.04:1];if(k==='wagoneer')return['fh',1];return['v6',k==='taxi'?0.92:k==='suv'?0.95:1];};
 const PPOOL={};
 function pulseNode(prof){const L=PPOOL[prof]||(PPOOL[prof]=[]);const n=L.pop();if(n)return n;if(!GRAINS||!window.__pwReady)return null;
-  try{const nd=new AudioWorkletNode(AC,'pulse-engine',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1],processorOptions:{prof,idle:prof==='b6'?650:prof==='v8'?700:780,seed:(Math.random()*1e9)|0,C:PCONST[prof]}});
+  try{const nd=new AudioWorkletNode(AC,'pulse-engine',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[1],processorOptions:{prof,idle:prof==='b6'?650:prof==='v8'||prof==='mc'?700:prof==='fh'?620:780,seed:(Math.random()*1e9)|0,C:PCONST[prof]}});
     nd.port.postMessage({grains:GRAINS,gsr:22050});nd._p=prof;return nd;}catch(e){return null;}}
 function pulseFree(v){if(!v.pn2)return;try{v.pn2.port.postMessage({rpm:0,load:0,on:0});v.pn2.disconnect();}catch(e){}(PPOOL[v.pn2._p]||(PPOOL[v.pn2._p]=[])).push(v.pn2);v.pn2=null;}
 function pulsePrep(){if(!AC||!AC.audioWorklet||CFG.pulse===false)return;loadGrains();if(!window.__pwReady&&!window.__pwLoading){window.__pwLoading=1;AC.audioWorklet.addModule('js/scoppi_worklet.js').then(()=>{window.__pwReady=1;}).catch(()=>{});}}

@@ -255,7 +255,7 @@ function loop(now){PERF.begin();
     slowWarn(kmh);
     if(kmh>limit+25){pl.spT=(pl.spT||0)+dt;if(pl.spT>2&&pl.spArm!==false){pl.spArm=false;penalty('velocita');}}else{pl.spT=0;if(kmh<limit+5)pl.spArm=true;}
     if(pl.lic<20&&(pl.km||0)-(pl.cleanKm||0)>=3){pl.cleanKm=pl.km;pl.lic=Math.min(20,pl.lic+2);pl.navMsg='Guida corretta: +2 punti patente ('+pl.lic+'/20)';pl.navMsgT=3;}
-    const gearTxt=pl.sel==='R'?'R':pl.sel==='N'?'N':(Math.abs(pl.vx)<0.3?'D':'D'+pl.gear);
+    const gearTxt=pl.sel==='P'?'P':pl.sel==='R'?'R':pl.sel==='N'?'N':(Math.abs(pl.vx)<0.3?'D':'D'+pl.gear);
     const dmgTot=Math.min(1,(pl.dmg.front+pl.dmg.rear+pl.dmg.left+pl.dmg.right)/2);
     const st={dmg:dmgTot,rpm:pl.rpm,kmh,limit,over,gearTxt,km:pl.km,load:pl.load,slip:pl.slip};
     clusterT-=dt;if(clusterT<=0&&view==='cockpit'&&!roadV){drawCluster(pl.ck,pl.P,st);clusterT=MOBILE?1/12:1/30;}

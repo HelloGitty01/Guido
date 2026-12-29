@@ -11,7 +11,7 @@ function resetPlayer(){
   else{pl.bodyClip=new THREE.Mesh(pl.mesh.userData.body.geometry,clipM);pl.bodyClip.visible=false;pl.mesh.add(pl.bodyClip);
   pl.clipXf=pl.ck.wsx-0.03;pl.clipXr=T.van?-T.L/2+0.6:T.gh[0][0]+0.04;}
   const ln=lanes.find(l=>l.axis==='X'&&l.road===0&&l.d.x===1),p=ln.pos(-70,LANE_OFF);
-  Object.assign(pl,{eng:'off',engT:0,engHint:0,rpmE:0,wh:null,fy:[0,0,0,0],lx:0,lxv:0,ly:0,lyv:0,axR:0,ayR:0,espCut:0,alignK:1,hazard:false,blinkMan:false,blinkArmed:false,flip:null,wat:null,flips:0,tipT:0,skid:false,spinW:0,blink:0,blinkOn:false,blinkT:0,slopeP:0,slopeR:0,terrH:0,camInit:false,lastLimit:0,surfR:'asphalt',x:p.x,z:p.z,h:0,vx:0,vy:0,r:0,delta:0,steerIn:0,thrIn:0,brkIn:0,gear:1,sel:'D',lights:false,steerTgt:0,steerAnalog:false,infr:{rosso:0,contromano:0},inBox:null,infrT:0,infrMsg:'',shiftT:0,rpm:P.idle,revHold:0,ax:0,km:0,hits:0,hitCd:0,overArmed:true,fyF:0,fyR:0,susp:{h:0,hv:0,p:0,pv:0,r:0,rv:0,hF:0},ay:0,dmg:{front:0,rear:0,left:0,right:0},pull:0,pullSign:0,dmgFlash:0,load:0,slip:0,wheelSpin:0});
+  Object.assign(pl,{park:false,eng:'off',engT:0,engHint:0,rpmE:0,wh:null,fy:[0,0,0,0],lx:0,lxv:0,ly:0,lyv:0,axR:0,ayR:0,espCut:0,alignK:1,hazard:false,blinkMan:false,blinkArmed:false,flip:null,wat:null,flips:0,tipT:0,skid:false,spinW:0,blink:0,blinkOn:false,blinkT:0,slopeP:0,slopeR:0,terrH:0,camInit:false,lastLimit:0,surfR:'asphalt',x:p.x,z:p.z,h:0,vx:0,vy:0,r:0,delta:0,steerIn:0,thrIn:0,brkIn:0,gear:1,sel:'D',lights:false,steerTgt:0,steerAnalog:false,infr:{rosso:0,contromano:0},inBox:null,infrT:0,infrMsg:'',shiftT:0,rpm:P.idle,revHold:0,ax:0,km:0,hits:0,hitCd:0,overArmed:true,fyF:0,fyR:0,susp:{h:0,hv:0,p:0,pv:0,r:0,rv:0,hF:0},ay:0,dmg:{front:0,rear:0,left:0,right:0},pull:0,pullSign:0,dmgFlash:0,load:0,slip:0,wheelSpin:0});
   // libera la corsia davanti all'auto
   ln.cars.forEach(c=>{if(c.s>-80&&c.s<-55)c.s=-110;});
   cars.forEach(c=>{if(!c.ln)return;const q=lanePos(c.ln,c.s,c.ln.off);if(Math.hypot(q.x-p.x,q.z-p.z)<9)c.s-=20;});
@@ -199,6 +199,7 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   if(fwd&&pl.vx>1)Fdrive-=(1-drive)*[0.12,0.09,0.045][CFG.aids??1]*P.Tmax*ratio/P.rw*(pl.rpm/P.red);}
   if(pl.espCut)Fdrive*=pl.espCut;
   // (v259) motore spento o in avviamento: niente spinta né freno motore; i giri scendono a zero o seguono il motorino d'avviamento
+  if(pl.park){Fdrive=0;}   /* (v264) in P non spinge */
   if(pl.eng&&pl.eng!=='on'){Fdrive=0;const du=IGN.dur(),tg=pl.eng==='start'?(pl.engT>du-0.45?P.idle*1.25:230):0,r0=pl.rpmE??0;pl.rpmE=r0+(tg-r0)*Math.min(1,dt*(tg>r0?6:2.5));pl.rpm=pl.rpmE;}else pl.rpmE=pl.rpm;
   // trasferimenti di carico con la dinamica di molle e ammortizzatori (oscillano, non sono istantanei)
   const om=2*Math.PI*(P.fq||1.45)*0.84,ze=Math.min(1.2,P.zeta||0.32)*1.3;   // (v255) scocca più lenta e più smorzata: l'auto si muove come una massa, non come un guscio
@@ -292,6 +293,7 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   if(pl.aqua>0.02)pl.vx-=Math.sign(pl.vx)*Math.min(Math.abs(pl.vx),(pdW[0]+pdW[1]+pdW[2]+pdW[3])*aqV*0.9*dt);   // (v251) l'acqua frena
   if(Math.abs(pl.vx)<0.4&&brake>0.2&&Math.abs(Fdrive)+Math.abs(m*G*Math.sin(pl.slopeP))<Fb){pl.vx*=Math.max(0,1-dt*8);ax=0;}
   pl.vx+=ax*dt;pl.vy+=ay*dt;pl.r+=rd*dt;
+  if(pl.park&&simT-(pl.hitK??-9)>1){const k=Math.max(0,1-dt*(Math.abs(pl.vx)<0.8?12:3));pl.vx*=k;pl.vy*=k;}   /* (v264) freno di parcheggio: le ruote restano ferme */
   if(pl.eng&&pl.eng!=='on'&&Math.abs(pl.vx)<0.6&&simT-(pl.hitK??-9)>1){const k=Math.max(0,1-dt*10);pl.vx*=k;pl.vy*=k;}   /* (v259) a motore spento il cambio è in P: l'auto non scivola via */
   const k=Math.min(1,Math.max(0,(Math.abs(pl.vx)-1.5)/3)),rk=pl.vx*td/wb;
   if(simT-(pl.hitK??-9)<2.5&&k<1){const g=(muF+muR)/2*G*dt,dvy=pl.vy-rk*b,dr=pl.r-rk,vy2=rk*b+Math.sign(dvy)*Math.max(0,Math.abs(dvy)-g*0.9),r2=rk+Math.sign(dr)*Math.max(0,Math.abs(dr)-g*2.2/wb);

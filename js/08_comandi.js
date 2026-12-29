@@ -3,13 +3,13 @@
 const keys={};
 // ================= COMANDI RIMAPPABILI (tastiera e gamepad) =================
 const CTRL_DEF={keys:{thr:['KeyA','ArrowUp'],brk:['KeyZ','ArrowDown'],cruise:['KeyS',''],crUp:['KeyW',''],crDn:['KeyB',''],lim:['KeyI',''],left:['Comma','ArrowLeft'],right:['Period','ArrowRight'],hb:['Space',''],horn:['KeyH',''],
-    gD:['KeyD',''],gR:['KeyR',''],lights:['KeyL',''],view:['KeyC',''],blL:['KeyQ',''],blR:['KeyE',''],haz:['KeyX',''],pause:['KeyP',''],end:['KeyF',''],unflip:['Enter',''],car:['KeyV',''],radio:['KeyM',''],radioP:['KeyN',''],navMute:['KeyU',''],flash:['KeyG',''],volUp:['Equal','NumpadAdd'],volDn:['Minus','NumpadSubtract'],map:['Tab','KeyT'],photo:['KeyO',''],rec:['KeyJ',''],lookL:['Digit1','Numpad4'],lookB:['Digit2','Numpad2'],lookR:['Digit3','Numpad6'],ign:['KeyK','']},
+    gD:['KeyD',''],gR:['KeyR',''],lights:['KeyL',''],view:['KeyC',''],blL:['KeyQ',''],blR:['KeyE',''],haz:['KeyX',''],pause:['KeyP',''],end:['KeyF',''],unflip:['Enter',''],car:['KeyV',''],radio:['KeyM',''],radioP:['KeyN',''],navMute:['KeyU',''],flash:['KeyG',''],volUp:['Equal','NumpadAdd'],volDn:['Minus','NumpadSubtract'],map:['Tab','KeyT'],photo:['KeyO',''],rec:['KeyJ',''],lookL:['Digit1','Numpad4'],lookB:['Digit2','Numpad2'],lookR:['Digit3','Numpad6'],ign:['KeyK',''],park:['KeyY','']},
   pad:{steer:{a:0,s:1},pedal:{mode:'trig',a:'auto',s:-1},look:{a:-1,auto:1},thrA:{a:-1,rest:0,full:1},brkA:{a:-1,rest:0,full:1},
-    btn:{cruise:-1,crUp:12,crDn:13,lim:-1,gD:-1,gR:-1,radioP:-1,navMute:-1,gear:5,horn:4,view:0,lights:3,haz:2,blL:14,blR:15,hb:1,unflip:1,car:-1,radio:-1,flash:-1,volUp:-1,volDn:-1,map:-1,photo:-1,rec:-1,lookL:-1,lookB:-1,lookR:-1,ign:8}}};
+    btn:{cruise:-1,crUp:12,crDn:13,lim:-1,gD:-1,gR:-1,radioP:-1,navMute:-1,gear:5,horn:4,view:0,lights:3,haz:2,blL:14,blR:15,hb:1,unflip:1,car:-1,radio:-1,flash:-1,volUp:-1,volDn:-1,map:-1,photo:-1,rec:-1,lookL:-1,lookB:-1,lookR:-1,ign:8,park:10}}};
 const CTRL_LBL={thr:'Acceleratore',brk:'Freno',cruise:'Regolatore di velocità sì/no',crUp:'Regolatore +5 km/h (lo inserisce se è spento)',crDn:'Regolatore −5 km/h',lim:'Limitatore ai limiti della strada sì/no',left:'Sterzo a sinistra',right:'Sterzo a destra',hb:'Freno a mano',horn:'Clacson',gD:'Marcia D',gR:'Retromarcia R',
-  lights:'Fari',view:'Cambia vista',blL:'Freccia sinistra',blR:'Freccia destra',haz:'Quattro frecce',pause:'Pausa',end:'Fine corsa',unflip:'Raddrizza auto',gear:'Cambio D↔R',car:'Cambia auto',radio:'Autoradio (stazione successiva)',radioP:'Autoradio (stazione precedente)',navMute:'Voce del navigatore sì/no',flash:'Lampeggio abbaglianti',volUp:'Volume radio +',volDn:'Volume radio −',map:'Mappa grande',photo:'Scatta una foto (va nell\'Album)',rec:'Registra clip, avvia/ferma (va nell\'Album)',lookL:'Guarda a sinistra (tenere premuto)',lookB:'Guarda dietro (tenere premuto)',lookR:'Guarda a destra (tenere premuto)',ign:'Avviamento / spegnimento del motore'};
+  lights:'Fari',view:'Cambia vista',blL:'Freccia sinistra',blR:'Freccia destra',haz:'Quattro frecce',pause:'Pausa',end:'Fine corsa',unflip:'Raddrizza auto',gear:'Cambio D↔R',car:'Cambia auto',radio:'Autoradio (stazione successiva)',radioP:'Autoradio (stazione precedente)',navMute:'Voce del navigatore sì/no',flash:'Lampeggio abbaglianti',volUp:'Volume radio +',volDn:'Volume radio −',map:'Mappa grande',photo:'Scatta una foto (va nell\'Album)',rec:'Registra clip, avvia/ferma (va nell\'Album)',lookL:'Guarda a sinistra (tenere premuto)',lookB:'Guarda dietro (tenere premuto)',lookR:'Guarda a destra (tenere premuto)',ign:'Avviamento / spegnimento del motore',park:'Freno di parcheggio (P) inserito / tolto'};
 // ordine in cui i comandi compaiono nelle pagine di assegnazione, raggruppati
-const CTRL_ORD=[['Guida',['ign','thr','brk','left','right','hb','gD','gR','gear']],['Regolatore e limitatore',['cruise','crUp','crDn','lim']],['Luci e segnali',['blL','blR','haz','lights','flash','horn']],
+const CTRL_ORD=[['Guida',['ign','park','thr','brk','left','right','hb','gD','gR','gear']],['Regolatore e limitatore',['cruise','crUp','crDn','lim']],['Luci e segnali',['blL','blR','haz','lights','flash','horn']],
   ['Visuale',['view','lookL','lookB','lookR','map']],['Autoradio',['radio','radioP','volUp','volDn']],['Altro',['photo','rec','unflip','car','pause','end']]];
 let CTRL=JSON.parse(JSON.stringify(CTRL_DEF));
 try{const sv=JSON.parse(localStorage.getItem('sim_ctrl')||'null');if(sv){Object.assign(CTRL.keys,sv.keys||{});if(sv.pad){Object.assign(CTRL.pad,sv.pad);CTRL.pad.btn=Object.assign({},CTRL_DEF.pad.btn,sv.pad.btn||{});}}}catch(e){}
@@ -106,6 +106,7 @@ addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPU
   if(A==='pause'&&started)togglePause();
   if(started&&!paused){
     if(A==='ign')IGN.press();
+    if(A==='park')togglePark();
     if(A==='view')toggleView();
     if(A==='horn')setHorn(true);
     if(A==='gR')selectGear('R');if(A==='gD')selectGear('D');
@@ -176,14 +177,14 @@ function mobSync(){const c=CFG.touchCtl||'arco';if(c==='cursori')return;if(c==='
   el.addEventListener('touchstart',e=>{if(paused)return;for(const t of e.changedTouches){if(Z.id!=null)continue;Z.id=t.identifier;el.classList.add('act');set(t);}AC&&AC.resume();e.preventDefault();e.stopPropagation();},{passive:false});
   el.addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(t.identifier===Z.id)set(t);e.preventDefault();},{passive:false});
   const end=e=>{for(const t of e.changedTouches)if(t.identifier===Z.id){Z.id=null;Z.v=0;bar.style.height='0';el.classList.remove('act');}};el.addEventListener('touchend',end);el.addEventListener('touchcancel',end);});
-document.querySelectorAll('#mpGear button').forEach(b=>b.addEventListener('touchstart',e=>{selectGear(b.dataset.g);e.preventDefault();e.stopPropagation();},{passive:false}));
+document.querySelectorAll('#mpGear button').forEach(b=>b.addEventListener('touchstart',e=>{if(b.dataset.g==='P')togglePark();else selectGear(b.dataset.g);e.preventDefault();e.stopPropagation();},{passive:false}));
 // ---- inclinazione: il telefono in orizzontale si gira come un volante (30° = tutto sterzo); "centra" azzera la posizione di guida ----
 function tiltAsk(){try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{});}catch(e){}}
 addEventListener('deviceorientation',e=>{if(e.beta==null)return;const ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0,raw=ang===90?e.beta:(ang===270||ang===-90)?-e.beta:e.gamma;
   if(TL.z==null)TL.z=raw;let d=raw-TL.z;if(d>180)d-=360;if(d<-180)d+=360;TL.raw=raw;const a=Math.max(0,Math.abs(d)-1.5);TL.v=Math.max(-1,Math.min(1,Math.sign(d)*a/30));});
 document.getElementById('mtZero').onclick=()=>{if(TL.raw!=null)TL.z=TL.raw;};
 {const h=document.getElementById('mtHorn');h.addEventListener('touchstart',e=>{setHorn(true);e.preventDefault();},{passive:false});h.addEventListener('touchend',()=>setHorn(false));}
-document.querySelectorAll('#mGear button').forEach(b=>b.addEventListener('touchstart',e=>{selectGear(b.dataset.g);e.preventDefault();e.stopPropagation();},{passive:false}));
+document.querySelectorAll('#mGear button').forEach(b=>b.addEventListener('touchstart',e=>{if(b.dataset.g==='P')togglePark();else selectGear(b.dataset.g);e.preventDefault();e.stopPropagation();},{passive:false}));
 {const h=document.getElementById('mHorn');h.addEventListener('touchstart',e=>{setHorn(true);e.preventDefault();e.stopPropagation();},{passive:false});h.addEventListener('touchend',()=>setHorn(false));h.addEventListener('touchcancel',()=>setHorn(false));}
 document.querySelectorAll('#mobTop button').forEach(b=>b.onclick=e=>{e.currentTarget.blur();const t=document.getElementById(b.dataset.p);if(t)t.click();});
 setInterval(()=>{if(!MOB)return;const run=started&&!pl.ended&&menu.style.display!=='flex';document.body.classList.toggle('run',run);if(!run)return;
@@ -195,8 +196,14 @@ document.getElementById('tView').onclick=()=>toggleView();
 // selettore del cambio automatico: R e D solo da fermo o quasi (come nelle auto vere), N sempre
 function selectGear(g){if(!pl.P)return;// D, N e R si inseriscono anche in movimento, sotto i 15 km/h (in folle sempre)
   if(g!=='N'&&pl.sel!==g&&Math.abs(pl.vx)>15/3.6&&!(g==='D'&&pl.sel==='N'&&pl.vx>-0.5)){pl.navMsg='Rallenta sotto i 15 km/h per cambiare';pl.navMsgT=1.6;return;}
+  if(pl.park){pl.park=false;}   /* (v264) scegliere D o R toglie il freno di parcheggio */
   if(pl.sel!==g&&g!=='N'&&Math.abs(pl.vx)>0.8&&AC)clunk(0.5);pl.sel=g;if(g==='D')pl.gear=1;}
-document.getElementById('tFix').onclick=()=>unflip();document.getElementById('tIgn').onclick=()=>IGN.press();
+// (v264) freno di parcheggio: da fermi mette il cambio in P, togliendolo torna in D
+function togglePark(){if(!started||paused||pl.ended)return;
+  if(pl.park){pl.park=false;pl.sel='D';pl.gear=1;if(AC)clunk(0.35);pl.navMsg='Freno di parcheggio tolto · D';pl.navMsgT=1.4;return;}
+  if(Math.hypot(pl.vx,pl.vy)>0.8){pl.navMsg='Fermati per inserire il freno di parcheggio';pl.navMsgT=1.6;return;}
+  pl.park=true;pl.sel='P';try{if(CRU.on)CRU.toggle();}catch(e){}if(AC)clunk(0.45);pl.navMsg='Freno di parcheggio inserito · P';pl.navMsgT=1.4;}
+document.getElementById('tFix').onclick=()=>unflip();document.getElementById('tIgn').onclick=()=>IGN.press();document.getElementById('tPark').onclick=()=>togglePark();
 document.getElementById('tGear').onclick=()=>selectGear(pl.sel==='R'?'D':'R');
 document.getElementById('tMenu').onclick=()=>showMenu();
 const th=document.getElementById('tHorn');
@@ -286,7 +293,7 @@ function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
     if(ed('cruise'))CRU.toggle();if(ed('crUp'))CRU.step(1);if(ed('crDn'))CRU.step(-1);if(ed('lim'))CRU.limToggle();
     if(now.horn!==!!prev.horn)setHorn(now.horn);
     if(ed('view'))toggleView();if(ed('lights'))toggleLights();if(ed('haz'))pl.hazard=!pl.hazard;
-    if(ed('blL'))manualBlink(-1);if(ed('blR'))manualBlink(1);if(ed('ign'))IGN.press();if(ed('unflip')&&(pl.wat||pl.flip||pl.stuckT>1.5))unflip();if(ed('car'))cycleCar(1);if(ed('radio'))RADIO.next();if(ed('radioP'))RADIO.prev();if(ed('navMute'))navMute();if(ed('volUp'))radioVol((CFG.vol??0.6)+0.1);if(ed('volDn'))radioVol((CFG.vol??0.6)-0.1);
+    if(ed('blL'))manualBlink(-1);if(ed('blR'))manualBlink(1);if(ed('ign'))IGN.press();if(ed('park'))togglePark();if(ed('unflip')&&(pl.wat||pl.flip||pl.stuckT>1.5))unflip();if(ed('car'))cycleCar(1);if(ed('radio'))RADIO.next();if(ed('radioP'))RADIO.prev();if(ed('navMute'))navMute();if(ed('volUp'))radioVol((CFG.vol??0.6)+0.1);if(ed('volDn'))radioVol((CFG.vol??0.6)-0.1);
     pl.gpPrev=now;
     let gT=0,gB=0;
     if(CP.cal&&CP.cal.ok){const R=CAL.read(gp);analog=true;pl.wheelIn=true;pl.steerTgt=R.s;thr=Math.max(thr,R.t);brk=Math.max(brk,R.b);break;}
@@ -372,7 +379,7 @@ const MA={tgt:0,thrId:null,brkId:null,arcId:null,steer:0,vmax:130,
 {const el=document.getElementById('maBrk');if(el){
   el.addEventListener('touchstart',e=>{if(paused)return;for(const t of e.changedTouches)if(MA.brkId==null)MA.brkId=t.identifier;el.classList.add('act');AC&&AC.resume();e.preventDefault();e.stopPropagation();},{passive:false});
   const end=e=>{for(const t of e.changedTouches)if(t.identifier===MA.brkId){MA.brkId=null;el.classList.remove('act');}};el.addEventListener('touchend',end);el.addEventListener('touchcancel',end);}}
-document.querySelectorAll('#maGear button').forEach(b=>b.addEventListener('touchstart',e=>{selectGear(b.dataset.g);e.preventDefault();e.stopPropagation();},{passive:false}));
+document.querySelectorAll('#maGear button').forEach(b=>b.addEventListener('touchstart',e=>{if(b.dataset.g==='P')togglePark();else selectGear(b.dataset.g);e.preventDefault();e.stopPropagation();},{passive:false}));
 {const el=document.getElementById('maArc'),kn=document.getElementById('maKn');
   if(el){const R=110,CY=100;   // arco di raggio 110 con centro in (0,100) nelle coordinate dell'svg
     const svgPt=t=>{const r=el.getBoundingClientRect(),k=Math.min(r.width,r.height)/200,cx=r.left+r.width/2,cy=r.top+r.height/2;return[(t.clientX-cx)/k,(t.clientY-cy)/k];};

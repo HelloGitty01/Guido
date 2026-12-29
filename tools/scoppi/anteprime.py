@@ -349,3 +349,74 @@ startB=join(crB*gB,catchB,0.08);driveB=pulsesBus(G,T,idle,idB,rpmB,ldB,seed=72)
 hiss=bp(np.random.default_rng(3).standard_normal(int(1.2*SR)),1500,9000)*np.exp(-np.linspace(0,1.2,int(1.2*SR))/0.35)
 y=join(startB,driveB,0.3);hs=np.zeros_like(y);p0=len(y)-int(2.6*SR);hs[p0:p0+len(hiss)]=hiss/np.sqrt((hiss**2).mean())*np.sqrt((y**2).mean())*0.5
 enc(np.concatenate([np.zeros(int(0.6*SR)),y+hs]),'/tmp/snd/Autobus diesel.mp3')
+
+# ---- V8 parametrico: Phoenix senza fruscio, Fairheaven SW morbida ----
+def pulsesV8p(G,T,idle_src,idle,rpm,load,seed=11,dark=0.72,bg1=0.55,irrK=1.0,lp0=1700,lp1_=1100,hcF=2200,hcK=0.75,sat=0.7,popP=0.06,popLP=1400,popN=0.35,asp=0.12,aspHi=700,fin=2400,lo=1.6):
+    rng=np.random.default_rng(seed);N=len(rpm);Lg=len(G[0]);ld=lp1(load,8)
+    bank=[0,1,0,0,1,0,1,1];bg=[1.0,bg1];grp=[G[i::8] for i in range(8)];cg=1+0.2*irrK*rng.standard_normal(8)
+    yb=[np.zeros(N+6*Lg),np.zeros(N+6*Lg)];t=0.0;k=0;pops=np.zeros(N+SR)
+    while t<N-1:
+        i=int(t);q=rpm[i]/idle;per=SR/(rpm[i]/60*4);cy=k%8;b=bank[cy]
+        c=dark*(rpm[i]/idle_src)**0.28;g=grp[cy][rng.integers(len(grp[cy]))]
+        n=int(Lg/c);gi=np.interp(np.linspace(0,Lg-1,n),np.arange(Lg),g);L=ld[i]
+        irr=np.clip(1.6-q*0.25,0.2,1.3)*irrK
+        amp=cg[cy]*bg[b]*(0.5+0.8*L)*(1+0.2*min(q-1,4))*max(0.2,1+0.22*irr*rng.standard_normal())
+        coast=L<0.15 and q>1.25
+        if coast:amp*=0.4+0.3*rng.random()
+        a=int(t)-n//2
+        if 0<=a<N:yb[b][a:a+n]+=gi*amp
+        if coast and rng.random()<popP*min(1,(q-1.2)/2) and a>0:
+            m=int(rng.uniform(0.015,0.035)*SR);tt=np.arange(m)/SR
+            burst=rng.standard_normal(m)*np.exp(-tt/0.005)*popN+np.sin(2*np.pi*rng.uniform(60,95)*tt)*np.exp(-tt/0.025)*1.8
+            pops[a:a+m]+=burst*rng.uniform(0.6,1.6)
+        t+=per*(1+0.035*irr*rng.standard_normal());k+=1
+    y=lp1(yb[0][:N],lp0)+lp1(yb[1][:N],lp1_)*1.25
+    l=lp1(y,180);y=y+l*lo;y=y-(y-lp1(y,hcF))*hcK
+    rms=np.sqrt((y**2).mean());y=np.tanh(y/rms*sat)*rms/sat
+    hi=y-lp1(y,700);y=y+hi*(0.3*ld-0.3)
+    p=bp(pops[:N],60,popLP);p=p/(np.abs(p).max()+1e-9)*np.abs(y).max()*0.85 if popP>0 else 0
+    nz=rng.standard_normal(N);a2=bp(nz,120,aspHi);w=rms*asp*np.clip((rpm/idle-1.5)/4.5,0,1)**1.3*(0.3+0.7*ld)
+    y=y+p+a2/np.sqrt((a2**2).mean())*w
+    return lp1(lp1(y,fin),fin*1.4)      # niente aria in alto: è da lì che veniva il fruscio
+# Phoenix: stesso carattere, senza sibilo
+catch=pulsesV8p(G,T,idle,idP,fl,ldS,seed=21);catch[:fi]*=np.linspace(0,1,fi)
+gcr=np.sqrt((catch[int(0.3*SR):int(0.6*SR)]**2).mean())/np.sqrt((lp1(cr,1800)**2).mean())*0.45
+start=join(lp1(cr,1800)*gcr,catch,0.07);drive=pulsesV8p(G,T,idle,idP,rpmP,ldP,seed=12)
+enc(np.concatenate([np.zeros(int(0.6*SR)),join(start,drive,0.3)]),'/tmp/snd/Phoenix - V8 senza fruscio.mp3')
+# Fairheaven SW: V8 5.0 anni '80, morbido, pigro, ovattato, borbottio leggero
+idF,redF=620,4600;rpmF,ldF=traj(idF,redF,0.5)
+kw=dict(dark=0.68,bg1=0.78,irrK=0.55,lp0=1300,lp1_=950,hcF=1800,hcK=0.8,sat=0.5,popP=0.0,asp=0.08,aspHi=600,fin=2000,lo=1.3)
+tsF=np.linspace(0,2.0,int(2.0*SR));flF=idF*(0.55+0.7*np.exp(-((tsF-0.4)/0.3)**2)+0.45*(1-np.exp(-tsF/0.45)))
+catchF=pulsesV8p(G,T,idle,idF,flF,0.3*np.exp(-((tsF-0.35)/0.25)**2)+0.05,seed=91,**kw);catchF[:fi]*=np.linspace(0,1,fi)
+crF=load('station',0.05,0.55);crF=lp1(crF,1800)
+gF=np.sqrt((catchF[int(0.3*SR):int(0.6*SR)]**2).mean())/np.sqrt((crF**2).mean())*0.5
+startF=join(crF*gF,catchF,0.06);driveF=pulsesV8p(G,T,idle,idF,rpmF,ldF,seed=92,**kw)
+y=join(startF,driveF,0.3);y=y/np.sqrt((y**2).mean())*0.12*0.85;y=np.concatenate([np.zeros(int(0.6*SR)),y])
+subprocess.run(['ffmpeg','-v','error','-y','-f','s16le','-ar',str(SR),'-ac','1','-i','-','-b:a','160k','/tmp/snd/Fairheaven - V8 morbido.mp3'],input=(np.clip(np.tanh(y*1.4)/1.4*1.05,-1,1)*32767).astype(np.int16).tobytes())
+
+# ---- Phoenix "muscle car": minimo che galoppa (albero a camme spinto), petto, ruggito sotto sforzo, scoppi in rilascio ----
+def muscle(rpm,load,seed):
+    t=np.arange(len(rpm))/SR;q=rpm/idP;idl=np.clip(1.8-q*0.6,0,1)
+    rpmW=rpm*(1+0.05*idl*np.sin(2*np.pi*1.25*t)+0.02*idl*np.sin(2*np.pi*2.9*t+1))   # galoppo del minimo
+    y=pulsesV8p(G,T,idle,idP,rpmW,load,seed=seed,dark=0.7,bg1=0.42,irrK=1.45,lp0=1900,lp1_=1150,hcF=2400,hcK=0.65,sat=1.05,popP=0.09,popLP=1100,popN=0.25,asp=0.1,aspHi=650,fin=2700,lo=1.9)
+    b,a=iirpeak(420,1.2,SR);y=y+lfilter(b,a,y)*0.9          # "petto": medio-bassi pieni
+    ld=lp1(load,6);b,a=iirpeak(1300,1.5,SR);y=y+lfilter(b,a,y)*0.45*ld   # ruggito sotto sforzo
+    return lp1(y,3000)
+catch=muscle(fl,ldS,21);catch[:fi]*=np.linspace(0,1,fi)
+gcr=np.sqrt((catch[int(0.3*SR):int(0.6*SR)]**2).mean())/np.sqrt((lp1(cr,1800)**2).mean())*0.45
+start=join(lp1(cr,1800)*gcr,catch,0.07);drive=muscle(rpmP,ldP,12)
+enc(np.concatenate([np.zeros(int(0.6*SR)),join(start,drive,0.3)]),'/tmp/snd/Phoenix - muscle car.mp3')
+
+# ---- Phoenix muscle car v2: niente "scatola" (via il picco a 420 Hz), alti aperti ma senza fruscio (il rumore resta filtrato a parte) ----
+def muscle2(rpm,load,seed):
+    t=np.arange(len(rpm))/SR;q=rpm/idP;idl=np.clip(1.8-q*0.6,0,1)
+    rpmW=rpm*(1+0.05*idl*np.sin(2*np.pi*1.25*t)+0.02*idl*np.sin(2*np.pi*2.9*t+1))
+    y=pulsesV8p(G,T,idle,idP,rpmW,load,seed=seed,dark=0.74,bg1=0.42,irrK=1.45,lp0=3200,lp1_=2200,hcF=4500,hcK=0.35,sat=1.0,popP=0.09,popLP=1100,popN=0.2,asp=0.06,aspHi=600,fin=7500,lo=1.0)
+    lo=lp1(y,140);y=y+lo*1.2                                   # bassi profondi invece dei medi "a scatola"
+    m=lp1(y,600)-lp1(y,250);y=y-m*0.35                          # un po' meno 250–600 Hz: è lì il suono di cartone
+    ld=lp1(load,6);pr=lp1(y,3500)-lp1(y,1500);y=y+pr*0.5*ld     # presenza sotto sforzo (armoniche, non rumore)
+    return y
+catch=muscle2(fl,ldS,21);catch[:fi]*=np.linspace(0,1,fi)
+gcr=np.sqrt((catch[int(0.3*SR):int(0.6*SR)]**2).mean())/np.sqrt((lp1(cr,2500)**2).mean())*0.45
+start=join(lp1(cr,2500)*gcr,catch,0.07);drive=muscle2(rpmP,ldP,12)
+enc(np.concatenate([np.zeros(int(0.6*SR)),join(start,drive,0.3)]),'/tmp/snd/Phoenix - muscle car.mp3')
