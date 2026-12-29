@@ -3118,17 +3118,34 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
       M.traverse(o=>{if(!o.isMesh||!o.material)return;const cl=q=>{if(!map.has(q)){const n=q.clone();map.set(q,n);mats.push(n);if(n.color&&!(n.emissiveIntensity>0.05)&&n!==ud.tailM){n.color.multiplyScalar(0.84);if(n.roughness!=null)n.roughness=Math.min(1,n.roughness+0.15);}}return map.get(q);};
         o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material);});
       ['tailM','headM','indL','indR','revM','paint'].forEach(k=>{if(ud[k]&&map.has(ud[k]))ud[k]=map.get(ud[k]);});if(ud.headM)ud.headM.emissiveIntensity=part==='front'&&dv>5?0:ud.headM.emissiveIntensity;
-      const nx=-fz,nz=fx;const W={c,M,T:c.T,x:M.position.x,z:M.position.z,y:M.position.y,yaw:ry,vx:fx*v+nx*vl,vz:fz*v+nz*vl,r:spin,t:0,rest:0,part,dv,mats,ud,objs:[],ppl:[],phase:'slide',steam:Math.min(1,dv/6),fire:null,fireIn:null};
+      const nx=-fz,nz=fx;const W={c,M,T:c.T,m:c.m||1300,I:(c.m||1300)*(c.T.L*c.T.L+c.T.W*c.T.W)/12,x:M.position.x,z:M.position.z,y:M.position.y,yaw:ry,vx:fx*v+nx*vl,vz:fz*v+nz*vl,r:spin,t:0,rest:0,part,dv,mats,ud,objs:[],ppl:[],phase:'slide',steam:Math.min(1,dv/6),fire:null,fireIn:null};
       M.rotation.z=part==='front'?-0.02:0.015;WRECKS.push(W);return W;}
     function debris(x,y,z,a,W,dv){let pc=0x777777;W.M.traverse(o=>{if(o.isMesh&&o.material&&/body|paint/.test(o.material.name||'')&&o.material.color)pc=o.material.color.getHex();});
       const n=Math.min(26,8+dv*1.8|0);for(let i=0;i<n;i++){const r=Math.random(),col=r<0.4?pc:r<0.75?0x161616:0x9fc3d6,sz=r<0.75?0.08+Math.random()*0.22:0.05+Math.random()*0.08;
         const m=new THREE.Mesh(new THREE.BoxGeometry(sz,0.02+Math.random()*0.04,sz*(0.5+Math.random())),new THREE.MeshStandardMaterial({color:col,roughness:r>=0.75?0.1:0.7,metalness:r>=0.75?0.4:0.1,transparent:r>=0.75,opacity:0.8}));
         const a2=Math.random()*6.28,d=Math.random()*(1.2+dv*0.25),px=x+Math.cos(a2)*d,pz=z+Math.sin(a2)*d;m.position.set(px,NW.H(px,pz)+0.03,pz);m.rotation.set(0,Math.random()*6,0);scene.add(m);W.objs.push(m);}
       if(dv>4){const b=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.2,0.14),new THREE.MeshStandardMaterial({color:0x1b1b1b,roughness:0.6}));const a2=Math.random()*6.28,px=x+Math.cos(a2)*1.5,pz=z+Math.sin(a2)*1.5;b.position.set(px,NW.H(px,pz)+0.08,pz);b.rotation.set(0,Math.random()*6,0.08);scene.add(b);W.objs.push(b);}}
-    function crash(a,b){if(!list.includes(a)||!list.includes(b))return;const ma=a.m||1300,mb=b.m||1300,va=Math.max(a.v,b.v+3),vb=b.v,e=0.15,dv=va-vb;
-      const va2=(ma*va+mb*vb-mb*e*dv)/(ma+mb),vb2=(ma*va+mb*vb+ma*e*dv)/(ma+mb),k=Math.min(1,dv/8);
-      const x=(a.mesh.position.x+b.mesh.position.x)/2,z=(a.mesh.position.z+b.mesh.position.z)/2,y=(a.mesh.position.y+b.mesh.position.y)/2;
-      const Wa=toWreck(a,va2,(Math.random()-0.5)*1.2*k,(Math.random()-0.5)*1.6*k,'front',dv),Wb=toWreck(b,vb2,(Math.random()-0.5)*0.8*k,(Math.random()-0.5)*1.0*k,'rear',dv);
+    /* (v258) urto tra due corpi rigidi nel piano: impulso nel punto di contatto P lungo la normale n (da A verso B), con rimbalzo e attrito.
+       Corpo: {x,z,vx,vz,w (velocità di imbardata, come rotation.y),m,I}. Restituisce l'intensità dell'impulso */
+    function pairHit(A,B,px,pz,nx,nz,e,mu){const ax=px-A.x,az=pz-A.z,bx=px-B.x,bz=pz-B.z;
+      const vax=A.vx+A.w*az,vaz=A.vz-A.w*ax,vbx=B.vx+B.w*bz,vbz=B.vz-B.w*bx,rvx=vax-vbx,rvz=vaz-vbz,vn=rvx*nx+rvz*nz;if(vn<=0)return 0;
+      const ca=az*nx-ax*nz,cb=bz*nx-bx*nz,iA=A.m?1/A.m:0,iB=B.m?1/B.m:0,jA=A.I?ca*ca/A.I:0,jB=B.I?cb*cb/B.I:0,jn=(1+e)*vn/(iA+iB+jA+jB);
+      const tx=-nz,tz=nx,vt=rvx*tx+rvz*tz,ta=az*tx-ax*tz,tb=bz*tx-bx*tz,kt=iA+iB+(A.I?ta*ta/A.I:0)+(B.I?tb*tb/B.I:0),jt=Math.max(-mu*jn,Math.min(mu*jn,vt/kt));
+      const Jx=nx*jn+tx*jt,Jz=nz*jn+tz*jt;   // impulso subito da B (A riceve -J)
+      A.vx-=Jx*iA;A.vz-=Jz*iA;if(A.I)A.w-=(az*Jx-ax*Jz)/A.I;B.vx+=Jx*iB;B.vz+=Jz*iB;if(B.I)B.w+=(bz*Jx-bx*Jz)/B.I;return jn;}
+    function crash(a,b){if(!list.includes(a)||!list.includes(b))return;
+      const bod=c=>{const p=c.mesh.position,ry=c.mesh.rotation.y,fx=Math.cos(ry),fz=-Math.sin(ry),K=c.kn,m=c.m||1300;return{c,x:p.x,z:p.z,fx,fz,vx:fx*c.v+(K?K.vx:0),vz:fz*c.v+(K?K.vz:0),w:K?K.r:0,m,I:m*(c.T.L*c.T.L+c.T.W*c.T.W)/12};};
+      const A=bod(a),B=bod(b);if(Math.hypot(A.vx,A.vz)<Math.hypot(B.vx,B.vz)+3){const sp=Math.hypot(B.vx,B.vz)+3;A.vx=A.fx*sp;A.vz=A.fz*sp;}
+      // chi tampona arriva quasi mai dritto: punto d'urto spostato di lato sul paraurti posteriore di B, normale = faccia posteriore di B un po' inclinata
+      const off=(Math.random()-0.5)*b.T.W*0.8,px=B.x-B.fx*b.T.L/2+(-B.fz)*off,pz=B.z-B.fz*b.T.L/2+B.fx*off;
+      let nx=B.fx+(-B.fz)*off*0.15,nz=B.fz+B.fx*off*0.15;{const l=Math.hypot(nx,nz);nx/=l;nz/=l;}
+      const vn0=(A.vx-B.vx)*nx+(A.vz-B.vz)*nz,dv=Math.max(0,vn0);
+      // A frena di colpo prima di toccare: un po' di rotazione già nella frenata
+      A.w+=(Math.random()-0.5)*0.15;
+      pairHit(A,B,px,pz,nx,nz,0.12+0.1*Math.max(0,1-dv/12),0.3);
+      const x=px,z=pz,y=(a.mesh.position.y+b.mesh.position.y)/2,loc=(V,f)=>[V.vx*f.fx+V.vz*f.fz,V.vx*(-f.fz)+V.vz*f.fx];
+      const[la,ta]=loc(A,A),[lb,tb]=loc(B,B);
+      const Wa=toWreck(a,la,ta,A.w,'front',dv),Wb=toWreck(b,lb,tb,B.w,'rear',dv);
       Wa.mate=Wb;Wb.mate=Wa;debris(x,y,z,a,Wa,dv);if(Math.random()<(dv>10?0.55:dv>6?0.28:0.12))Wa.fireIn=5+Math.random()*12;
       {const d=Math.hypot(x-camera.position.x,z-camera.position.z),rt=new THREE.Vector3();camera.getWorldDirection(_cd);rt.set(-_cd.z,0,_cd.x);const pan=Math.max(-0.8,Math.min(0.8,((x-camera.position.x)*rt.x+(z-camera.position.z)*rt.z)/(d||1)));
         crashSound(Math.max(0.6,dv*0.9*Math.max(0.15,1-d/280)),'front',pan);}
@@ -3146,12 +3163,42 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     function ignite(W){const g=new THREE.Group();scene.add(g);W.objs.push(g);const sp=[];for(let i=0;i<8;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:FIRET,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));g.add(s);sp.push({s,u:Math.random(),v:(Math.random()-0.5),ph:Math.random()*6});}
       const gl=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:FIRET,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0.5}));scene.add(gl);W.objs.push(gl);
       W.fire={g,sp,gl,t:0};W.fireIn=null;fireCall(W.x,W.z);hazards(W.ud,false);}
+    /* (v258) relitto che scivola: lungo l'auto le ruote (frenate o bloccate) rallentano con circa 0,55 g, di lato le gomme strisciano con circa 0,8 g;
+       la rotazione si spegne con l'attrito. Sbatte contro muri, guard rail e pali (rimbalza e gira) e contro gli altri relitti */
+    function wreckSlide(W,dt){const fx=Math.cos(W.yaw),fz=-Math.sin(W.yaw),nx=-fz,nz=fx,G=9.81;let vL=W.vx*fx+W.vz*fz,vT=W.vx*nx+W.vz*nz;
+      const n=Math.max(1,Math.ceil(Math.hypot(W.vx,W.vz)*dt/0.25)),h=dt/n;
+      for(let s=0;s<n;s++){vL=W.vx*fx+W.vz*fz;vT=W.vx*nx+W.vz*nz;vL-=Math.sign(vL)*Math.min(Math.abs(vL),0.55*G*h);vT-=Math.sign(vT)*Math.min(Math.abs(vT),0.8*G*h);
+        const ry=W.yaw,cf=Math.cos(ry),sf=-Math.sin(ry);W.vx=cf*vL+(-sf)*vT;W.vz=sf*vL+cf*vT;
+        W.r-=Math.sign(W.r)*Math.min(Math.abs(W.r),(3+2*Math.min(1,Math.abs(vT)/3))*h);
+        W.x+=W.vx*h;W.z+=W.vz*h;W.yaw+=W.r*h;wreckWalls(W);}
+      for(const O of WRECKS){if(O===W||O.phase==='slide'&&WRECKS.indexOf(O)<WRECKS.indexOf(W))continue;wreckPair(W,O);}}
+    const _wb=(W)=>({x:W.x,z:W.z,vx:W.vx,vz:W.vz,w:W.r,m:W.m,I:W.I});
+    function wreckWalls(W){const c=Math.cos(W.yaw),s2=-Math.sin(W.yaw),hl=W.T.L/2,hw=W.T.W/2,y=W.y??NW.H(W.x,W.z);
+      for(const[a,b]of[[hl,hw],[hl,-hw],[-hl,hw],[-hl,-hw],[hl,0],[-hl,0]]){const px=W.x+a*c-b*s2,pz=W.z+a*s2+b*c;
+        for(const o of segQ(px,pz)){if(o.length>4&&(y<o[4]-0.5||y>o[5]+0.5))continue;if(W.dyn&&W.dyn.segs&&W.dyn.segs.includes(o))continue;
+          const ex=o[2]-o[0],ez=o[3]-o[1],l2=ex*ex+ez*ez;let t=l2>1e-6?((px-o[0])*ex+(pz-o[1])*ez)/l2:0;t=t<0?0:t>1?1:t;const qx=o[0]+ex*t,qz=o[1]+ez*t;let dx=px-qx,dz=pz-qz,d=Math.hypot(dx,dz);
+          const R0=l2<1?0.35:0.08;if(d>=R0)continue;
+          // normale verso il centro dell'auto, così non si attraversa
+          if(d<1e-4||((W.x-qx)*dx+(W.z-qz)*dz)<0){dx=W.x-qx;dz=W.z-qz;d=Math.hypot(dx,dz)||1;}const nx=dx/d,nz=dz/d;
+          W.x+=nx*(R0-Math.min(d,R0));W.z+=nz*(R0-Math.min(d,R0));
+          const B=_wb(W),vn=-((B.vx+B.w*(pz-W.z))*nx+(B.vz-B.w*(px-W.x))*nz);
+          if(vn>0){const Wl={x:qx-nx,z:qz-nz,vx:0,vz:0,w:0,m:0,I:0};const j=pairHit(Wl,B,px,pz,nx,nz,0.18,0.35);W.vx=B.vx;W.vz=B.vz;W.r=B.w;
+            if(vn>2.5&&simT-(W.bang||-9)>0.4){W.bang=simT;const dc=Math.hypot(px-camera.position.x,pz-camera.position.z);if(dc<200)crashSound(Math.max(0.5,vn*0.8*(1-dc/220)),'front',0);}}}}}
+    function wreckPair(W,O){const r=Math.min(W.T.W,O.T.W)/2;for(const ta of[-1,0,1])for(const tb of[-1,0,1]){
+        const ax=W.x+Math.cos(W.yaw)*ta*(W.T.L/2-W.T.W/2),az=W.z-Math.sin(W.yaw)*ta*(W.T.L/2-W.T.W/2),bx=O.x+Math.cos(O.yaw)*tb*(O.T.L/2-O.T.W/2),bz=O.z-Math.sin(O.yaw)*tb*(O.T.L/2-O.T.W/2);
+        const dx=bx-ax,dz=bz-az,d=Math.hypot(dx,dz),rr=W.T.W/2+O.T.W/2;if(d>=rr||d<1e-4)continue;const nx=dx/d,nz=dz/d,pen=rr-d,mt=W.m+O.m;
+        W.x-=nx*pen*O.m/mt;W.z-=nz*pen*O.m/mt;O.x+=nx*pen*W.m/mt;O.z+=nz*pen*W.m/mt;
+        const A=_wb(W),B=_wb(O),j=pairHit(A,B,ax+nx*W.T.W/2,az+nz*W.T.W/2,nx,nz,0.15,0.3);if(j>0){W.vx=A.vx;W.vz=A.vz;W.r=Math.max(-4,Math.min(4,A.w));O.vx=B.vx;O.vz=B.vz;O.r=B.w;if(O.phase!=='slide'){O.phase='slide';O.rest=0;if(O.dyn){remDyn(O.dyn);O.dyn=null;}}}return;}}
+    // (v258) un'auto del traffico presa forte dal giocatore diventa un relitto vero (scivola, gira, gli autisti scendono)
+    function wreckFrom(c,vx,vz,w,part,dv){if(!list.includes(c)||WRECKS.length>=8)return null;const ry=c.mesh.rotation.y,fx=Math.cos(ry),fz=-Math.sin(ry);
+      const W=toWreck(c,vx*fx+vz*fz,vx*(-fz)+vz*fx,Math.max(-4,Math.min(4,w)),part,dv);debris(W.x,W.y,W.z,c,W,dv);if(Math.random()<(dv>14?0.3:dv>10?0.12:0.03))W.fireIn=8+Math.random()*12;
+      for(const P of peds2){if(P.down||P.cross)continue;const d=Math.hypot(P.m.position.x-W.x,P.m.position.z-W.z);if(d<50){P.look={x:W.x,z:W.z,t:12+Math.random()*30};P.stopT=0;if(Math.random()<0.45)P.actL='phone';}}return W;}
     function wreckStep(dt){const night=NIGHT||WX!=='clear';
       for(let i=WRECKS.length-1;i>=0;i--){const W=WRECKS[i],M=W.M,fx=Math.cos(W.yaw),fz=-Math.sin(W.yaw);W.t+=dt;
-        if(W.phase==='slide'){const sp=Math.hypot(W.vx,W.vz);if(sp>0.01){const d=Math.min(sp,6.5*dt);W.vx-=W.vx/sp*d;W.vz-=W.vz/sp*d;}W.r-=Math.sign(W.r)*Math.min(Math.abs(W.r),2.2*dt);W.x+=W.vx*dt;W.z+=W.vz*dt;W.yaw+=W.r*dt;
-          if(sp<0.05&&Math.abs(W.r)<0.03){W.rest+=dt;if(W.rest>(W.fireIn!=null?2:5))startPush(W);}}
+        if(W.phase==='slide'){const sp=Math.hypot(W.vx,W.vz);wreckSlide(W,dt);
+          if(sp<0.05&&Math.abs(W.r)<0.03){W.rest+=dt;if(W.rest>(W.fireIn!=null?2:5))startPush(W);}else W.rest=0;}
         else if(W.phase==='push'){const dx=W.tx-W.x,dz=W.tz-W.z,d=Math.hypot(dx,dz),st=Math.min(d,0.8*dt);if(d>0.02){W.x+=dx/d*st;W.z+=dz/d*st;}W.yaw+=(W.tyaw-W.yaw)*Math.min(1,dt*0.5);
-          if(d<=0.02){W.phase='still';const hl=W.T.L/2,hw=W.T.W/2,c=Math.cos(W.yaw),s2=-Math.sin(W.yaw),P=[[-hl,-hw],[hl,-hw],[hl,hw],[-hl,hw]].map(([a,b])=>[W.x+a*c-b*s2,W.z+a*s2+b*c]),sg=[];for(let q=0;q<4;q++)sg.push([P[q][0],P[q][1],P[(q+1)%4][0],P[(q+1)%4][1]]);W.dyn=addDyn(sg);}}
+          if(d<=0.02){W.phase='still';const hl=W.T.L/2,hw=W.T.W/2,c=Math.cos(W.yaw),s2=-Math.sin(W.yaw),P=[[-hl,-hw],[hl,-hw],[hl,hw],[-hl,hw]].map(([a,b])=>[W.x+a*c-b*s2,W.z+a*s2+b*c]),sg=[];for(let q=0;q<4;q++)sg.push([P[q][0],P[q][1],P[(q+1)%4][0],P[(q+1)%4][1]]);/* (v258) niente muri fissi: il relitto è un corpo che si può spingere */}}
         W.y=NW.H(W.x,W.z);M.position.set(W.x,W.y+0.02,W.z);M.rotation.y=W.yaw;
         if(!W.fire)hazards(W.ud,(simT*1.5)%1<0.5);if(W.ud.tailM)W.ud.tailM.emissiveIntensity=night?0.8:0.1;
         // vapore dal radiatore che si spegne piano
@@ -3392,7 +3439,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
         if(P.dog){const D=P.dog,k=P.cross?{x:m.position.x+Math.cos(m.rotation.y)*1.1,y:m.position.y,z:m.position.z-Math.sin(m.rotation.y)*1.1}:sideOf(R,P.c+P.dir*1.3,P.lat-0.55,P.side);D.m.position.set(k.x,k.y,k.z);D.m.rotation.y=m.rotation.y;D.ph+=vEff*dt*9;D.m.userData.anim(D.ph,simT);
           const pa=D.ln.geometry.attributes.position;if(m.userData.hand){m.userData.hand.getWorldPosition(_hp);}else{_hp.set(q.x,q.y+0.85,q.z);}pa.setXYZ(0,_hp.x,_hp.y,_hp.z);D.m.userData.collar.getWorldPosition(_hp);pa.setXYZ(1,_hp.x,_hp.y,_hp.z);pa.needsUpdate=true;D.ln.geometry.computeBoundingSphere();}}}
     function p0(c){return c.mesh.position;}
-    return {spawnAt,EMN,emKit,emT:v=>{emT=v;},step,list,peds:peds2,made:()=>made,spawnNear,crash:tryCrash,dbl:tryDbl,wrecks:WRECKS,cw:CWL,ZB};})();window.__trf=TRF;
+    return {spawnAt,EMN,emKit,emT:v=>{emT=v;},step,list,peds:peds2,made:()=>made,spawnNear,crash:tryCrash,dbl:tryDbl,wrecks:WRECKS,wreckFrom,pairHit,crashPair:crash,cw:CWL,ZB};})();window.__trf=TRF;
   // quota del terreno così com'è disegnato (stessa triangolazione della mesh): fuori strada l'auto poggia su quello che si vede
   // gli oggetti si appoggiano al terreno così com'è disegnato
   function gH(x,z){let m=null;try{m=meshH(x,z);}catch(e){}return m!=null?m:NW.Hground(x,z);}

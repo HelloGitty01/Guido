@@ -112,7 +112,7 @@ function waterRescue(){const W=pl.wat;if(!W)return false;let best=null;for(const
   Object.assign(pl.susp,{h:0.3,hv:0,p:0,pv:0,r:0,rv:0});pl.sel='D';pl.gear=1;pl.infrT=0;pl.navMsg='Recuperata e riportata in strada';pl.navMsgT=3;return true;}
 // raddrizza: l'auto torna sulla strada più vicina alla stessa quota (in galleria resta in galleria, non sale sul monte),
 // al centro della corsia di destra e allineata alla carreggiata; se non c'è strada vicina si raddrizza sul posto
-function unflip(){if(pl.wat){waterRescue();return;}if(!pl.flip)return;pl.flip=null;pl.vx=pl.vy=pl.r=0;Object.assign(pl.susp,{h:0.3,hv:0,p:0,pv:0,r:0,rv:0});pl.sel='D';pl.gear=1;
+function unflip(){if(pl.wat){waterRescue();return;}if(!pl.flip&&!(pl.stuckT>1.5))return;pl.flip=null;pl.stuckT=0;pl.vx=pl.vy=pl.r=0;Object.assign(pl.susp,{h:0.3,hv:0,p:0,pv:0,r:0,rv:0});pl.sel='D';pl.gear=1;
   if(!NW)return;const y=pl.yb??pl.terrH;let best=null;for(const r of [12,30,60])if(!best)for(const q of NW.near(pl.x,pl.z,r)){if(q.R.priv)continue;const h=q.R.Hh[q.i];if(Math.abs(h-y)>4)continue;const sc=q.d+Math.abs(h-y)*3;if(!best||sc<best.sc)best={q,sc};}
   if(!best)return;const q=best.q,R=q.R,i=Math.min(q.i,R.N-2);let tx=R.X[i+1]-R.X[i],tz=R.Z[i+1]-R.Z[i];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
   let hh=Math.atan2(-tz,tx);if(Math.cos(hh-pl.h)<0&&!R.o){hh+=Math.PI;tx=-tx;tz=-tz;}
@@ -287,7 +287,11 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   if(Math.abs(pl.vx)<0.4&&brake>0.2&&Math.abs(Fdrive)+Math.abs(m*G*Math.sin(pl.slopeP))<Fb){pl.vx*=Math.max(0,1-dt*8);ax=0;}
   pl.vx+=ax*dt;pl.vy+=ay*dt;pl.r+=rd*dt;
   const k=Math.min(1,Math.max(0,(Math.abs(pl.vx)-1.5)/3)),rk=pl.vx*td/wb;
-  pl.r=k*pl.r+(1-k)*rk;pl.vy=k*pl.vy+(1-k)*rk*b;
+  if(simT-(pl.hitK??-9)<2.5&&k<1){const g=(muF+muR)/2*G*dt,dvy=pl.vy-rk*b,dr=pl.r-rk,vy2=rk*b+Math.sign(dvy)*Math.max(0,Math.abs(dvy)-g*0.9),r2=rk+Math.sign(dr)*Math.max(0,Math.abs(dr)-g*2.2/wb);
+    pl.r=k*pl.r+(1-k)*r2;pl.vy=k*pl.vy+(1-k)*vy2;}   /* (v258) dopo un urto: l'auto scivola e gira finché l'attrito delle gomme la ferma, come nella realtà */
+  else{pl.r=k*pl.r+(1-k)*rk;pl.vy=k*pl.vy+(1-k)*rk*b;}
+  {const mv=Math.hypot(pl.vx,pl.vy);pl.stuckT=(simT-(pl.hitT??-9)<0.4&&mv<0.35&&(pl.thrIn||0)>0.3)?(pl.stuckT||0)+dt:Math.max(0,(pl.stuckT||0)-dt*0.5);
+    if(pl.stuckT>3&&!pl.stuckMsg){pl.stuckMsg=1;pl.infrMsg=(typeof isTouch!=='undefined'&&isTouch?'Bloccato? Tocca Raddrizza per tornare in strada':'Bloccato? Usa «Raddrizza» per tornare in strada');pl.infrT=4;}if(pl.stuckT<0.5)pl.stuckMsg=0;}
   pl.axR=(Fbx-drag)/meff;pl.ayR=pl.latA;
   pl.ax+=(pl.axR-pl.ax)*Math.min(1,dt*6);
   pl.load=pl.thrIn;pl.slip=Math.max(aFmax,aRmax)*k;pl.slipF=aFmax*k;pl.slipR=aRmax*k;pl.sfAmp=(SURF[sfW[0]].amp+SURF[sfW[1]].amp+SURF[sfW[2]].amp+SURF[sfW[3]].amp)/4;pl.fyF=pl.fy[0]+pl.fy[1];pl.fyR=pl.fy[2]+pl.fy[3];pl.Fz=Fz;
@@ -501,6 +505,7 @@ let OBX=null;function obsBox(){if(OBX&&OBX.n===obstaclesBox.length+obstaclesCirc
 function collide(dt){if(window.__nocol)return;parkedStep(dt);
   pl.hitCd-=dt;const T=pl.T,ch=Math.cos(pl.h),sh=Math.sin(pl.h),rad=T.W/2+0.03;
   const circ=[-1,-0.33,0.33,1].map(t=>({x:pl.x+ch*t*(T.L/2-rad),z:pl.z-sh*t*(T.L/2-rad)}));
+  const[wx0,wz0]=getWorldVel(),h0=pl.h+pl.r*dt,ch0=Math.cos(h0),sh0=Math.sin(h0),circO=[-1,-0.33,0.33,1].map(t=>({x:pl.x-wx0*dt+ch0*t*(T.L/2-rad),z:pl.z-wz0*dt-sh0*t*(T.L/2-rad)}));let ci=-1;pl.cN={x:0,z:0};
   // urto con un'auto del traffico: si scambiano quantità di moto in base alle masse (il furgone ti sposta, tu sposti la Panda)
   function carHit(nx,nz,pen,c,car){const m1=pl.P.m,m2=car.m,cdx=car.dx||1,cdz=car.dz||0,along=nx*cdx+nz*cdz,K=car.kn||(car.kn={x:0,z:0,vx:0,vz:0,yaw:0,r:0});
     pl.x+=nx*pen*m2/(m1+m2);pl.z+=nz*pen*m2/(m1+m2);const pc=pen*m1/(m1+m2);car.s-=along*pc;K.x-=(nx-along*cdx)*pc;K.z-=(nz-along*cdz)*pc;
@@ -511,26 +516,44 @@ function collide(dt){if(window.__nocol)return;parkedStep(dt);
     K.vx+=(-nx+along*cdx)*j/m2;K.vz+=(-nz+along*cdz)*j/m2;
     {const p=car.mesh.position,rx=c.x-nx*rad-p.x,rz=c.z-nz*rad-p.z,I=m2*(car.T.L*car.T.L+car.T.W*car.T.W)/12;K.r+=(rz*(-nx*j)-rx*(-nz*j))/I;}
     car.hold=Math.max(car.hold||0,2.5);
+    // (v258) urto forte: l'auto del traffico diventa un relitto che scivola e gira davvero
+    if(-vr>7&&window.__trf&&__trf.wreckFrom&&!car.T.bus){const ry=car.mesh.rotation.y,fx=Math.cos(ry),fz=-Math.sin(ry),p=car.mesh.position,lx=(c.x-p.x)*fx+(c.z-p.z)*fz;
+      __trf.wreckFrom(car,cdx*car.v+K.vx,cdz*car.v+K.vz,K.r,lx>0?'front':'rear',-vr);}
     const ch=Math.cos(pl.h),sh=Math.sin(pl.h),lev=(c.x-pl.x)*ch+(c.z-pl.z)*(-sh),jy=(nx*sh+nz*ch)*j;pl.r+=lev*jy/(m1*1.6)*0.6;
     impact(-vr*Math.min(1.4,2*m2/(m1+m2)),c.x-nx*rad,c.z-nz*rad,nx,nz);}
-  function resolve(nx,nz,pen,c,other){pl.x+=nx*pen;pl.z+=nz*pen;let[wx,wz]=getWorldVel();let vn=wx*nx+wz*nz;
+  /* (v258) urto contro un ostacolo fermo come un corpo rigido: impulso nel punto di contatto, quindi l'auto rimbalza e, se presa fuori centro, gira;
+     la carrozzeria striscia sul muro con attrito. Rimbalzo più vivo negli urti piano, più smorzato in quelli forti (la carrozzeria si accartoccia) */
+  const wbI=T.L*0.6,IzW=pl.P.m*wbI*(1-pl.P.wf)*wbI*pl.P.wf*1.3;pl.cN=pl.cN||{x:0,z:0};
+  function wallHit(nx,nz,pen,c){pl.x+=nx*pen;pl.z+=nz*pen;pl.cN.x+=nx;pl.cN.z+=nz;let[wx,wz]=getWorldVel();const m=pl.P.m,rx=c.x-nx*rad-pl.x,rz=c.z-nz*rad-pl.z,w=-pl.r;
+    const vcx=wx+w*rz,vcz=wz-w*rx,vn=vcx*nx+vcz*nz;if(vn>=0)return;impact(-vn,c.x-nx*rad,c.z-nz*rad,nx,nz);
+    const sp=Math.hypot(wx,wz)||1,gl=Math.min(1,-vn/sp),e=gl<0.3?0.06:0.1+0.2*Math.max(0,1-(-vn)/14);
+    const cn=rz*nx-rx*nz,jn=-(1+e)*vn/(1/m+cn*cn/IzW);
+    const tx=-nz,tz=nx,vt=vcx*tx+vcz*tz,ct=rz*tx-rx*tz,jt=Math.max(-0.35*jn,Math.min(0.35*jn,-vt/(1/m+ct*ct/IzW)));
+    wx+=(nx*jn+tx*jt)/m;wz+=(nz*jn+tz*jt)/m;const w2=w+(cn*jn+ct*jt)/IzW;setWorldVel(wx,wz);pl.r=-Math.max(-3.5,Math.min(3.5,w2));pl.hitK=simT;}
+  // (v258) segmento sottile (muro, recinzione, palo): se in questo passo il cerchio è passato dall'altra parte, lo si rimette dal lato da cui veniva
+  function segHit(c,co,x1,z1,x2,z2,r){const ex=x2-x1,ez=z2-z1,l2=ex*ex+ez*ez;if(l2<1e-8){const dx=c.x-x1,dz=c.z-z1,dd=Math.hypot(dx,dz);if(dd<r&&dd>1e-4)wallHit(dx/dd,dz/dd,r-dd,c);return;}
+    const l=Math.sqrt(l2),s0=(ex*(co.z-z1)-ez*(co.x-x1))/l,s1=(ex*(c.z-z1)-ez*(c.x-x1))/l;let t=((c.x-x1)*ex+(c.z-z1)*ez)/l2;
+    if(s0*s1<0&&Math.abs(s0)>0.02&&t>-0.02&&t<1.02){const sg=s0>0?1:-1;wallHit(-ez/l*sg,ex/l*sg,r+Math.abs(s1),c);return;}
+    t=t<0?0:t>1?1:t;const qx=x1+ex*t,qz=z1+ez*t,dx=c.x-qx,dz=c.z-qz,dd=Math.hypot(dx,dz);
+    if(dd<r){if(dd>1e-4)wallHit(dx/dd,dz/dd,r-dd,c);else{const sg=s0>=0?1:-1;wallHit(-ez/l*sg,ex/l*sg,r,c);}}}
+  function resolve(nx,nz,pen,c,other){if(!other){wallHit(nx,nz,pen,c);return;}pl.x+=nx*pen;pl.z+=nz*pen;let[wx,wz]=getWorldVel();let vn=wx*nx+wz*nz;
     if(other)vn-=(other.dx*nx+other.dz*nz)*other.v;
     // urti meno punitivi: di striscio (guard rail, muro preso di lato) l'auto scivola lungo l'ostacolo e perde poca velocità; di fronte rimbalza piano e perde in proporzione all'urto
     if(vn<0){impact(-vn,c.x-nx*rad,c.z-nz*rad,nx,nz);const sp=Math.hypot(wx,wz)||1,gl=Math.min(1,-vn/sp),soft=0;
       const e=gl<0.35?1.08:1.18,kt=gl<0.35?(0.975-0.05*gl):(0.9-0.1*gl),kr=gl<0.35?0.85:0.65;wx-=e*vn*nx;wz-=e*vn*nz;
       const tx=wx-(wx*nx+wz*nz)*nx,tz=wz-(wx*nx+wz*nz)*nz,nnx=wx-tx,nnz=wz-tz;wx=tx*kt+nnx*0.9;wz=tz*kt+nnz*0.9;setWorldVel(wx,wz);pl.r*=kr-0.05*(1-soft);}}
   const OB=obsBox(),farOld=pl.x<OB.x0-10||pl.x>OB.x1+10||pl.z<OB.z0-10||pl.z>OB.z1+10;
-  for(const c of circ){
+  for(const c of circ){const co=circO[++ci];
     if(!farOld)for(const o of obstaclesBox){if(c.x<o.x0-3||c.x>o.x1+3||c.z<o.z0-3||c.z>o.z1+3)continue;
       const qx=Math.max(o.x0,Math.min(c.x,o.x1)),qz=Math.max(o.z0,Math.min(c.z,o.z1));let dx=c.x-qx,dz=c.z-qz,dd=Math.hypot(dx,dz);
-      if(dd<rad){if(dd<1e-4){dx=0;dz=1;dd=0;}resolve(dx/(dd||1),dz/(dd||1),rad-dd,c);}}
+      if(dd<rad){if(dd<1e-4){const F=[[c.x-o.x0,-1,0,co.x<o.x0],[o.x1-c.x,1,0,co.x>o.x1],[c.z-o.z0,0,-1,co.z<o.z0],[o.z1-c.z,0,1,co.z>o.z1]];
+        let bi=0;for(let k=1;k<4;k++){const a=F[k],b=F[bi];if((a[3]&&!b[3])||(a[3]===b[3]&&a[0]<b[0]))bi=k;}   /* (v258) esce dal lato da cui era entrato, altrimenti dal più vicino */
+        resolve(F[bi][1],F[bi][2],F[bi][0]+rad,c);}else resolve(dx/dd,dz/dd,rad-dd,c);}}
     if(!farOld)for(const o of obstaclesCirc){const dx=c.x-o.x,dz=c.z-o.z,dd=Math.hypot(dx,dz);if(dd<rad+o.r&&dd>1e-4)resolve(dx/dd,dz/dd,rad+o.r-dd,c);}
     for(const o of gridQ(c.x,c.z)){
-      if(o.seg){const ex=o.x2-o.x1,ez=o.z2-o.z1,l2=ex*ex+ez*ez||1;let t=((c.x-o.x1)*ex+(c.z-o.z1)*ez)/l2;t=Math.max(0,Math.min(1,t));
-        const qx=o.x1+ex*t,qz=o.z1+ez*t,dx=c.x-qx,dz=c.z-qz,dd=Math.hypot(dx,dz);if(dd<rad+o.r&&dd>1e-4)resolve(dx/dd,dz/dd,rad+o.r-dd,c);}
+      if(o.seg){segHit(c,co,o.x1,o.z1,o.x2,o.z2,rad+o.r);}
       else{const dx=c.x-o.x,dz=c.z-o.z,dd=Math.hypot(dx,dz);if(dd<rad+o.r&&dd>1e-4)resolve(dx/dd,dz/dd,rad+o.r-dd,c);}}
-    if(NWT&&c.x>6000){const cyh=pl.yb??pl.terrH;for(const o of NWT.segQ(c.x,c.z)){if(o.length>4&&(cyh<o[4]||cyh>o[5]))continue;const ex=o[2]-o[0],ez=o[3]-o[1],l2=ex*ex+ez*ez;let t=l2>1e-6?((c.x-o[0])*ex+(c.z-o[1])*ez)/l2:0;t=t<0?0:t>1?1:t;
-        const qx=o[0]+ex*t,qz=o[1]+ez*t,dx=c.x-qx,dz=c.z-qz,dd=Math.hypot(dx,dz),r2=l2<1?rad+0.35:rad;if(dd<r2&&dd>1e-4)resolve(dx/dd,dz/dd,r2-dd,c);}
+    if(NWT&&c.x>6000){const cyh=pl.yb??pl.terrH;for(const o of NWT.segQ(c.x,c.z)){if(o.length>4&&(cyh<o[4]||cyh>o[5]))continue;const ex=o[2]-o[0],ez=o[3]-o[1],l2=ex*ex+ez*ez;segHit(c,co,o[0],o[1],o[2],o[3],l2<1?rad+0.35:rad);}
       // parapetti dei ponti
       const onFlat=NW.near(c.x,c.z,0).some(o=>!o.R.b&&o.d<o.R.w/2+0.3&&Math.abs(o.h-pl.terrH)<1.5);
       if(!onFlat)for(const q of NW.near(c.x,c.z,NW.BRX+0.8).slice()){if(!q.R.b||Math.abs(q.h-pl.terrH)>1.5||q.t<=0.002||q.t>=0.998)continue;if(NW.near(c.x,c.z,0.3).some(o=>o.R!==q.R&&o.d<o.R.w/2+0.4&&Math.abs(o.h-pl.terrH)<1.5))continue;   /* dove si apre un'altra strada (rampe sui ponti) il guard rail non c'è */const hw=q.R.w/2+NW.BRX;if(q.d>hw-rad&&q.d<hw+0.8){const R=q.R,ax=R.X[q.i],az=R.Z[q.i],ex=R.X[q.i+1]-ax,ez=R.Z[q.i+1]-az,qx=ax+ex*q.t,qz=az+ez*q.t,dx=qx-c.x,dz=qz-c.z,dd=Math.hypot(dx,dz)||1;resolve(dx/dd,dz/dd,q.d-(hw-rad),c);}}}
@@ -541,6 +564,13 @@ function collide(dt){if(window.__nocol)return;parkedStep(dt);
     for(const pd of peds){if(pd.down)continue;const q=pd.m.position;const dx=c.x-q.x,dz=c.z-q.z;if(Math.abs(dx)>3||Math.abs(dz)>3)continue;const dd=Math.hypot(dx,dz);
       if(dd<rad+0.3){const sp=Math.hypot(pl.vx,pl.vy);if(sp>1.6)pedHit(pd,sp);else{pd.t=Math.max(0,pd.t-0.02);if(dd>1e-3){q.x-=dx/dd*(rad+0.3-dd);q.z-=dz/dd*(rad+0.3-dd);}if(sp>0.3)pl.vx*=0.5;}}}   /* un pedone non sposta l'auto: è lui a fermarsi e a scostarsi */
     parkedHit(c,rad);
+    // (v258) relitti: corpi che si spingono e girano, con la loro massa
+    if(window.__trf&&__trf.wrecks.length)for(const W of __trf.wrecks){if(Math.abs(W.x-c.x)>7||Math.abs(W.z-c.z)>7)continue;const fx=Math.cos(W.yaw),fz=-Math.sin(W.yaw),hl=W.T.L/2-W.T.W/2;
+      for(const t of[-1,0,1]){const ox=W.x+fx*t*hl,oz=W.z+fz*t*hl,dx=c.x-ox,dz=c.z-oz,dd=Math.hypot(dx,dz),rr=rad+W.T.W/2;if(dd>=rr||dd<1e-4)continue;
+        const nx=dx/dd,nz=dz/dd,pen=rr-dd,m1=pl.P.m,mt=m1+W.m;pl.x+=nx*pen*W.m/mt;pl.z+=nz*pen*W.m/mt;W.x-=nx*pen*m1/mt;W.z-=nz*pen*m1/mt;
+        const[wx,wz]=getWorldVel(),A={x:pl.x,z:pl.z,vx:wx,vz:wz,w:-pl.r,m:m1,I:IzW},B={x:W.x,z:W.z,vx:W.vx,vz:W.vz,w:W.r,m:W.m,I:W.I},px=c.x-nx*rad,pz=c.z-nz*rad;
+        const vn=-((A.vx-B.vx)*nx+(A.vz-B.vz)*nz);const j=__trf.pairHit(B,A,px,pz,nx,nz,0.15,0.3);
+        if(j>0){setWorldVel(A.vx,A.vz);pl.r=-Math.max(-3.5,Math.min(3.5,A.w));pl.hitK=simT;W.vx=B.vx;W.vz=B.vz;W.r=Math.max(-4,Math.min(4,B.w));if(W.phase!=='slide'){W.phase='slide';W.rest=0;}impact(vn,px,pz,nx,nz);}}}
     for(const car of cars){const p=car.mesh.position;if(Math.abs(p.x-c.x)>6||Math.abs(p.z-c.z)>6)continue;
       const ry=car.mesh.rotation.y,d={x:Math.cos(ry),z:-Math.sin(ry)},hl=car.T.L/2-car.T.W/2;
       for(const t of[-1,0,1]){const ox=p.x+d.x*t*hl,oz=p.z+d.z*t*hl,dx=c.x-ox,dz=c.z-oz,dd=Math.hypot(dx,dz),rr=rad+car.T.W/2;

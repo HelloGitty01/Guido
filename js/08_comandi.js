@@ -109,7 +109,7 @@ addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPU
     if(A==='horn')setHorn(true);
     if(A==='gR')selectGear('R');if(A==='gD')selectGear('D');
     if(A==='lights')toggleLights();
-    if(A==='unflip'){if(pl.wat)unflip();else if(pl.flip)unflip();else fuelRescue();}
+    if(A==='unflip'){if(pl.wat)unflip();else if(pl.flip||pl.stuckT>1.5)unflip();else fuelRescue();}
     if(A==='car')cycleCar(1);
     if(A==='radio')RADIO.next();if(A==='radioP')RADIO.prev();if(A==='navMute')navMute();
     if(A==='cruise')CRU.toggle();if(A==='crUp')CRU.step(1);if(A==='crDn')CRU.step(-1);if(A==='lim')CRU.limToggle();
@@ -285,7 +285,7 @@ function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
     if(ed('cruise'))CRU.toggle();if(ed('crUp'))CRU.step(1);if(ed('crDn'))CRU.step(-1);if(ed('lim'))CRU.limToggle();
     if(now.horn!==!!prev.horn)setHorn(now.horn);
     if(ed('view'))toggleView();if(ed('lights'))toggleLights();if(ed('haz'))pl.hazard=!pl.hazard;
-    if(ed('blL'))manualBlink(-1);if(ed('blR'))manualBlink(1);if(ed('unflip')&&(pl.wat||pl.flip))unflip();if(ed('car'))cycleCar(1);if(ed('radio'))RADIO.next();if(ed('radioP'))RADIO.prev();if(ed('navMute'))navMute();if(ed('volUp'))radioVol((CFG.vol??0.6)+0.1);if(ed('volDn'))radioVol((CFG.vol??0.6)-0.1);
+    if(ed('blL'))manualBlink(-1);if(ed('blR'))manualBlink(1);if(ed('unflip')&&(pl.wat||pl.flip||pl.stuckT>1.5))unflip();if(ed('car'))cycleCar(1);if(ed('radio'))RADIO.next();if(ed('radioP'))RADIO.prev();if(ed('navMute'))navMute();if(ed('volUp'))radioVol((CFG.vol??0.6)+0.1);if(ed('volDn'))radioVol((CFG.vol??0.6)-0.1);
     pl.gpPrev=now;
     let gT=0,gB=0;
     if(CP.cal&&CP.cal.ok){const R=CAL.read(gp);analog=true;pl.wheelIn=true;pl.steerTgt=R.s;thr=Math.max(thr,R.t);brk=Math.max(brk,R.b);break;}
