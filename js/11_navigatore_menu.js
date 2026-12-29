@@ -53,7 +53,8 @@ const VOCE=(()=>{const MAN={},LD={};let cur=[],seq=0;const buf=new Map();
   try{pick();speechSynthesis.onvoiceschanged=pick;}catch(e){}
   const sys=(t,o)=>{try{const u=new SpeechSynthesisUtterance(t);u.lang='it-IT';if(sv)u.voice=sv;u.rate=o.rate||1.02;if(o.pitch)u.pitch=o.pitch;u.volume=o.vol||1;if(o.duck){RADIO.duck(true);u.onend=u.onerror=()=>RADIO.duck(false);setTimeout(()=>RADIO.duck(false),9000);}if(o.cancel)speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}};
   const stop=()=>{seq++;cur.forEach(s=>{try{s.stop();}catch(e){}});cur=[];try{speechSynthesis.cancel();}catch(e){}};
-  function speak(t,o={}){const d=dirOf(o.dj),fs=CFG.voce!=='sys'&&AC?seg(t,o.dj?'dj:':'',d):null;if(o.cancel)stop();
+  // (v261) voce spenta: suonava troppo artificiale. I messaggi restano scritti sullo schermo (CFG.voceOn=true la riaccende)
+  function speak(t,o={}){if(CFG.voceOn!==true)return;const d=dirOf(o.dj),fs=CFG.voce!=='sys'&&AC?seg(t,o.dj?'dj:':'',d):null;if(o.cancel)stop();
     if(!fs){if(!MAN[d])load(d);sys(t,o);return;}const my=++seq;
     Promise.all(fs.map(get)).then(B=>{if(my!==seq)return;if(AC.state==='suspended')AC.resume();let t0=AC.currentTime+0.02;const g=AC.createGain();g.gain.value=(o.vol||1)*(CFG.voceVol??0.8);g.connect(ACOUT());
       if(o.duck)RADIO.duck(true);B.forEach((b,i)=>{const s=AC.createBufferSource();s.buffer=b;s.connect(g);s.start(t0);cur.push(s);t0+=b.duration+(i<B.length-1?0.04:0);});
@@ -177,7 +178,7 @@ document.getElementById('carBtn').onclick=e=>{cycleCar(1);e.currentTarget.blur()
 document.getElementById('radioBtn').onclick=e=>{const d=e.target&&e.target.dataset&&e.target.dataset.d;if(d==='-1')RADIO.prev();else RADIO.next();e.currentTarget.blur();};
 document.getElementById('navMuteBtn').onclick=e=>{navMute();e.currentTarget.blur();};
 // voce del navigatore spenta: le indicazioni restano a schermo
-function navMute(){CFG.navMute=!CFG.navMute;savePrefs();if(CFG.navMute)VOCE.stop();const b=document.getElementById('navMuteBtn');if(b)b.textContent=CFG.navMute?'🔇 Voce':'🔊 Voce';pl.navMsg=CFG.navMute?'Voce del navigatore spenta':'Voce del navigatore accesa';pl.navMsgT=2;}
+function navMute(){if(CFG.voceOn!==true)return;CFG.navMute=!CFG.navMute;savePrefs();if(CFG.navMute)VOCE.stop();const b=document.getElementById('navMuteBtn');if(b)b.textContent=CFG.navMute?'🔇 Voce':'🔊 Voce';pl.navMsg=CFG.navMute?'Voce del navigatore spenta':'Voce del navigatore accesa';pl.navMsgT=2;}
 document.getElementById('jobBtn').onclick=e=>{e.currentTarget.blur();const ov=document.getElementById('jobOv');if(ov.style.display==='flex')JOB.close();else JOB.open();};
 function radioVol(v){CFG.vol=Math.max(0,Math.min(1,v));RADIO.setVol(CFG.vol);try{localStorage.setItem('sim_cfg',JSON.stringify(CFG));}catch(e){}if(window.SIGLA)SIGLA.vol();const h=document.getElementById('radioVolHud'),c=document.getElementById('cfgVol');if(h)h.value=CFG.vol;if(c)c.value=CFG.vol;try{savePrefs();}catch(e){}pl.navMsg='Volume radio '+Math.round(CFG.vol*100)+'%';pl.navMsgT=1.5;}
 
