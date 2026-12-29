@@ -126,6 +126,8 @@ let roadV=false;
 // il faro esiste da subito (spento): aggiungerlo al primo uso faceva ricompilare tutti i materiali, con uno scatto
 let _gt=null;const GLOWTEX=()=>{if(_gt)return _gt;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(0.18,'rgba(255,255,255,.85)');r.addColorStop(0.45,'rgba(255,255,255,.22)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);_gt=new THREE.CanvasTexture(c);return _gt;};
 let headSpot=new THREE.SpotLight(0xfff2d6,0,60,0.45,0.5,1.2);scene.add(headSpot);scene.add(headSpot.target);
+// (v266) due fari, due coni: il secondo segue il primo (stessa intensità, dall'altro lato)
+const headSpot2=new THREE.SpotLight(0xfff2d6,0,60,0.45,0.5,1.2);scene.add(headSpot2);scene.add(headSpot2.target);
 // (v265) abbaglianti: fascio supplementare, stretto e lungo, che si somma agli anabbaglianti
 const highSpot=new THREE.SpotLight(0xf4f6ff,0,190,0.3,0.45,1.1);scene.add(highSpot);scene.add(highSpot.target);
 function toggleLights(){pl.lights=!pl.lights;
@@ -550,12 +552,14 @@ function updateCamera(dt){
     camFov(58,14,dt);
   }
   speedFx(dt);
-  const ud=m.userData;ud.tailM.emissiveIntensity=pl.brkIn>0.08?(pl.lights?3.4:2.6):(pl.lights?1.7:0.12);   /* (v265) posizioni dietro più visibili da fuori */ud.revM.emissiveIntensity=pl.sel==='R'?2.6:0;const HB=(pl.flash||(pl.high&&pl.lights))&&!pl.flip;ud.headM.emissiveIntensity=HB?6:pl.lights?3.4:0.15;if(headSpot){headSpot.intensity=pl.lights||pl.flash?3.4:0;headSpot.distance=80;headSpot.angle=0.62;headSpot.penumbra=0.55;}
+  const ud=m.userData;ud.tailM.emissiveIntensity=pl.brkIn>0.08?(pl.lights?3.4:2.6):(pl.lights?1.7:0.12);   /* (v265) posizioni dietro più visibili da fuori */ud.revM.emissiveIntensity=pl.sel==='R'?2.6:0;const HB=(pl.flash||(pl.high&&pl.lights))&&!pl.flip;ud.headM.emissiveIntensity=HB?6:pl.lights?3.4:0.15;if(headSpot){for(const S of[headSpot,headSpot2]){S.intensity=pl.lights||pl.flash?2.4:0;S.distance=48;S.angle=0.46;S.penumbra=0.5;}}
   highSpot.intensity=HB?4.2:0;
   if(headSpot){const ch=Math.cos(pl.h),sh=Math.sin(pl.h);{// faro agganciato all'auto: segue sempre muso, beccheggio e rollio
     // (v194) il faro resta figlio della scena e si sposta a mano: se stava dentro l'auto, quando l'auto viene nascosta (specchietti,
     // abitacolo fotografico) spariva dal conto delle luci, e ogni materiale in vista veniva ricompilato in una seconda versione
-    const m=pl.mesh;if(headSpot.parent!==scene)scene.add(headSpot);if(headSpot.target.parent!==scene)scene.add(headSpot.target);headSpot.target.visible=true;   /* (v252) il bersaglio del faro veniva nascosto e tolto dalla scena con la città vecchia: restava fermo all'origine del mondo e il fascio puntava di lato, cambiando con la direzione */const fl=pl.flash?40:16;if(m){m.updateMatrixWorld();headSpot.position.set(pl.T.L/2-0.4,1.9,0).applyMatrix4(m.matrixWorld);headSpot.target.position.set(16,-1.2,0).applyMatrix4(m.matrixWorld);headSpot.target.updateMatrixWorld();
+    const m=pl.mesh;if(headSpot.parent!==scene)scene.add(headSpot);if(headSpot.target.parent!==scene)scene.add(headSpot.target);headSpot.target.visible=true;   /* (v252) il bersaglio del faro veniva nascosto e tolto dalla scena con la città vecchia: restava fermo all'origine del mondo e il fascio puntava di lato, cambiando con la direzione */const fl=pl.flash?40:16;if(m){m.updateMatrixWorld();{const zz=pl.T.W/2-0.38;   /* (v266) un cono per faro, puntati più in basso: la luce cade sulla strada più vicino all'auto */
+        for(const[S,z]of[[headSpot,zz],[headSpot2,-zz]]){if(S.parent!==scene)scene.add(S);if(S.target.parent!==scene)scene.add(S.target);S.target.visible=true;
+          S.position.set(pl.T.L/2-0.35,1.15,z).applyMatrix4(m.matrixWorld);S.target.position.set(13,-1.5,z*1.6).applyMatrix4(m.matrixWorld);S.target.updateMatrixWorld();}}
       if(highSpot.intensity>0){if(highSpot.parent!==scene)scene.add(highSpot);if(highSpot.target.parent!==scene)scene.add(highSpot.target);highSpot.target.visible=true;highSpot.position.set(pl.T.L/2-0.3,1.3,0).applyMatrix4(m.matrixWorld);highSpot.target.position.set(60,-1.1,0).applyMatrix4(m.matrixWorld);highSpot.target.updateMatrixWorld();}}}}
   if(CINE.intro)CINE.introCam(dt);else if(POL.sc){POL.cam(dt);CINE.used=true;}else if(BELV.on){BELV.cam(dt);CINE.used=true;}else if(CINE.used){CINE.used=false;if(view!=='cockpit')camera.position.copy(tmpV);}
   if(window.__camFix){const f=window.__camFix;camera.position.set(pl.x+f[0],pl.terrH+f[1],pl.z+f[2]);camera.lookAt(pl.x,pl.terrH+0.7,pl.z);}

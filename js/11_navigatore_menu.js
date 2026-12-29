@@ -499,3 +499,6 @@ const PROF=(()=>{let S;try{S=JSON.parse(localStorage.getItem('sim_prof')||'null'
   return{add(dkm){if(!(dkm>0)||dkm>0.2)return;const P=cur(),k=selKey;P.km[k]=(P.km[k]||0)+dkm;dirty=true;acc+=dkm;if(acc>0.05){acc=0;save();}},
     name:()=>cur().name,km:k=>cur().km[k||selKey]||0,ui};})();
 window.__prof=PROF;
+
+// (v266) gamepad: mantieni la velocità lasciando il gas (attivo di base)
+{const c=document.getElementById('cfgPhold');if(c){c.checked=CFG.phold!==false;c.onchange=()=>{CFG.phold=c.checked;savePrefs();};}}

@@ -268,6 +268,15 @@ addEventListener('blur',()=>{MOUSE.l=MOUSE.r=false;});
 // Regolatore: si inserisce sopra i 30 km/h alla velocità del momento (arrotondata ai 5 km/h); + e − la cambiano di 5 km/h. Il gas lo scavalca finché lo si tiene
 // (poi l'auto torna alla velocità impostata); il freno, la folle o la retromarcia, o scendere sotto i 25 km/h lo disinseriscono.
 // Limitatore: l'auto non supera da sola il limite della strada (taglia il gas, non frena); gas a fondo per superarlo qualche secondo, per esempio in sorpasso
+// (v266) gamepad: lasciando il gas l'auto mantiene la velocità che aveva (non rallenta); la frenata o il gas di nuovo la riprendono in mano
+const PHOLD={v:0,on:false,I:0,wasT:false,
+  tick(t,b,dt){if(CFG.phold===false||pl.sel!=='D'||pl.park||pl.eng!=='on'){this.on=false;this.wasT=t;return;}
+    if(b||t||Math.abs(pl.vx)<1.5){if(b)this.on=false;if(t)this.on=false;}
+    if(this.wasT&&!t&&!b&&pl.vx>2&&!CRU.on){this.on=true;this.v=pl.vx;this.I=0.05;}
+    this.wasT=t;},
+  apply(thr,brk,dt){if(!this.on||CRU.on||pl.inDev!=='pad')return[thr,brk];if(brk>0.05||pl.vx<1.5){this.on=false;return[thr,brk];}
+    const e=this.v-pl.vx;this.I=Math.max(-0.2,Math.min(0.5,this.I+e*0.3*dt));const tc=Math.max(0,Math.min(0.8,0.08+e*0.35+this.I+pl.vx/((pl.P.vmax||160)/3.6)*0.2));
+    if(tc>thr)thr=tc;if(e<-1.2&&thr<0.05)brk=Math.max(brk,Math.min(0.3,(-e-1.2)*0.1));return[thr,brk];}};
 const CRU={on:false,v:0,I:0,kick:0,
   say(t){pl.navMsg=t;pl.navMsgT=1.6;},
   toggle(){if(this.on){this.off('Regolatore spento');return;}
@@ -284,7 +293,7 @@ const CRU={on:false,v:0,I:0,kick:0,
       if(e<-0.9&&thr<0.05)brk=Math.max(brk,Math.min(0.3,(-e-0.9)*0.1));}   // in discesa frena appena, come i regolatori moderni
     if(CFG.lim&&this.kick<=0&&lim<900){const e=lim/3.6-pl.vx;if(e<1.5)thr=Math.min(thr,Math.max(0,0.12+e*0.3));}
     this.ui();return[thr,brk];},
-  ui(){const hi=document.getElementById('holdInd');if(!hi)return;const t=(this.on?'▶ '+this.v:'')+(this.on&&CFG.lim?' · ':'')+(CFG.lim?'LIM '+(pl.lastLimit||''):'');
+  ui(){const hi=document.getElementById('holdInd');if(!hi)return;const t=(this.on?'▶ '+this.v:PHOLD.on&&pl.inDev==='pad'?'▶ '+Math.round(PHOLD.v*3.6)+' (gas lasciato)':'')+(this.on&&CFG.lim?' · ':'')+(CFG.lim?'LIM '+(pl.lastLimit||''):'');
     const on=!!t&&started&&!pl.ended;if(on!==hi._on){hi._on=on;hi.style.display=on?'block':'none';}if(on&&hi.textContent!==t)hi.textContent=t;}};
 function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
   if(CINE.intro){pl.thrIn=0;pl.brkIn=1;pl.steerIn*=0.9;return;}
@@ -318,6 +327,7 @@ function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
     let[sx,sy]=calStick(gp,CP.steer.a);sx*=CP.steer.s;if(CP.pedal.mode==='two'&&(CP.thrA.a===CP.steer.a+1||CP.brkA.a===CP.steer.a+1))sy=0;
     gT=calTrig('T',gT);gB=calTrig('B',gB);
     if(CFG.pswap)[gT,gB]=[gB,gT];   /* gas a sinistra e freno a destra, se scelto */
+    PHOLD.tick(gT>0.04,gB>0.04,dt);
     const st=padCurve(sx,sy),tdz=0.04;   /* la levetta chiede una curva già proporzionata alla velocità: basta una curva leggera al centro, sempre uguale */pl.padRaw=[sx,sy,st,gT,gB];
     PADREC.raw=[gp.axes.slice(0,6),[(gp.buttons[6]||{}).value||0,(gp.buttons[7]||{}).value||0]];
     if(st!==0||gT>tdz||gB>tdz){analog=true;pl.inDev='pad';
@@ -326,8 +336,14 @@ function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
       // sposta le ruote poco, un colpo deciso le sposta come prima. Le ruote si spostano della variazione della levetta moltiplicata per un guadagno
       // che va da 0,45 (movimento lento) a 1 (movimento rapido); restano sempre fra le due mappe (levetta×0,45 e levetta×1), quindi levetta al centro =
       // ruote dritte e levetta a fondo corsa = sterzo tutto. Oltre i 60 km/h non cambia nulla (lì andava già bene).
-      {const lowV=1-Math.max(0,Math.min(1,(v-7)/13)),gMin=1-0.85*lowV*(CFG.pslow??1),dst=st-(pl.pSt??st),rate=Math.abs(dst)/Math.max(dt,1e-3),g=gMin+(1-gMin)*Math.max(0,Math.min(1,(rate-1.0)/5.0));   /* (v253) più dolce: movimento lento ×0,25, colpo deciso ×1; effetto fino a ~70 km/h */
-        let tg=(pl.pTg??st)+dst*g;const lo=Math.min(st*gMin,st),hi=Math.max(st*gMin,st);tg=Math.max(lo,Math.min(hi,tg));if(Math.abs(st)>0.97)tg=st;pl.pSt=st;pl.pTg=tg;pl.steerTgt=tg;}
+      // (v266) ancora più dolce nei primi millimetri a bassa velocità: guadagno minimo ×0,06 per i movimenti lenti, pieno solo con un colpo deciso (≥10 al secondo);
+      // in più la risposta si fa "morbida" (ritardo fino a 0,3 s) quando la levetta si muove piano, e attorno al centro (fino al 15% della corsa) cresce gradualmente
+      {const sp=Math.max(0,Math.min(1.25,CFG.pslow??1)),lowV=(1-Math.max(0,Math.min(1,(v-7)/13)))*Math.min(1,sp),gMin=1-0.94*lowV,dst=st-(pl.pSt??st),rawR=Math.abs(dst)/Math.max(dt,1e-3);
+        pl.pRate=(pl.pRate??0)+(rawR-(pl.pRate??0))*Math.min(1,dt*18);const rate=Math.max(rawR,pl.pRate),fast=Math.pow(Math.max(0,Math.min(1,(rate-1.5)/8.5)),1.3),g=gMin+(1-gMin)*fast;
+        let tg=(pl.pTg??st)+dst*g;const lo=Math.min(st*gMin,st),hi=Math.max(st*gMin,st);tg=Math.max(lo,Math.min(hi,tg));tg+=(st-tg)*Math.min(1,dt/(0.15+0.85*lowV));   /* tenendo ferma la levetta le ruote la raggiungono in circa un secondo: lento, non bloccato */
+        if(Math.abs(st)>0.97)tg=st;pl.pSt=st;pl.pTg=tg;
+        const c=0.15,a=Math.abs(tg);let out=a<c?tg*(1-lowV*0.65*(1-a/c)):tg;
+        const tau=0.02+0.28*lowV*(1-fast);pl.pOut=(pl.pOut??out)+(out-(pl.pOut??out))*Math.min(1,dt/tau);if(Math.abs(st)>0.97)pl.pOut=out;pl.steerTgt=pl.pOut;}
       // grilletto del gas come in un'auto a variatore (CVT): il grilletto sceglie i giri del motore, che salgono con calma e tanto più in fretta quanto più si preme;
       // il variatore adatta il rapporto e l'auto accelera di conseguenza. Grilletto fermo = giri fermi = l'auto si assesta su un'andatura
       // (v253) anche il grilletto del gas, a bassa velocità, conta per quanto in fretta lo si preme: premuto piano spinge poco (×0,4), premuto di colpo come prima;
@@ -343,6 +359,7 @@ function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
           const want=Math.max(0,Math.min(pl.pvC,ff+e*0.3+pl.pvI));thr=Math.max(thr,want);if(e<-1.8&&vs>3&&!CRU.on)brk=Math.max(brk,Math.min(0.25,(-e-1.8)*0.08));}}
       else{pl.pvI=0;pl.padU=0;pl.pvC=0.15;}
       if(gB>tdz)brk=Math.max(brk,Math.pow((gB-tdz)/(1-tdz),1.25));
+
       {const tg=thr;pl.padThr=tg>(pl.padThr||0)?Math.min(tg,(pl.padThr||0)+dt*2):tg;thr=pl.padThr;}}   /* il gas del gamepad sale al massimo di 1.4 al secondo: anche un grilletto "a scatto" diventa progressivo */
     // levetta destra: guardarsi attorno
     {const TA2=padTrigAx(gp),la=CP.look&&CP.look.none?-1:CP.look&&CP.look.a>=0&&!CP.look.auto?CP.look.a:(TA2&&TA2[0]===2?3:2),used=la===CP.steer.a||la+1===CP.steer.a||CP.pedal.mode==='two'&&(CP.thrA.a===la||CP.brkA.a===la||CP.thrA.a===la+1||CP.brkA.a===la+1);if(la>=0&&!used){const x=gp.axes[la]||0,y=gp.axes[la+1]||0,m=Math.hypot(x,y);if(m>0.18){const k=Math.min(1,(m-0.18)/0.72)/m;LOOK.px=x*k;LOOK.py=y*k;LOOK.back=false;}}}
@@ -370,7 +387,7 @@ function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
       pl.steerIn-=Math.sign(pl.steerIn)*k;if(Math.abs(pl.steerIn)<0.004)pl.steerIn=0;pl.kbHold=0;
     }
   }
-  {const r=CRU.apply(thr,brk,dt);thr=r[0];brk=r[1];}
+  {const r0=PHOLD.apply(thr,brk,dt);thr=r0[0];brk=r0[1];const r=CRU.apply(thr,brk,dt);thr=r[0];brk=r[1];}
   pl.thrIn+=((pl.fuel!=null&&pl.fuel<=0&&(CFG.fuel??1))?0-pl.thrIn:(pl.P.gov&&Math.abs(pl.vx)*3.6>pl.P.gov?0:thr)-pl.thrIn)*Math.min(1,dt*(thr>pl.thrIn?3:8));pl.brkIn+=(brk-pl.brkIn)*Math.min(1,dt*(brk>pl.brkIn?4:10));
 }
 

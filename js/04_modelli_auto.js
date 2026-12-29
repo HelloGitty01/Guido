@@ -354,19 +354,19 @@ const CARBEAM=(()=>{const c=document.createElement('canvas');c.width=128;c.heigh
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const m=new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-12,toneMapped:false});
   const geo=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2).translate(0.5,0,0),CAP=160,im=new THREE.InstancedMesh(geo,m,CAP);im.count=0;im.frustumCulled=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.renderOrder=3;scene.add(im);
   const L=new THREE.Matrix4(),M=new THREE.Matrix4();
-  const vm=volMat(0xfff0d8,90),vim=new THREE.InstancedMesh(VOLGEO,vm,48);vim.count=0;vim.frustumCulled=false;vim.instanceMatrix.setUsage(THREE.DynamicDrawUsage);vim.renderOrder=4;scene.add(vim);
-  const VR=new THREE.Matrix4().makeRotationZ(Math.PI/2-0.075),VS=new THREE.Matrix4(),VT=new THREE.Matrix4();
+  const vm=volMat(0xfff0d8,90),vim=new THREE.InstancedMesh(VOLGEO,vm,64);vim.count=0;vim.frustumCulled=false;vim.instanceMatrix.setUsage(THREE.DynamicDrawUsage);vim.renderOrder=4;scene.add(vim);
+  const VR=new THREE.Matrix4().makeRotationZ(Math.PI/2-0.13),VS=new THREE.Matrix4(),VT=new THREE.Matrix4();
   const sim=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).translate(0,0.5,0),carStreakM,120);sim.count=0;sim.frustumCulled=false;sim.renderOrder=3;sim.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(sim);
   const CW=new THREE.Color(0xfff0d8),CR=new THREE.Color(0xff2a18),SV=new THREE.Vector3();let ns=0;sim.setColorAt(0,CW);
   const sput=(mw,x,z,c)=>{if(ns>=120)return;SV.set(x,0.05,z).applyMatrix4(mw);M.makeTranslation(SV.x,SV.y,SV.z);sim.setMatrixAt(ns,M);sim.setColorAt(ns,c);ns++;};
   const sAll=(mw,T)=>{const w=(T.W||1.8)*0.36;sput(mw,T.L/2,w,CW);sput(mw,T.L/2,-w,CW);sput(mw,-T.L/2,w,CR);sput(mw,-T.L/2,-w,CR);};
-  const vput=(mw,n,x,len,rv,rl)=>{VT.makeTranslation(x,0.72,0);VS.makeScale(rv,len,rl);M.multiplyMatrices(mw,VT).multiply(VR).multiply(VS);vim.setMatrixAt(n,M);};
+  const vput=(mw,n,x,len,rv,rl,z=0)=>{VT.makeTranslation(x,0.68,z);VS.makeScale(rv,len,rl);M.multiplyMatrices(mw,VT).multiply(VR).multiply(VS);vim.setMatrixAt(n,M);};
   return{m,im,update(list,night,cx,cz){m.opacity=night;im.visible=night>0.01;vim.visible=im.visible&&VOLK.value>0.01&&QG.volT>=0;sim.visible=im.visible&&STREAKK.value>0.01;ns=0;if(!im.visible){im.count=0;vim.count=0;sim.count=0;return;}let n=0,nv=0;const VD2=(QG.lo||(QG.volT||0)<1?0:(QG.volT>1?80:55))**2;for(let i=0;i<list.length&&n<CAP;i++){const e=list[i],g=e.g;if(e.stat||!g.parent||!g.visible)continue;if((g.position.x-cx)**2+(g.position.z-cz)**2>160*160)continue;
       const T=TYPES[e.k]||{L:4.2};g.updateMatrix();L.makeScale(9,1,4.2).setPosition(T.L/2-0.2,0.07,0);M.multiplyMatrices(g.matrix,L);im.setMatrixAt(n++,M);
-      const d2=(g.position.x-cx)**2+(g.position.z-cz)**2;if(nv<46&&d2<VD2)vput(g.matrix,nv++,T.L/2-0.25,11,0.7,1.5);if(sim.visible&&d2<3600)sAll(g.matrix,T);}
-    if(typeof pl!=='undefined'&&pl&&(pl.lights||pl.flash)&&pl.mesh&&pl.T&&n<CAP-1&&!pl.flip){const m=pl.mesh;m.updateMatrixWorld();const hb=pl.flash||pl.high;L.makeScale(22,1,11).setPosition(pl.T.L/2-0.3,0.07,0);M.multiplyMatrices(m.matrixWorld,L);im.setMatrixAt(n++,M);
+      const d2=(g.position.x-cx)**2+(g.position.z-cz)**2;if(nv<62&&d2<VD2){const zz=(T.W||1.8)/2-0.35;vput(g.matrix,nv++,T.L/2-0.25,10,0.45,1.0,zz);vput(g.matrix,nv++,T.L/2-0.25,10,0.45,1.0,-zz);}   /* (v266) due coni, uno per faro */if(sim.visible&&d2<3600)sAll(g.matrix,T);}
+    if(typeof pl!=='undefined'&&pl&&(pl.lights||pl.flash)&&pl.mesh&&pl.T&&n<CAP-1&&!pl.flip){const m=pl.mesh;m.updateMatrixWorld();const hb=pl.flash||pl.high;L.makeScale(18,1,10).setPosition(pl.T.L/2-0.3,0.07,0);M.multiplyMatrices(m.matrixWorld,L);im.setMatrixAt(n++,M);
       if(hb){L.makeScale(46,1,9).setPosition(pl.T.L/2+12,0.075,0);M.multiplyMatrices(m.matrixWorld,L);im.setMatrixAt(n++,M);}   /* (v265) abbaglianti: chiazza lunga davanti */
-      vput(m.matrixWorld,nv++,pl.T.L/2-0.3,hb?30:17,0.8,hb?1.6:1.9);if(sim.visible)sAll(m.matrixWorld,pl.T);}
+      {const zz=pl.T.W/2-0.35;vput(m.matrixWorld,nv++,pl.T.L/2-0.3,hb?26:15,0.5,hb?1.15:1.25,zz);vput(m.matrixWorld,nv++,pl.T.L/2-0.3,hb?26:15,0.5,hb?1.15:1.25,-zz);}if(sim.visible)sAll(m.matrixWorld,pl.T);}
     im.count=n;im.instanceMatrix.needsUpdate=true;vim.count=nv;vim.instanceMatrix.needsUpdate=true;sim.count=ns;sim.instanceMatrix.needsUpdate=true;if(sim.instanceColor)sim.instanceColor.needsUpdate=true;}};})();CARLOD.tier=(k,w,n)=>carTier(k,w,n);
 const _cfw=new THREE.Vector3();
 function updateCarLOD(){const cx=camera.position.x,cz=camera.position.z,RC2=(MOBILE?230:QG.hi?420:340)**2,fw=camera.getWorldDirection(_cfw),fl=Math.hypot(fw.x,fw.z)||1,fx=fw.x/fl,fz=fw.z/fl,CK=QG.carK||1,R2=(window.__lodR!==undefined?window.__lodR:(MOBILE?40:QG.hi?130:90)*CK)**2,RS2=(window.__lodR!==undefined?Math.min(14,window.__lodR):(MOBILE?10:14)*CK)**2,RT2=((MOBILE?25:45)*CK)**2,night=NIGHT||WX!=='clear',L=CARLOD.list;
