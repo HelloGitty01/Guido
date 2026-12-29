@@ -473,3 +473,29 @@ document.querySelectorAll('#tripKind .mode').forEach(b=>b.onclick=()=>{TK.set(b.
       const c=await fetch('img/album_valdovia_vibes.jpg');files.push(['Valdovia Vibes/cover.jpg',new Uint8Array(await c.arrayBuffer())]);
       const url=URL.createObjectURL(zip(files)),a=document.createElement('a');a.href=url;a.download='Valdovia Vibes - Guido Radio.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);n.textContent='fatto ✓';}
     catch(e){n.textContent='non riesco a scaricarlo adesso: riprova (serve la connessione)';console.warn(e);}b.disabled=false;};}
+
+// (v265) carrozzeria che si accartoccia (09 BDMG): opzione, attiva di base
+{const c=document.getElementById('cfgBodyDmg');if(c){c.checked=CFG.bodyDmg!==false;c.onchange=()=>{CFG.bodyDmg=c.checked;savePrefs();};}}
+// (v265) profili giocatore: chi guida, e i km percorsi con ogni auto (azzerabili, con conferma)
+const PROF=(()=>{let S;try{S=JSON.parse(localStorage.getItem('sim_prof')||'null');}catch(e){}
+  if(!S||!Array.isArray(S.list)||!S.list.length)S={cur:'p1',list:[{id:'p1',name:'Giocatore',km:{}}]};
+  const cur=()=>S.list.find(p=>p.id===S.cur)||S.list[0];let dirty=false,acc=0;
+  const save=()=>{try{localStorage.setItem('sim_prof',JSON.stringify(S));}catch(e){}dirty=false;};
+  const fmt=v=>v<10?v.toFixed(1).replace('.',','):Math.round(v).toLocaleString('it-IT');
+  function ui(){if(dirty)save();const sel=document.getElementById('profSel');if(!sel)return;sel.innerHTML='';S.list.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;sel.appendChild(o);});sel.value=cur().id;
+    const P=cur(),box=document.getElementById('profKm');box.innerHTML='';const tot=Object.values(P.km).reduce((a,b)=>a+b,0);
+    const t=document.createElement('div');t.innerHTML='<b>'+P.name+'</b> · in tutto <b>'+fmt(tot)+' km</b>';box.appendChild(t);
+    const g=document.createElement('div');g.style.cssText='display:grid;grid-template-columns:max-content max-content max-content;gap:4px 18px;margin-top:6px;align-items:center';
+    Object.keys(CAR_LABEL).forEach(k=>{const v=P.km[k]||0,a=document.createElement('span');a.textContent=CAR_LABEL[k];const b=document.createElement('b');b.textContent=fmt(v)+' km';const z=document.createElement('button');z.className='sm';z.style.cssText='width:auto;justify-self:start;padding:2px 12px';z.textContent='Azzera';z.disabled=!v;
+      z.onclick=()=>{if(confirm('Azzerare i km di '+CAR_LABEL[k]+' per '+P.name+'?')){P.km[k]=0;save();ui();}};g.append(a,b,z);});box.appendChild(g);
+    document.getElementById('profDel').disabled=S.list.length<2;}
+  function bind(){const sel=document.getElementById('profSel');if(!sel)return;sel.onchange=()=>{S.cur=sel.value;save();ui();};
+    document.getElementById('profNew').onclick=()=>{const n=(prompt('Nome del nuovo profilo:','')||'').trim().slice(0,24);if(!n)return;const id='p'+Date.now().toString(36);S.list.push({id,name:n,km:{}});S.cur=id;save();ui();};
+    document.getElementById('profRen').onclick=()=>{const P=cur(),n=(prompt('Nuovo nome per «'+P.name+'»:',P.name)||'').trim().slice(0,24);if(!n)return;P.name=n;save();ui();};
+    document.getElementById('profDel').onclick=()=>{if(S.list.length<2)return;const P=cur();if(!confirm('Eliminare il profilo «'+P.name+'» e tutti i suoi km?'))return;S.list=S.list.filter(p=>p!==P);S.cur=S.list[0].id;save();ui();};
+    document.getElementById('profZero').onclick=()=>{const P=cur();if(!confirm('Azzerare i km di tutte le auto per «'+P.name+'»?'))return;P.km={};save();ui();};
+    document.querySelector('#mTabs button[data-t=altro]')?.addEventListener('click',ui);addEventListener('pagehide',()=>{if(dirty)save();});ui();}
+  setTimeout(bind,0);
+  return{add(dkm){if(!(dkm>0)||dkm>0.2)return;const P=cur(),k=selKey;P.km[k]=(P.km[k]||0)+dkm;dirty=true;acc+=dkm;if(acc>0.05){acc=0;save();}},
+    name:()=>cur().name,km:k=>cur().km[k||selKey]||0,ui};})();
+window.__prof=PROF;

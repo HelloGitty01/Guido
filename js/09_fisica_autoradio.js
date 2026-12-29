@@ -11,7 +11,7 @@ function resetPlayer(){
   else{pl.bodyClip=new THREE.Mesh(pl.mesh.userData.body.geometry,clipM);pl.bodyClip.visible=false;pl.mesh.add(pl.bodyClip);
   pl.clipXf=pl.ck.wsx-0.03;pl.clipXr=T.van?-T.L/2+0.6:T.gh[0][0]+0.04;}
   const ln=lanes.find(l=>l.axis==='X'&&l.road===0&&l.d.x===1),p=ln.pos(-70,LANE_OFF);
-  Object.assign(pl,{park:false,eng:'off',engT:0,engHint:0,rpmE:0,wh:null,fy:[0,0,0,0],lx:0,lxv:0,ly:0,lyv:0,axR:0,ayR:0,espCut:0,alignK:1,hazard:false,blinkMan:false,blinkArmed:false,flip:null,wat:null,flips:0,tipT:0,skid:false,spinW:0,blink:0,blinkOn:false,blinkT:0,slopeP:0,slopeR:0,terrH:0,camInit:false,lastLimit:0,surfR:'asphalt',x:p.x,z:p.z,h:0,vx:0,vy:0,r:0,delta:0,steerIn:0,thrIn:0,brkIn:0,gear:1,sel:'D',lights:false,steerTgt:0,steerAnalog:false,infr:{rosso:0,contromano:0},inBox:null,infrT:0,infrMsg:'',shiftT:0,rpm:P.idle,revHold:0,ax:0,km:0,hits:0,hitCd:0,overArmed:true,fyF:0,fyR:0,susp:{h:0,hv:0,p:0,pv:0,r:0,rv:0,hF:0},ay:0,dmg:{front:0,rear:0,left:0,right:0},pull:0,pullSign:0,dmgFlash:0,load:0,slip:0,wheelSpin:0});
+  Object.assign(pl,{park:false,high:false,eng:'off',engT:0,engHint:0,rpmE:0,wh:null,fy:[0,0,0,0],lx:0,lxv:0,ly:0,lyv:0,axR:0,ayR:0,espCut:0,alignK:1,hazard:false,blinkMan:false,blinkArmed:false,flip:null,wat:null,flips:0,tipT:0,skid:false,spinW:0,blink:0,blinkOn:false,blinkT:0,slopeP:0,slopeR:0,terrH:0,camInit:false,lastLimit:0,surfR:'asphalt',x:p.x,z:p.z,h:0,vx:0,vy:0,r:0,delta:0,steerIn:0,thrIn:0,brkIn:0,gear:1,sel:'D',lights:false,steerTgt:0,steerAnalog:false,infr:{rosso:0,contromano:0},inBox:null,infrT:0,infrMsg:'',shiftT:0,rpm:P.idle,revHold:0,ax:0,km:0,hits:0,hitCd:0,overArmed:true,fyF:0,fyR:0,susp:{h:0,hv:0,p:0,pv:0,r:0,rv:0,hF:0},ay:0,dmg:{front:0,rear:0,left:0,right:0},pull:0,pullSign:0,dmgFlash:0,load:0,slip:0,wheelSpin:0});
   // libera la corsia davanti all'auto
   ln.cars.forEach(c=>{if(c.s>-80&&c.s<-55)c.s=-110;});
   cars.forEach(c=>{if(!c.ln)return;const q=lanePos(c.ln,c.s,c.ln.off);if(Math.hypot(q.x-p.x,q.z-p.z)<9)c.s-=20;});
@@ -66,7 +66,10 @@ const RADIO=(()=>{const web=/github\.io$|^localhost$|^127\./.test(location.hostn
     audio.onerror=fail;audio.play().catch(fail);}
   function next(){idx++;if(idx>=ST.length){idx=-1;stop();window.RADIO_LBL='Radio spenta';tag('Radio spenta');return;}if(!paused)play();else{window.RADIO_LBL='♪ '+ST[idx].n;window.RADIO_TRK=null;}}
   function prev(){idx--;if(idx<-1)idx=ST.length-1;if(idx===-1){stop();window.RADIO_LBL='Radio spenta';tag('Radio spenta');return;}stop();if(!paused)play();else{window.RADIO_LBL='♪ '+ST[idx].n;window.RADIO_TRK=null;}}
-  return {prev,web,DEF,user,reload(){stop();idx=-1;window.RADIO_LBL='Radio spenta';build();},next,prev,pause(b){if(b===paused)return;paused=b;if(b){if(audio)audio.pause();}else if(idx>=0){if(audio)audio.play().catch(()=>{});else if(!gen)play();}},
+  // (v265) accesa/spenta (riprende dall'ultima stazione) e stazione avanti/indietro senza passare da "spenta"
+  let lastI=0;function power(){if(idx>=0){lastI=idx;idx=-1;stop();window.RADIO_LBL='Radio spenta';tag('Radio spenta');}else{idx=Math.min(lastI,ST.length-1);if(!paused)play();else window.RADIO_LBL='♪ '+ST[idx].n;}}
+  function step(d){if(idx<0){power();return;}idx=(idx+d+ST.length)%ST.length;lastI=idx;stop();if(!paused)play();else{window.RADIO_LBL='♪ '+ST[idx].n;window.RADIO_TRK=null;}}
+  return {power,step,prev,web,DEF,user,reload(){stop();idx=-1;window.RADIO_LBL='Radio spenta';build();},next,prev,pause(b){if(b===paused)return;paused=b;if(b){if(audio)audio.pause();}else if(idx>=0){if(audio)audio.play().catch(()=>{});else if(!gen)play();}},
     setVol(v){vol=v;if(audio)audio.volume=v*duck;if(gen)gen.vol(v);},duck(on){duck=on?0.28:1;if(audio)audio.volume=vol*duck;},el:()=>audio};
 })();
 // cambio d'auto al volo: stessa posizione, stessa velocità, la corsa continua
@@ -306,7 +309,7 @@ function stepPhysics(dt){if(NW)NW.yh=pl.terrH;
   pl.load=pl.thrIn;pl.slip=Math.max(aFmax,aRmax)*k;pl.slipF=aFmax*k;pl.slipR=aRmax*k;pl.sfAmp=(SURF[sfW[0]].amp+SURF[sfW[1]].amp+SURF[sfW[2]].amp+SURF[sfW[3]].amp)/4;pl.fyF=pl.fy[0]+pl.fy[1];pl.fyR=pl.fy[2]+pl.fy[3];pl.Fz=Fz;
   const ch=Math.cos(pl.h),sh=Math.sin(pl.h);
   const wx=ch*pl.vx+sh*pl.vy,wz=-sh*pl.vx+ch*pl.vy;
-  pl.x+=wx*dt;pl.z+=wz*dt;pl.h-=pl.r*dt;pl.km+=Math.hypot(wx,wz)*dt/1000;
+  pl.x+=wx*dt;pl.z+=wz*dt;pl.h-=pl.r*dt;{const dk=Math.hypot(wx,wz)*dt/1000;pl.km+=dk;if(typeof PROF!=='undefined')PROF.add(dk);}   /* (v265) km del profilo, per auto */
   collide(dt);
   suspension(dt,ax);
   {const P2=pl.P,ssf=(pl.T.W-0.2)/(2*P2.h),lat=(pl.ay||0)/G+Math.tan(pl.slopeR),tilt=pl.slopeR+pl.susp.r,sf=pl.surfR;
@@ -378,6 +381,42 @@ function deformMesh(mesh,lx,ly,lz,nlx,nlz,depth){
   pos.needsUpdate=true;g.computeVertexNormals();
 }
 const DAMAGE=false;
+// ---- (v265) carrozzeria che si accartoccia: nel punto d'urto le lamiere rientrano, con pieghe e grinze; fari e fanali si rompono.
+// Solo aspetto (motore e sterzo non cambiano). Le geometrie dell'auto vengono copiate al primo urto: i modelli sono condivisi col traffico.
+// Lo spostamento di ogni vertice dipende dalla sua posizione nell'auto, così due pezzi che si toccano si piegano insieme senza aprirsi.
+const BDMG={on:()=>CFG.bodyDmg!==false,
+  prep(car){const ud=car.userData;if(ud.bdm)return ud.bdm;const L=[];const root=ud.body||car;car.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(car.matrixWorld).invert(),M=new THREE.Matrix4();
+    root.traverse(o=>{if(!o.isMesh||o.userData.scr||!o.geometry||!o.geometry.attributes.position)return;const r=o.userData.role;if(r==='wheel')return;let a=o.parent,inW=false;while(a&&a!==car){if(/^WPIV|^WSPN/.test(a.name||''))inW=true;a=a.parent;}if(inW)return;
+      const g=o.geometry.clone(),P=g.attributes.position,n=P.count,f=new Float32Array(n*3);for(let i=0;i<n;i++){f[i*3]=gRd(P,i,0);f[i*3+1]=gRd(P,i,1);f[i*3+2]=gRd(P,i,2);}
+      g.setAttribute('position',new THREE.BufferAttribute(f,3));if(g.attributes.normal&&(g.attributes.normal.isInterleavedBufferAttribute||!(g.attributes.normal.array instanceof Float32Array)))g.computeVertexNormals();
+      o.geometry=g;M.multiplyMatrices(inv,o.matrixWorld);const C=new Float32Array(n*3),V=new THREE.Vector3();   // posizione di ogni vertice nell'auto (non nel pezzo)
+      for(let i=0;i<n;i++){V.set(f[i*3],f[i*3+1],f[i*3+2]).applyMatrix4(M);C[i*3]=V.x;C[i*3+1]=V.y;C[i*3+2]=V.z;}
+      const toLoc=new THREE.Matrix4().copy(M).invert(),rot=new THREE.Matrix3().setFromMatrix4(toLoc);L.push({o,g,orig:f.slice(),C,toLoc,rot,acc:new Float32Array(n*3),glass:r==='glass'});});
+    // altezza tipica del paraurti e dimensioni, in coordinate dell'auto
+    const B=new THREE.Box3();L.forEach(m=>{for(let i=0;i<m.C.length;i+=3)B.expandByPoint(new THREE.Vector3(m.C[i],m.C[i+1],m.C[i+2]));});
+    return ud.bdm={L,B};},
+  hash(x,y,z){const h=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453;return h-Math.floor(h);},
+  hit(car,cx,cz,nx,nz,vn,m){if(!this.on()||!car)return;const D=this.prep(car),B=D.B;car.updateMatrixWorld(true);
+    const inv=new THREE.Matrix4().copy(car.matrixWorld).invert(),P=new THREE.Vector3(cx,0,cz).applyMatrix4(inv),N=new THREE.Vector3(nx,0,nz).transformDirection(inv);N.y=0;N.normalize();
+    // punto d'urto all'altezza del paraurti, portato sulla superficie dell'auto
+    const ylo=B.min.y,hh=B.max.y-B.min.y;P.y=ylo+hh*0.32;
+    const k=Math.min(1,vn*vn*m/1300*0.0035),depth=Math.min(0.42,0.05+0.4*k),R=0.5+Math.min(0.8,vn*0.05),Rv=R*0.75,cap=0.5,T=new THREE.Vector3(-N.z,0,N.x),fold=2*Math.PI/(0.16+0.06*Math.random()),ph=Math.random()*6.28;
+    const V=new THREE.Vector3(),W=new THREE.Vector3();let moved=0;
+    for(const s of D.L){const C=s.C,f=s.g.attributes.position.array,A=s.acc,n=C.length/3;let any=false;
+      for(let i=0;i<n;i++){const x=C[i*3],y=C[i*3+1],z=C[i*3+2],dx=x-P.x,dy=(y-P.y)/Rv,dz=z-P.z,dh=Math.hypot(dx,dz);
+        // conta quanto il vertice è "davanti" nel verso dell'urto: la lamiera esterna si piega di più
+        const along=dx*-N.x+dz*-N.z;if(along<-0.6)continue;const dd=Math.hypot(dh,dy*R);if(dd>=R)continue;
+        let w=Math.pow(1-dd/R,1.6)*depth;const u=dx*T.x+dz*T.z,hv=this.hash(Math.round(x*40),Math.round(y*40),Math.round(z*40));
+        w*=1+0.35*Math.sin(u*fold+ph)+0.25*Math.sin(y*fold*1.3+ph*1.7)+0.3*(hv-0.5);   // pieghe e grinze
+        V.set(N.x*w,-w*0.18*(y-P.y>0?1:-0.4),N.z*w);
+        let ax=A[i*3]+V.x,ay=A[i*3+1]+V.y,az=A[i*3+2]+V.z;const al=Math.hypot(ax,ay,az);if(al>cap){const q=cap/al;ax*=q;ay*=q;az*=q;}
+        A[i*3]=ax;A[i*3+1]=ay;A[i*3+2]=az;W.set(ax,ay,az).applyMatrix3(s.rot);
+        f[i*3]=s.orig[i*3]+W.x;f[i*3+1]=s.orig[i*3+1]+W.y;f[i*3+2]=s.orig[i*3+2]+W.z;any=true;moved++;}
+      if(any){s.g.attributes.position.needsUpdate=true;s.g.computeVertexNormals();s.g.computeBoundingSphere();if(s.glass&&depth>0.12&&!s.cr){s.cr=1;if(s.o.material&&!s.o.material._cr){s.o.material=s.o.material.clone();s.o.material._cr=1;s.o.material.opacity=Math.min(1,(s.o.material.opacity||0.4)+0.25);s.o.material.roughness=0.6;}}}}
+    // fari e fanali: si rompono dalla parte colpita
+    const ud=car.userData,fr=P.x>B.max.x-0.6*(B.max.x-B.min.x)/2,rr=P.x<B.min.x+0.6*(B.max.x-B.min.x)/2;
+    if(k>0.25){if(fr&&ud.heads)ud.heads.forEach(h=>{if(Math.sign(h.position.z)===Math.sign(P.z)||k>0.7)h.visible=false;});if(rr&&ud.tails)ud.tails.forEach(t=>{if(Math.sign(t.position.z)===Math.sign(P.z)||k>0.7)t.visible=false;});}
+    return moved;}};
 function crashSound(vn,zone,pan){if(!AC)return;zone=zone||'front';const t=AC.currentTime,out=AC.createGain(),P=AC.createStereoPanner?AC.createStereoPanner():null;
   out.gain.value=Math.min(1,0.2+vn*0.06);if(P){P.pan.value=pan||0;out.connect(P).connect(ACOUT());}else out.connect(ACOUT());
   const noise=(len,type,f,q,vol,dec)=>{const b=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,dec);
@@ -421,7 +460,8 @@ function impact(vn,cx,cz,nx,nz){pl.hitT=simT;
   if(!DAMAGE){const ch=Math.cos(pl.h),sh=Math.sin(pl.h),dx=cx-pl.x,dz=cz-pl.z,lx=dx*ch-dz*sh,lz=dx*sh+dz*ch,T=pl.T;
     const zone=Math.abs(lx)/(T.L/2)>Math.abs(lz)/(T.W/2)?(lx>0?'front':'rear'):'side';
     pl.susp.pv+=(zone==='front'?-1:zone==='rear'?1:0)*Math.min(2,vn*0.1);pl.susp.rv+=(zone==='side'?Math.sign(lz):0)*Math.min(2,vn*0.1);pl.susp.hv+=Math.min(0.6,vn*0.03);
-    crashSound(vn,zone,Math.max(-1,Math.min(1,lz/(T.W/2))));try{scratch(cx,cz,vn,zone);}catch(e){}return;}
+    crashSound(vn,zone,Math.max(-1,Math.min(1,lz/(T.W/2))));try{scratch(cx,cz,vn,zone);}catch(e){}
+    if(vn>3.2)try{BDMG.hit(pl.mesh,cx,cz,nx,nz,vn,pl.P.m);}catch(e){console.warn('danni',e);}return;}
   // punto d'urto e direzione in coordinate dell'auto
   const ch=Math.cos(pl.h),sh=Math.sin(pl.h),dx=cx-pl.x,dz=cz-pl.z;
   const lx=dx*ch-dz*sh,lz=dx*sh+dz*ch,nlx=nx*ch-nz*sh,nlz=nx*sh+nz*ch;
@@ -592,3 +632,4 @@ function hornPush(){if(!pl.P||!started)return;const fx=Math.cos(pl.h),fz=-Math.s
   cars.forEach(c=>{if(!c.ln||!c.mesh.visible)return;const p=c.mesh.position,dx=p.x-pl.x,dz=p.z-pl.z,al=dx*fx+dz*fz,lat=-dx*fz+dz*fx;
     if(al<1||al>30||Math.abs(lat)>2.6)return;const ry=c.mesh.rotation.y;if(Math.cos(ry)*fx-Math.sin(ry)*fz<0.6)return;if(al<bd){bd=al;best=c;}});
   if(best)best.yieldPl=simT+4.5;}
+window.__bdmg=BDMG;

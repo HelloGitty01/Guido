@@ -2,17 +2,24 @@
 // ================= INPUT =================
 const keys={};
 // ================= COMANDI RIMAPPABILI (tastiera e gamepad) =================
-const CTRL_DEF={keys:{thr:['KeyA','ArrowUp'],brk:['KeyZ','ArrowDown'],cruise:['KeyS',''],crUp:['KeyW',''],crDn:['KeyB',''],lim:['KeyI',''],left:['Comma','ArrowLeft'],right:['Period','ArrowRight'],hb:['Space',''],horn:['KeyH',''],
-    gD:['KeyD',''],gR:['KeyR',''],lights:['KeyL',''],view:['KeyC',''],blL:['KeyQ',''],blR:['KeyE',''],haz:['KeyX',''],pause:['KeyP',''],end:['KeyF',''],unflip:['Enter',''],car:['KeyV',''],radio:['KeyM',''],radioP:['KeyN',''],navMute:['KeyU',''],flash:['KeyG',''],volUp:['Equal','NumpadAdd'],volDn:['Minus','NumpadSubtract'],map:['Tab','KeyT'],photo:['KeyO',''],rec:['KeyJ',''],lookL:['Digit1','Numpad4'],lookB:['Digit2','Numpad2'],lookR:['Digit3','Numpad6'],ign:['KeyK',''],park:['KeyY','']},
+const CTRL_DEF={keys:{thr:['KeyA',''],brk:['KeyZ',''],cruise:['KeyS',''],crUp:['KeyW',''],crDn:['KeyB',''],lim:['KeyI',''],left:['Comma',''],right:['Period',''],hb:['Space',''],horn:['KeyH',''],
+    gD:['KeyD',''],gR:['KeyR',''],lights:['Digit2','KeyL'],view:['KeyC',''],blL:['KeyQ',''],blR:['KeyE',''],haz:['Digit3','KeyX'],pause:['KeyP',''],end:['KeyF',''],unflip:['Enter',''],car:['KeyV',''],radio:['ArrowRight','KeyM'],radioP:['ArrowLeft','KeyN'],navMute:['KeyU',''],flash:['KeyG',''],volUp:['ArrowUp','NumpadAdd'],volDn:['ArrowDown','NumpadSubtract'],map:['Tab','KeyT'],photo:['KeyO',''],rec:['KeyJ',''],lookL:['Numpad4',''],lookB:['Numpad2',''],lookR:['Numpad6',''],ign:['KeyK',''],park:['Digit1','KeyY'],wip:['Digit4',''],high:['Digit5',''],radioPw:['Digit6','']},
   pad:{steer:{a:0,s:1},pedal:{mode:'trig',a:'auto',s:-1},look:{a:-1,auto:1},thrA:{a:-1,rest:0,full:1},brkA:{a:-1,rest:0,full:1},
-    btn:{cruise:-1,crUp:12,crDn:13,lim:-1,gD:-1,gR:-1,radioP:-1,navMute:-1,gear:5,horn:4,view:0,lights:3,haz:2,blL:14,blR:15,hb:1,unflip:1,car:-1,radio:-1,flash:-1,volUp:-1,volDn:-1,map:-1,photo:-1,rec:-1,lookL:-1,lookB:-1,lookR:-1,ign:8,park:10}}};
+    btn:{cruise:-1,crUp:12,crDn:13,lim:-1,gD:-1,gR:-1,radioP:-1,navMute:-1,gear:5,horn:4,view:0,lights:3,haz:2,blL:14,blR:15,hb:1,unflip:1,car:-1,radio:-1,flash:-1,volUp:-1,volDn:-1,map:-1,photo:-1,rec:-1,lookL:-1,lookB:-1,lookR:-1,ign:8,park:10,wip:-1,high:-1,radioPw:-1}}};
 const CTRL_LBL={thr:'Acceleratore',brk:'Freno',cruise:'Regolatore di velocità sì/no',crUp:'Regolatore +5 km/h (lo inserisce se è spento)',crDn:'Regolatore −5 km/h',lim:'Limitatore ai limiti della strada sì/no',left:'Sterzo a sinistra',right:'Sterzo a destra',hb:'Freno a mano',horn:'Clacson',gD:'Marcia D',gR:'Retromarcia R',
-  lights:'Fari',view:'Cambia vista',blL:'Freccia sinistra',blR:'Freccia destra',haz:'Quattro frecce',pause:'Pausa',end:'Fine corsa',unflip:'Raddrizza auto',gear:'Cambio D↔R',car:'Cambia auto',radio:'Autoradio (stazione successiva)',radioP:'Autoradio (stazione precedente)',navMute:'Voce del navigatore sì/no',flash:'Lampeggio abbaglianti',volUp:'Volume radio +',volDn:'Volume radio −',map:'Mappa grande',photo:'Scatta una foto (va nell\'Album)',rec:'Registra clip, avvia/ferma (va nell\'Album)',lookL:'Guarda a sinistra (tenere premuto)',lookB:'Guarda dietro (tenere premuto)',lookR:'Guarda a destra (tenere premuto)',ign:'Avviamento / spegnimento del motore',park:'Freno di parcheggio (P) inserito / tolto'};
+  lights:'Fari',view:'Cambia vista',blL:'Freccia sinistra',blR:'Freccia destra',haz:'Quattro frecce',pause:'Pausa',end:'Fine corsa',unflip:'Raddrizza auto',gear:'Cambio D↔R',car:'Cambia auto',radio:'Autoradio (stazione successiva)',radioP:'Autoradio (stazione precedente)',navMute:'Voce del navigatore sì/no',flash:'Lampeggio abbaglianti',volUp:'Volume radio +',volDn:'Volume radio −',map:'Mappa grande',photo:'Scatta una foto (va nell\'Album)',rec:'Registra clip, avvia/ferma (va nell\'Album)',lookL:'Guarda a sinistra (tenere premuto)',lookB:'Guarda dietro (tenere premuto)',lookR:'Guarda a destra (tenere premuto)',ign:'Avviamento / spegnimento del motore',park:'Freno di stazionamento (P) inserito / tolto',wip:'Tergicristalli (automatici / accesi / spenti)',high:'Abbaglianti accesi / spenti',radioPw:'Autoradio accesa / spenta'};
 // ordine in cui i comandi compaiono nelle pagine di assegnazione, raggruppati
-const CTRL_ORD=[['Guida',['ign','park','thr','brk','left','right','hb','gD','gR','gear']],['Regolatore e limitatore',['cruise','crUp','crDn','lim']],['Luci e segnali',['blL','blR','haz','lights','flash','horn']],
-  ['Visuale',['view','lookL','lookB','lookR','map']],['Autoradio',['radio','radioP','volUp','volDn']],['Altro',['photo','rec','unflip','car','pause','end']]];
+const CTRL_ORD=[['Guida',['ign','park','thr','brk','left','right','hb','gD','gR','gear']],['Regolatore e limitatore',['cruise','crUp','crDn','lim']],['Luci e segnali',['lights','high','flash','haz','blL','blR','wip','horn']],
+  ['Visuale',['view','lookL','lookB','lookR','map']],['Autoradio',['radioPw','radio','radioP','volUp','volDn']],['Altro',['photo','rec','unflip','car','pause','end']]];
 let CTRL=JSON.parse(JSON.stringify(CTRL_DEF));
-try{const sv=JSON.parse(localStorage.getItem('sim_ctrl')||'null');if(sv){Object.assign(CTRL.keys,sv.keys||{});if(sv.pad){Object.assign(CTRL.pad,sv.pad);CTRL.pad.btn=Object.assign({},CTRL_DEF.pad.btn,sv.pad.btn||{});}}}catch(e){}
+try{const sv=JSON.parse(localStorage.getItem('sim_ctrl')||'null');if(sv){
+  if(sv.keys&&!sv.k265){const OLD={thr:['KeyA','ArrowUp'],brk:['KeyZ','ArrowDown'],left:['Comma','ArrowLeft'],right:['Period','ArrowRight'],lights:['KeyL',''],haz:['KeyX',''],radio:['KeyM',''],radioP:['KeyN',''],
+      volUp:['Equal','NumpadAdd'],volDn:['Minus','NumpadSubtract'],lookL:['Digit1','Numpad4'],lookB:['Digit2','Numpad2'],lookR:['Digit3','Numpad6'],park:['KeyY','']};
+    // (v265) funzioni dell'auto sui tasti numerici e autoradio sulle frecce: si aggiornano le scelte rimaste come in origine, quelle personalizzate restano
+    for(const k in OLD)if(JSON.stringify(sv.keys[k])===JSON.stringify(OLD[k]))delete sv.keys[k];
+    const NEWC=['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+    for(const k in sv.keys){const v=sv.keys[k];if(Array.isArray(v))sv.keys[k]=v.map(c=>NEWC.includes(c)&&!(CTRL_DEF.keys[k]||[]).includes(c)?'':c);}}
+  Object.assign(CTRL.keys,sv.keys||{});if(sv.pad){Object.assign(CTRL.pad,sv.pad);CTRL.pad.btn=Object.assign({},CTRL_DEF.pad.btn,sv.pad.btn||{});}}}catch(e){}
 // gamepad v147+: gas e freno sui grilletti (non più sulla levetta), clacson e cambio passano ai dorsali; la levetta destra serve per guardarsi attorno
 if(!CFG.padV4){CFG.pdrap=1.6;CFG.pret=2.5;CFG.pcurve=0.5;CFG.pgas=2;CFG.padV4=1;try{localStorage.setItem('sim_cfg',JSON.stringify(CFG));}catch(e){}}   // v163: regolazioni dello sterzo riportate a valori medi (la rapidità al minimo rendeva lo sterzo in ritardo)
 if(!CFG.padV5){CFG.pcurve=0.5;CFG.padV5=1;if(CFG.aids===2)CFG.aids=1;try{localStorage.setItem('sim_cfg',JSON.stringify(CFG));}catch(e){}}   // v169: la levetta chiede una curva a ogni velocità (la sensibilità al centro cambia significato); tolto il profilo "Con aiuti alla guida"
@@ -23,6 +30,7 @@ if(!CTRL.pad.v3){CTRL.pad=JSON.parse(JSON.stringify(CTRL_DEF.pad));CTRL.pad.v2=1
 {const K=CTRL.keys,BT=CTRL.pad.btn;if(!CTRL.pad.cruV1){delete K.hold;['cruise','crUp','crDn','lim'].forEach(a=>{K[a]=(K[a]||CTRL_DEF.keys[a]).map(c=>c&&Object.keys(K).some(o=>o!==a&&K[o].includes(c))?'':c);
   if(BT[a]>=0&&Object.keys(BT).some(o=>o!==a&&BT[o]===BT[a]))BT[a]=-1;});CTRL.pad.cruV1=1;try{localStorage.setItem('sim_ctrl',JSON.stringify(CTRL));}catch(e){}}}   // v169: regolatore e limitatore al posto di "mantieni velocità"
 function saveCtrl(){try{localStorage.setItem('sim_ctrl',JSON.stringify(CTRL));}catch(e){}}
+if(!CTRL.k265){CTRL.k265=1;saveCtrl();}
 // niente più volante e pedaliera: una vecchia calibrazione faceva trattare anche il gamepad come un volante (levetta = angolo delle ruote, sterzo istantaneo)
 if(CTRL.pad&&CTRL.pad.cal){delete CTRL.pad.cal;saveCtrl();}
 const actOf=code=>{for(const k in CTRL.keys)if(CTRL.keys[k].includes(code)&&code)return k;return null;};
@@ -104,16 +112,17 @@ addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPU
   if(A==='rec'&&started)recToggle();
   if(false&&e.code==='KeyK'&&started&&!pl.ended&&menu.style.display!=='flex'){const ov=document.getElementById('jobOv');if(ov.style.display==='flex')JOB.close();else JOB.open();e.preventDefault();return;}
   if(A==='pause'&&started)togglePause();
-  if(started&&!paused){
+  if(started&&!paused&&!(HOME&&HOME.mode&&/^Arrow/.test(e.code))){   /* a piedi le frecce servono per camminare */
     if(A==='ign')IGN.press();
     if(A==='park')togglePark();
+    if(A==='wip')wiperMode();if(A==='high')highBeam();if(A==='radioPw')RADIO.power();
     if(A==='view')toggleView();
     if(A==='horn')setHorn(true);
     if(A==='gR')selectGear('R');if(A==='gD')selectGear('D');
     if(A==='lights')toggleLights();
     if(A==='unflip'){if(pl.wat)unflip();else if(pl.flip||pl.stuckT>1.5)unflip();else fuelRescue();}
     if(A==='car')cycleCar(1);
-    if(A==='radio')RADIO.next();if(A==='radioP')RADIO.prev();if(A==='navMute')navMute();
+    if(A==='radio')RADIO.step(1);if(A==='radioP')RADIO.step(-1);if(A==='navMute')navMute();
     if(A==='cruise')CRU.toggle();if(A==='crUp')CRU.step(1);if(A==='crDn')CRU.step(-1);if(A==='lim')CRU.limToggle();
     if(A==='volDn')radioVol((CFG.vol??0.6)-0.1);if(A==='volUp')radioVol((CFG.vol??0.6)+0.1);
     if(A==='end')endRun('fine');
@@ -199,6 +208,10 @@ function selectGear(g){if(!pl.P)return;// D, N e R si inseriscono anche in movim
   if(pl.park){pl.park=false;}   /* (v264) scegliere D o R toglie il freno di parcheggio */
   if(pl.sel!==g&&g!=='N'&&Math.abs(pl.vx)>0.8&&AC)clunk(0.5);pl.sel=g;if(g==='D')pl.gear=1;}
 // (v264) freno di parcheggio: da fermi mette il cambio in P, togliendolo torna in D
+// (v265) tergicristalli: automatici (con la pioggia) → accesi → spenti
+function wiperMode(){const M=['auto','on','off'],L={auto:'Tergicristalli automatici',on:'Tergicristalli accesi',off:'Tergicristalli spenti'};pl.wipM=M[(M.indexOf(pl.wipM||'auto')+1)%3];pl.navMsg=L[pl.wipM];pl.navMsgT=1.4;}
+// (v265) abbaglianti: si accendono solo con i fari accesi (se spenti, li accendono)
+function highBeam(){if(!started||paused)return;pl.high=!pl.high;if(pl.high&&!pl.lights)toggleLights();pl.navMsg=pl.high?'Abbaglianti accesi':'Anabbaglianti';pl.navMsgT=1.2;}
 function togglePark(){if(!started||paused||pl.ended)return;
   if(pl.park){pl.park=false;pl.sel='D';pl.gear=1;if(AC)clunk(0.35);pl.navMsg='Freno di parcheggio tolto · D';pl.navMsgT=1.4;return;}
   if(Math.hypot(pl.vx,pl.vy)>0.8){pl.navMsg='Fermati per inserire il freno di parcheggio';pl.navMsgT=1.6;return;}
@@ -293,7 +306,7 @@ function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
     if(ed('cruise'))CRU.toggle();if(ed('crUp'))CRU.step(1);if(ed('crDn'))CRU.step(-1);if(ed('lim'))CRU.limToggle();
     if(now.horn!==!!prev.horn)setHorn(now.horn);
     if(ed('view'))toggleView();if(ed('lights'))toggleLights();if(ed('haz'))pl.hazard=!pl.hazard;
-    if(ed('blL'))manualBlink(-1);if(ed('blR'))manualBlink(1);if(ed('ign'))IGN.press();if(ed('park'))togglePark();if(ed('unflip')&&(pl.wat||pl.flip||pl.stuckT>1.5))unflip();if(ed('car'))cycleCar(1);if(ed('radio'))RADIO.next();if(ed('radioP'))RADIO.prev();if(ed('navMute'))navMute();if(ed('volUp'))radioVol((CFG.vol??0.6)+0.1);if(ed('volDn'))radioVol((CFG.vol??0.6)-0.1);
+    if(ed('blL'))manualBlink(-1);if(ed('blR'))manualBlink(1);if(ed('ign'))IGN.press();if(ed('park'))togglePark();if(ed('wip'))wiperMode();if(ed('high'))highBeam();if(ed('radioPw'))RADIO.power();if(ed('unflip')&&(pl.wat||pl.flip||pl.stuckT>1.5))unflip();if(ed('car'))cycleCar(1);if(ed('radio'))RADIO.next();if(ed('radioP'))RADIO.prev();if(ed('navMute'))navMute();if(ed('volUp'))radioVol((CFG.vol??0.6)+0.1);if(ed('volDn'))radioVol((CFG.vol??0.6)-0.1);
     pl.gpPrev=now;
     let gT=0,gB=0;
     if(CP.cal&&CP.cal.ok){const R=CAL.read(gp);analog=true;pl.wheelIn=true;pl.steerTgt=R.s;thr=Math.max(thr,R.t);brk=Math.max(brk,R.b);break;}

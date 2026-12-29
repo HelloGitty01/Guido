@@ -242,7 +242,12 @@ function makeCarGLB(k,color,shadow,fine,opt={}){
       if(!front.length){o.material=tm;return;}if(!back.length)return;
       const sub=(list)=>{const g2=geo.clone();const ia=new Uint32Array(list.length*3);list.forEach((t,j)=>{for(let k=0;k<3;k++)ia[j*3+k]=idx?idx[t*3+k]:t*3+k;});g2.setIndex(new THREE.BufferAttribute(ia,1));g2.computeBoundingBox();g2.computeBoundingSphere();return g2;};
       const r=new THREE.Mesh(sub(back),tm);r.position.copy(o.position);r.quaternion.copy(o.quaternion);r.scale.copy(o.scale);r.userData.role='tail';o.parent.add(r);o.geometry=sub(front);o.userData.role='head2';});}
-  ud.beacL=find('beaconL');ud.beacR=find('beaconR');ud.taxiB=find('taxib');if(ud.taxiB)ud.taxiB.emissiveIntensity=1.2;ud.tailM=find('tail');ud.headM=find('head');ud.revM=find('rev');ud.indL=find('blinkL');ud.indR=find('blinkR');
+  // (v265) parte anteriore di un pezzo "fanali" diviso: è un faro, con il materiale dei fari
+  g.traverse(o=>{if(o.isMesh&&o.userData.role==='head2'){o.material=lit(o.material,'head');o.userData.role='head';}});
+  // (v265) un modello può avere più materiali per la stessa luce (vetro, parabola, cornice): si accendono tutti insieme
+  const all=r=>{const S=new Set();g.traverse(o=>{if(o.isMesh&&o.userData.role===r)S.add(o.material);});const a=[...S];if(a.length<2)return a[0]||null;
+    return{_a:a,get emissiveIntensity(){return a[0].emissiveIntensity;},set emissiveIntensity(v){for(const m of a)m.emissiveIntensity=v;}};};
+  ud.beacL=find('beaconL');ud.beacR=find('beaconR');ud.taxiB=find('taxib');if(ud.taxiB)ud.taxiB.emissiveIntensity=1.2;ud.tailM=all('tail');ud.headM=all('head');ud.revM=all('rev');ud.indL=all('blinkL');ud.indR=all('blinkR');
   // il furgone non ha luci separate: si aggiungono piccole lampade
   const hl=T.L/2,hy=T.Hm*0.42;
   const gAdd=g.add.bind(g),gx=T.fleet?{add:()=>{}}:g;
@@ -250,7 +255,21 @@ function makeCarGLB(k,color,shadow,fine,opt={}){
   const RC=new THREE.Raycaster(),bodyMs=[];if(T.fleet){g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh&&o.userData.role!=='wheel'&&o.userData.role!=='glass')bodyMs.push(o);});}
   const flush=(front,y,z,w,h,mat)=>{for(let zz=z;Math.abs(zz)>0.25;zz-=Math.sign(z)*0.05){RC.set(new THREE.Vector3(front?hl+1.5:-hl-1.5,y,zz),new THREE.Vector3(front?-1:1,0,0));RC.far=2.4;const hit=RC.intersectObjects(bodyMs,false)[0];
       if(hit&&Math.abs(hit.point.x)>hl-0.7){const m=new THREE.Mesh(new THREE.BoxGeometry(0.02,h,w),mat);m.position.copy(hit.point);m.position.x+=front?0.012:-0.02;g.add(m);return m;}}return null;};
-  if(T.fleet){const dummy=()=>new THREE.MeshStandardMaterial({color:0,emissive:0});ud.headM=ud.headM||dummy();ud.tailM=ud.tailM||dummy();ud.revM=ud.revM||dummy();if(!ud.indL){ud.indL=dummy();ud.indR=dummy();}}
+  if(T.fleet){const dummy=()=>new THREE.MeshStandardMaterial({color:0,emissive:0});
+    // (v265) modelli senza fari o fanali propri: lampade appoggiate al muso e alla coda veri (prima erano invisibili, e di notte da fuori l'auto sembrava spenta)
+    if(fine){const y=(T.hb||0.9)*0.74;
+      if(!ud.headM){const m=new THREE.MeshStandardMaterial({color:0xf2f2ea,emissive:0xfff4d8,emissiveIntensity:0.15});let ok=0;[1,-1].forEach(sd=>{if(flush(true,y,sd*(T.W/2-0.3),0.26,0.12,m))ok++;});if(ok)ud.headM=m;}
+      if(!ud.tailM){const m=new THREE.MeshStandardMaterial({color:0x6a0808,emissive:0xff1a0a,emissiveIntensity:0.15,toneMapped:false});let ok=0;[1,-1].forEach(sd=>{if(flush(false,y+0.06,sd*(T.W/2-0.2),0.2,0.12,m))ok++;});if(ok)ud.tailM=m;}
+      if(!ud.revM){const m=new THREE.MeshStandardMaterial({color:0xcfcfcf,emissive:0xffffff,emissiveIntensity:0});let ok=0;[1,-1].forEach(sd=>{if(flush(false,y-0.07,sd*(T.W/2-0.36),0.08,0.06,m))ok++;});if(ok)ud.revM=m;}}
+    ud.headM=ud.headM||dummy();ud.tailM=ud.tailM||dummy();ud.revM=ud.revM||dummy();if(!ud.indL){ud.indL=dummy();ud.indR=dummy();}}
+  // (v265) punti dei fari e dei fanali (per l'alone visto da fuori): centro dei pezzi "fari"/"stop" a destra e sinistra, portato sulla superficie vera
+  if(fine&&T.fleet){g.updateMatrixWorld(true);const gi=new THREE.Matrix4().copy(g.matrixWorld).invert(),M=new THREE.Matrix4(),v=new THREE.Vector3(),RC2=new THREE.Raycaster();
+    const spots=(role,front)=>{const acc={1:[0,0,0,0],[-1]:[0,0,0,0]};g.traverse(o=>{if(!o.isMesh||o.userData.role!==role)return;const P=o.geometry.attributes.position;M.multiplyMatrices(gi,o.matrixWorld);
+        for(let i=0;i<P.count;i+=3){v.set(gRd(P,i,0),gRd(P,i,1),gRd(P,i,2)).applyMatrix4(M);if(front?v.x<hl-0.9:v.x>-hl+0.9)continue;const sd=v.z>=0?1:-1,A=acc[sd];A[0]+=v.x;A[1]+=v.y;A[2]+=v.z;A[3]++;}});
+      const out=[];[1,-1].forEach(sd=>{const A=acc[sd];let y,z;if(A[3]>3){y=A[1]/A[3];z=A[2]/A[3];}else{y=(T.hb||0.9)*(front?0.74:0.8);z=sd*(T.W/2-(front?0.3:0.22));}
+        RC2.set(new THREE.Vector3(front?hl+1.5:-hl-1.5,y,z),new THREE.Vector3(front?-1:1,0,0));RC2.far=2.6;const h=RC2.intersectObjects(bodyMs,false)[0];
+        out.push(new THREE.Vector3(h?h.point.x+(front?0.04:-0.04):(front?hl:-hl),y,z));});return out;};
+    ud.glowP={head:spots('head',true),tail:spots('tail',false)};}
   if(!ud.headM){ud.headM=new THREE.MeshStandardMaterial({color:0xf2f2ea,emissive:0xfff4d8,emissiveIntensity:0.15});[1,-1].forEach(sd=>{const h=new THREE.Mesh(new THREE.CircleGeometry(0.09,12),ud.headM);h.rotation.y=Math.PI/2;h.position.set(hl+0.01,hy,sd*(T.W/2-0.3));gx.add(h);});}
   if(!ud.tailM){ud.tailM=new THREE.MeshStandardMaterial({color:0x6a0808,emissive:0xff0000,emissiveIntensity:0.15,toneMapped:false});[1,-1].forEach(sd=>{const t=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.16,0.1),ud.tailM);t.position.set(-hl-0.01,hy,sd*(T.W/2-0.12));gx.add(t);});}
   if(!ud.revM){ud.revM=new THREE.MeshStandardMaterial({color:0xcfcfcf,emissive:0xffffff,emissiveIntensity:0});[1,-1].forEach(sd=>{const t=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.06,0.08),ud.revM);t.position.set(-hl-0.01,hy-0.14,sd*(T.W/2-0.12));gx.add(t);});}
@@ -345,8 +364,9 @@ const CARBEAM=(()=>{const c=document.createElement('canvas');c.width=128;c.heigh
   return{m,im,update(list,night,cx,cz){m.opacity=night;im.visible=night>0.01;vim.visible=im.visible&&VOLK.value>0.01&&QG.volT>=0;sim.visible=im.visible&&STREAKK.value>0.01;ns=0;if(!im.visible){im.count=0;vim.count=0;sim.count=0;return;}let n=0,nv=0;const VD2=(QG.lo||(QG.volT||0)<1?0:(QG.volT>1?80:55))**2;for(let i=0;i<list.length&&n<CAP;i++){const e=list[i],g=e.g;if(e.stat||!g.parent||!g.visible)continue;if((g.position.x-cx)**2+(g.position.z-cz)**2>160*160)continue;
       const T=TYPES[e.k]||{L:4.2};g.updateMatrix();L.makeScale(9,1,4.2).setPosition(T.L/2-0.2,0.07,0);M.multiplyMatrices(g.matrix,L);im.setMatrixAt(n++,M);
       const d2=(g.position.x-cx)**2+(g.position.z-cz)**2;if(nv<46&&d2<VD2)vput(g.matrix,nv++,T.L/2-0.25,11,0.7,1.5);if(sim.visible&&d2<3600)sAll(g.matrix,T);}
-    if(typeof pl!=='undefined'&&pl&&pl.lights&&pl.mesh&&pl.T&&n<CAP&&!pl.flip){const m=pl.mesh;m.updateMatrixWorld();const f=pl.flash?1.6:1;L.makeScale(22*f,1,11).setPosition(pl.T.L/2-0.3,0.07,0);M.multiplyMatrices(m.matrixWorld,L);im.setMatrixAt(n++,M);
-      vput(m.matrixWorld,nv++,pl.T.L/2-0.3,17*f,0.8,1.9);if(sim.visible)sAll(m.matrixWorld,pl.T);}
+    if(typeof pl!=='undefined'&&pl&&(pl.lights||pl.flash)&&pl.mesh&&pl.T&&n<CAP-1&&!pl.flip){const m=pl.mesh;m.updateMatrixWorld();const hb=pl.flash||pl.high;L.makeScale(22,1,11).setPosition(pl.T.L/2-0.3,0.07,0);M.multiplyMatrices(m.matrixWorld,L);im.setMatrixAt(n++,M);
+      if(hb){L.makeScale(46,1,9).setPosition(pl.T.L/2+12,0.075,0);M.multiplyMatrices(m.matrixWorld,L);im.setMatrixAt(n++,M);}   /* (v265) abbaglianti: chiazza lunga davanti */
+      vput(m.matrixWorld,nv++,pl.T.L/2-0.3,hb?30:17,0.8,hb?1.6:1.9);if(sim.visible)sAll(m.matrixWorld,pl.T);}
     im.count=n;im.instanceMatrix.needsUpdate=true;vim.count=nv;vim.instanceMatrix.needsUpdate=true;sim.count=ns;sim.instanceMatrix.needsUpdate=true;if(sim.instanceColor)sim.instanceColor.needsUpdate=true;}};})();CARLOD.tier=(k,w,n)=>carTier(k,w,n);
 const _cfw=new THREE.Vector3();
 function updateCarLOD(){const cx=camera.position.x,cz=camera.position.z,RC2=(MOBILE?230:QG.hi?420:340)**2,fw=camera.getWorldDirection(_cfw),fl=Math.hypot(fw.x,fw.z)||1,fx=fw.x/fl,fz=fw.z/fl,CK=QG.carK||1,R2=(window.__lodR!==undefined?window.__lodR:(MOBILE?40:QG.hi?130:90)*CK)**2,RS2=(window.__lodR!==undefined?Math.min(14,window.__lodR):(MOBILE?10:14)*CK)**2,RT2=((MOBILE?25:45)*CK)**2,night=NIGHT||WX!=='clear',L=CARLOD.list;
