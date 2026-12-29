@@ -3193,6 +3193,49 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
     function wreckFrom(c,vx,vz,w,part,dv){if(!list.includes(c)||WRECKS.length>=8)return null;const ry=c.mesh.rotation.y,fx=Math.cos(ry),fz=-Math.sin(ry);
       const W=toWreck(c,vx*fx+vz*fz,vx*(-fz)+vz*fx,Math.max(-4,Math.min(4,w)),part,dv);debris(W.x,W.y,W.z,c,W,dv);if(Math.random()<(dv>14?0.3:dv>10?0.12:0.03))W.fireIn=8+Math.random()*12;
       for(const P of peds2){if(P.down||P.cross)continue;const d=Math.hypot(P.m.position.x-W.x,P.m.position.z-W.z);if(d<50){P.look={x:W.x,z:W.z,t:12+Math.random()*30};P.stopT=0;if(Math.random()<0.45)P.actL='phone';}}return W;}
+    /* (v267) i veicoli del traffico sono solidi fra loro: se due sagome si sovrappongono (incroci, cambi di corsia, immissioni) si urtano davvero.
+       Urto forte (oltre ~20 km/h di velocità relativa nel punto d'urto): impulso tra corpi rigidi e relitti, come gli incidenti.
+       Urto leggero: si separano, rimbalzano un poco (spinta laterale "knock") e si fermano; chi ha urtato aspetta che l'altro sia passato. */
+    const _cgrid=new Map();
+    function obb(c){const p=c.mesh.position,ry=c.mesh.rotation.y,fx=Math.cos(ry),fz=-Math.sin(ry);return{c,x:p.x,z:p.z,fx,fz,hl:c.T.L/2*0.94,hw:c.T.W/2*0.92};}
+    function sat(A,B){let best=1e9,nx=0,nz=0;const D={x:B.x-A.x,z:B.z-A.z};
+      for(const[ax,az]of[[A.fx,A.fz],[-A.fz,A.fx],[B.fx,B.fz],[-B.fz,B.fx]]){const ra=A.hl*Math.abs(A.fx*ax+A.fz*az)+A.hw*Math.abs(-A.fz*ax+A.fx*az),rb=B.hl*Math.abs(B.fx*ax+B.fz*az)+B.hw*Math.abs(-B.fz*ax+B.fx*az),d=D.x*ax+D.z*az,o=ra+rb-Math.abs(d);
+        if(o<=0)return null;if(o<best){best=o;const sg=d<0?-1:1;nx=ax*sg;nz=az*sg;}}return{pen:best,nx,nz};}
+    function aiContacts(dt){_cgrid.clear();const S=[];for(const c of list){if(!c.mesh.visible||c.parked||!c.T)continue;const p=c.mesh.position;if(Math.abs(p.x-pl.x)>320||Math.abs(p.z-pl.z)>320)continue;
+        if(c.waitFor){const o=c.waitFor;if(!list.includes(o)||Math.hypot(o.mesh.position.x-p.x,o.mesh.position.z-p.z)>(c.T.L+o.T.L)/2+3)c.waitFor=null;else c.hold=Math.max(c.hold||0,0.4);}
+        const k=((p.x/9)|0)+','+((p.z/9)|0);let a=_cgrid.get(k);if(!a)_cgrid.set(k,a=[]);a.push(c);S.push(c);}
+      const seen=new Set();
+      for(const c of S){const p=c.mesh.position,cx=(p.x/9)|0,cz=(p.z/9)|0;
+        for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=_cgrid.get((cx+i)+','+(cz+j));if(!a)continue;
+          for(const o of a){if(o===c)continue;const ia_=c.mesh.id,ib_=o.mesh.id,key=ia_<ib_?ia_*100000+ib_:ib_*100000+ia_;if(seen.has(key))continue;seen.add(key);
+            const q=o.mesh.position,r=(c.T.L+o.T.L)/2;if(Math.abs(q.x-p.x)>r||Math.abs(q.z-p.z)>r)continue;
+            const A=obb(c),B=obb(o),h=sat(A,B);if(!h)continue;contact(A,B,h,dt);}}}}
+    function contact(A,B,h,dt){const a=A.c,b=B.c,nx=h.nx,nz=h.nz;   // n va da A verso B
+      window.__aic=(window.__aic||0)+1;
+      const Ka=a.kn||(a.kn={x:0,z:0,vx:0,vz:0,yaw:0,r:0}),Kb=b.kn||(b.kn={x:0,z:0,vx:0,vz:0,yaw:0,r:0}),ma=a.m||(a.T.bus?11000:a.T.truck?9000:a.T.van?2200:1300),mb=b.m||(b.T.bus?11000:b.T.truck?9000:b.T.van?2200:1300);
+      const bod=(c,X,K,m)=>({x:X.x,z:X.z,vx:X.fx*c.v+K.vx,vz:X.fz*c.v+K.vz,w:K.r,m,I:m*(c.T.L*c.T.L+c.T.W*c.T.W)/12});
+      const PA=bod(a,A,Ka,ma),PB=bod(b,B,Kb,mb);
+      // punto d'urto: a metà fra i centri spostato sulla faccia di contatto
+      const px=(A.x+B.x)/2,pz=(A.z+B.z)/2,vn=(PA.vx-PB.vx)*nx+(PA.vz-PB.vz)*nz;
+      // separazione (in proporzione alle masse), nello spostamento "knock" che poi si riassorbe
+      const mt=ma+mb;Ka.x-=nx*h.pen*mb/mt;Ka.z-=nz*h.pen*mb/mt;Kb.x+=nx*h.pen*ma/mt;Kb.z+=nz*h.pen*ma/mt;
+      a.mesh.position.x-=nx*h.pen*mb/mt;a.mesh.position.z-=nz*h.pen*mb/mt;b.mesh.position.x+=nx*h.pen*ma/mt;b.mesh.position.z+=nz*h.pen*ma/mt;
+      if(vn>5.5&&WRECKS.length<7&&!a.T.bus&&!b.T.bus){   // urto forte: due relitti
+        pairHit(PA,PB,px,pz,nx,nz,0.14,0.3);const loc=(V,X)=>[V.vx*X.fx+V.vz*X.fz,V.vx*(-X.fz)+V.vz*X.fx],[la,ta]=loc(PA,A),[lb,tb]=loc(PB,B);
+        const pa=((px-A.x)*A.fx+(pz-A.z)*A.fz)>0?'front':'rear',pb=((px-B.x)*B.fx+(pz-B.z)*B.fz)>0?'front':'rear';
+        const Wa=toWreck(a,la,ta,Math.max(-4,Math.min(4,PA.w)),pa,vn),Wb=toWreck(b,lb,tb,Math.max(-4,Math.min(4,PB.w)),pb,vn);Wa.mate=Wb;Wb.mate=Wa;
+        debris(px,(a.mesh.position.y+b.mesh.position.y)/2,pz,a,Wa,vn);if(Math.random()<(vn>12?0.2:0.04))Wa.fireIn=8+Math.random()*12;
+        const dc=Math.hypot(px-camera.position.x,pz-camera.position.z);if(dc<220)crashSound(Math.max(0.6,vn*(1-dc/240)),'front',0);
+        for(const P of peds2){if(P.down||P.cross)continue;const d=Math.hypot(P.m.position.x-px,P.m.position.z-pz);if(d<50){P.look={x:px,z:pz,t:12+Math.random()*30};P.stopT=0;}}
+        return;}
+      if(vn>0.05){pairHit(PA,PB,px,pz,nx,nz,0.25,0.4);   // urto leggero: rimbalzo laterale, si fermano
+        const sa=PA.vx*A.fx+PA.vz*A.fz,sb=PB.vx*B.fx+PB.vz*B.fz;a.v=Math.max(0,Math.min(a.v,sa));b.v=Math.max(0,Math.min(b.v,sb));
+        Ka.vx=PA.vx-A.fx*a.v;Ka.vz=PA.vz-A.fz*a.v;Ka.r=Math.max(-1.5,Math.min(1.5,PA.w));Kb.vx=PB.vx-B.fx*b.v;Kb.vz=PB.vz-B.fz*b.v;Kb.r=Math.max(-1.5,Math.min(1.5,PB.w));
+        if(vn>1.2){const dc=Math.hypot(px-camera.position.x,pz-camera.position.z);if(dc<120&&simT-(a.bumpT||-9)>1){a.bumpT=simT;crashSound(Math.min(2.5,0.4+vn*0.35)*(1-dc/140),'front',0);}}}
+      // chi ha urtato (la faccia anteriore verso l'altro) aspetta che l'altro sia passato; l'altro si ferma un attimo
+      const ia=nx*A.fx+nz*A.fz,ib=-(nx*B.fx+nz*B.fz);const hit=ia>ib?a:b,oth=hit===a?b:a;
+      hit.hold=Math.max(hit.hold||0,1.5);hit.waitFor=oth;oth.hold=Math.max(oth.hold||0,0.6);
+      if(vn>0.6&&(oth.honkCd||0)<=0&&Math.random()<0.7){aiHonk(oth,0.5);oth.honkCd=6;}}
     function wreckStep(dt){const night=NIGHT||WX!=='clear';
       for(let i=WRECKS.length-1;i>=0;i--){const W=WRECKS[i],M=W.M,fx=Math.cos(W.yaw),fz=-Math.sin(W.yaw);W.t+=dt;
         if(W.phase==='slide'){const sp=Math.hypot(W.vx,W.vz);wreckSlide(W,dt);
@@ -3380,6 +3423,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
             const ud=c.mesh.userData;if(ud.wheels&&ud.wheels.length>=2){const Lw=((T.L)||4.2)*0.62,st=(c.v||0)>0.4?Math.max(-0.55,Math.min(0.55,Math.atan(Lw*(c.yr||0)/Math.max(1.5,c.v)))):0;c.stA=(c.stA||0)+(st-(c.stA||0))*Math.min(1,dt*6);ud.wheels[0].rotation.y=ud.wheels[1].rotation.y=c.stA;}}
           else{c.bp=c.br=c.bpv=c.brv=0;}
           if(c.mesh.rotation.order!=='YZX')c.mesh.rotation.order='YZX';c.mesh.rotation.z=c.pit+bp;c.mesh.rotation.x=br;}knock(c,dt);}
+      aiContacts(dt);
       despQ.forEach(c=>{if(list.includes(c))despawn(c);});while(crashQ.length){const[a,b]=crashQ.pop();crash(a,b);}
       glow();beams();
       tlUpdate();

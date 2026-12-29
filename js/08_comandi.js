@@ -340,7 +340,7 @@ function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
       // in più la risposta si fa "morbida" (ritardo fino a 0,3 s) quando la levetta si muove piano, e attorno al centro (fino al 15% della corsa) cresce gradualmente
       {const sp=Math.max(0,Math.min(1.25,CFG.pslow??1)),lowV=(1-Math.max(0,Math.min(1,(v-7)/13)))*Math.min(1,sp),gMin=1-0.94*lowV,dst=st-(pl.pSt??st),rawR=Math.abs(dst)/Math.max(dt,1e-3);
         pl.pRate=(pl.pRate??0)+(rawR-(pl.pRate??0))*Math.min(1,dt*18);const rate=Math.max(rawR,pl.pRate),fast=Math.pow(Math.max(0,Math.min(1,(rate-1.5)/8.5)),1.3),g=gMin+(1-gMin)*fast;
-        let tg=(pl.pTg??st)+dst*g;const lo=Math.min(st*gMin,st),hi=Math.max(st*gMin,st);tg=Math.max(lo,Math.min(hi,tg));tg+=(st-tg)*Math.min(1,dt/(0.15+0.85*lowV));   /* tenendo ferma la levetta le ruote la raggiungono in circa un secondo: lento, non bloccato */
+        let tg=(pl.pTg??st)+dst*g;const lo=Math.min(st*gMin,st),hi=Math.max(st*gMin,st);tg=Math.max(lo,Math.min(hi,tg));{const wC=lowV>0?Math.max(0,Math.min(1,(Math.abs(st)-0.5)/0.5)):1;tg+=(st-tg)*Math.min(1,dt/(0.15+0.85*lowV))*wC;}   /* (v267) levetta tenuta ferma: fino a metà corsa il volante resta dov'è; oltre, le ruote la raggiungono progressivamente */
         if(Math.abs(st)>0.97)tg=st;pl.pSt=st;pl.pTg=tg;
         const c=0.15,a=Math.abs(tg);let out=a<c?tg*(1-lowV*0.65*(1-a/c)):tg;
         const tau=0.02+0.28*lowV*(1-fast);pl.pOut=(pl.pOut??out)+(out-(pl.pOut??out))*Math.min(1,dt/tau);if(Math.abs(st)>0.97)pl.pOut=out;pl.steerTgt=pl.pOut;}
