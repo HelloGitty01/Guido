@@ -3,13 +3,13 @@
 const keys={};
 // ================= COMANDI RIMAPPABILI (tastiera e gamepad) =================
 const CTRL_DEF={keys:{thr:['KeyA','ArrowUp'],brk:['KeyZ','ArrowDown'],cruise:['KeyS',''],crUp:['KeyW',''],crDn:['KeyB',''],lim:['KeyI',''],left:['Comma','ArrowLeft'],right:['Period','ArrowRight'],hb:['Space',''],horn:['KeyH',''],
-    gD:['KeyD',''],gR:['KeyR',''],lights:['KeyL',''],view:['KeyC',''],blL:['KeyQ',''],blR:['KeyE',''],haz:['KeyX',''],pause:['KeyP',''],end:['KeyF',''],unflip:['Enter',''],car:['KeyV',''],radio:['KeyM',''],radioP:['KeyN',''],navMute:['KeyU',''],flash:['KeyG',''],volUp:['Equal','NumpadAdd'],volDn:['Minus','NumpadSubtract'],map:['Tab','KeyT'],photo:['KeyO',''],rec:['KeyJ',''],lookL:['Digit1','Numpad4'],lookB:['Digit2','Numpad2'],lookR:['Digit3','Numpad6']},
+    gD:['KeyD',''],gR:['KeyR',''],lights:['KeyL',''],view:['KeyC',''],blL:['KeyQ',''],blR:['KeyE',''],haz:['KeyX',''],pause:['KeyP',''],end:['KeyF',''],unflip:['Enter',''],car:['KeyV',''],radio:['KeyM',''],radioP:['KeyN',''],navMute:['KeyU',''],flash:['KeyG',''],volUp:['Equal','NumpadAdd'],volDn:['Minus','NumpadSubtract'],map:['Tab','KeyT'],photo:['KeyO',''],rec:['KeyJ',''],lookL:['Digit1','Numpad4'],lookB:['Digit2','Numpad2'],lookR:['Digit3','Numpad6'],ign:['KeyK','']},
   pad:{steer:{a:0,s:1},pedal:{mode:'trig',a:'auto',s:-1},look:{a:-1,auto:1},thrA:{a:-1,rest:0,full:1},brkA:{a:-1,rest:0,full:1},
-    btn:{cruise:-1,crUp:12,crDn:13,lim:-1,gD:-1,gR:-1,radioP:-1,navMute:-1,gear:5,horn:4,view:0,lights:3,haz:2,blL:14,blR:15,hb:1,unflip:1,car:-1,radio:-1,flash:-1,volUp:-1,volDn:-1,map:-1,photo:-1,rec:-1,lookL:-1,lookB:-1,lookR:-1}}};
+    btn:{cruise:-1,crUp:12,crDn:13,lim:-1,gD:-1,gR:-1,radioP:-1,navMute:-1,gear:5,horn:4,view:0,lights:3,haz:2,blL:14,blR:15,hb:1,unflip:1,car:-1,radio:-1,flash:-1,volUp:-1,volDn:-1,map:-1,photo:-1,rec:-1,lookL:-1,lookB:-1,lookR:-1,ign:8}}};
 const CTRL_LBL={thr:'Acceleratore',brk:'Freno',cruise:'Regolatore di velocità sì/no',crUp:'Regolatore +5 km/h (lo inserisce se è spento)',crDn:'Regolatore −5 km/h',lim:'Limitatore ai limiti della strada sì/no',left:'Sterzo a sinistra',right:'Sterzo a destra',hb:'Freno a mano',horn:'Clacson',gD:'Marcia D',gR:'Retromarcia R',
-  lights:'Fari',view:'Cambia vista',blL:'Freccia sinistra',blR:'Freccia destra',haz:'Quattro frecce',pause:'Pausa',end:'Fine corsa',unflip:'Raddrizza auto',gear:'Cambio D↔R',car:'Cambia auto',radio:'Autoradio (stazione successiva)',radioP:'Autoradio (stazione precedente)',navMute:'Voce del navigatore sì/no',flash:'Lampeggio abbaglianti',volUp:'Volume radio +',volDn:'Volume radio −',map:'Mappa grande',photo:'Scatta una foto (va nell\'Album)',rec:'Registra clip, avvia/ferma (va nell\'Album)',lookL:'Guarda a sinistra (tenere premuto)',lookB:'Guarda dietro (tenere premuto)',lookR:'Guarda a destra (tenere premuto)'};
+  lights:'Fari',view:'Cambia vista',blL:'Freccia sinistra',blR:'Freccia destra',haz:'Quattro frecce',pause:'Pausa',end:'Fine corsa',unflip:'Raddrizza auto',gear:'Cambio D↔R',car:'Cambia auto',radio:'Autoradio (stazione successiva)',radioP:'Autoradio (stazione precedente)',navMute:'Voce del navigatore sì/no',flash:'Lampeggio abbaglianti',volUp:'Volume radio +',volDn:'Volume radio −',map:'Mappa grande',photo:'Scatta una foto (va nell\'Album)',rec:'Registra clip, avvia/ferma (va nell\'Album)',lookL:'Guarda a sinistra (tenere premuto)',lookB:'Guarda dietro (tenere premuto)',lookR:'Guarda a destra (tenere premuto)',ign:'Avviamento / spegnimento del motore'};
 // ordine in cui i comandi compaiono nelle pagine di assegnazione, raggruppati
-const CTRL_ORD=[['Guida',['thr','brk','left','right','hb','gD','gR','gear']],['Regolatore e limitatore',['cruise','crUp','crDn','lim']],['Luci e segnali',['blL','blR','haz','lights','flash','horn']],
+const CTRL_ORD=[['Guida',['ign','thr','brk','left','right','hb','gD','gR','gear']],['Regolatore e limitatore',['cruise','crUp','crDn','lim']],['Luci e segnali',['blL','blR','haz','lights','flash','horn']],
   ['Visuale',['view','lookL','lookB','lookR','map']],['Autoradio e navigatore',['radio','radioP','volUp','volDn','navMute']],['Altro',['photo','rec','unflip','car','pause','end']]];
 let CTRL=JSON.parse(JSON.stringify(CTRL_DEF));
 try{const sv=JSON.parse(localStorage.getItem('sim_ctrl')||'null');if(sv){Object.assign(CTRL.keys,sv.keys||{});if(sv.pad){Object.assign(CTRL.pad,sv.pad);CTRL.pad.btn=Object.assign({},CTRL_DEF.pad.btn,sv.pad.btn||{});}}}catch(e){}
@@ -105,6 +105,7 @@ addEventListener('keydown',e=>{const tg=e.target&&e.target.tagName;if(tg==='INPU
   if(false&&e.code==='KeyK'&&started&&!pl.ended&&menu.style.display!=='flex'){const ov=document.getElementById('jobOv');if(ov.style.display==='flex')JOB.close();else JOB.open();e.preventDefault();return;}
   if(A==='pause'&&started)togglePause();
   if(started&&!paused){
+    if(A==='ign')IGN.press();
     if(A==='view')toggleView();
     if(A==='horn')setHorn(true);
     if(A==='gR')selectGear('R');if(A==='gD')selectGear('D');
@@ -195,7 +196,7 @@ document.getElementById('tView').onclick=()=>toggleView();
 function selectGear(g){if(!pl.P)return;// D, N e R si inseriscono anche in movimento, sotto i 15 km/h (in folle sempre)
   if(g!=='N'&&pl.sel!==g&&Math.abs(pl.vx)>15/3.6&&!(g==='D'&&pl.sel==='N'&&pl.vx>-0.5)){pl.navMsg='Rallenta sotto i 15 km/h per cambiare';pl.navMsgT=1.6;return;}
   if(pl.sel!==g&&g!=='N'&&Math.abs(pl.vx)>0.8&&AC)clunk(0.5);pl.sel=g;if(g==='D')pl.gear=1;}
-document.getElementById('tFix').onclick=()=>unflip();
+document.getElementById('tFix').onclick=()=>unflip();document.getElementById('tIgn').onclick=()=>IGN.press();
 document.getElementById('tGear').onclick=()=>selectGear(pl.sel==='R'?'D':'R');
 document.getElementById('tMenu').onclick=()=>showMenu();
 const th=document.getElementById('tHorn');
@@ -285,7 +286,7 @@ function readInput(dt){try{padRecTick(dt);abTick(dt);}catch(e){}
     if(ed('cruise'))CRU.toggle();if(ed('crUp'))CRU.step(1);if(ed('crDn'))CRU.step(-1);if(ed('lim'))CRU.limToggle();
     if(now.horn!==!!prev.horn)setHorn(now.horn);
     if(ed('view'))toggleView();if(ed('lights'))toggleLights();if(ed('haz'))pl.hazard=!pl.hazard;
-    if(ed('blL'))manualBlink(-1);if(ed('blR'))manualBlink(1);if(ed('unflip')&&(pl.wat||pl.flip||pl.stuckT>1.5))unflip();if(ed('car'))cycleCar(1);if(ed('radio'))RADIO.next();if(ed('radioP'))RADIO.prev();if(ed('navMute'))navMute();if(ed('volUp'))radioVol((CFG.vol??0.6)+0.1);if(ed('volDn'))radioVol((CFG.vol??0.6)-0.1);
+    if(ed('blL'))manualBlink(-1);if(ed('blR'))manualBlink(1);if(ed('ign'))IGN.press();if(ed('unflip')&&(pl.wat||pl.flip||pl.stuckT>1.5))unflip();if(ed('car'))cycleCar(1);if(ed('radio'))RADIO.next();if(ed('radioP'))RADIO.prev();if(ed('navMute'))navMute();if(ed('volUp'))radioVol((CFG.vol??0.6)+0.1);if(ed('volDn'))radioVol((CFG.vol??0.6)-0.1);
     pl.gpPrev=now;
     let gT=0,gB=0;
     if(CP.cal&&CP.cal.ok){const R=CAL.read(gp);analog=true;pl.wheelIn=true;pl.steerTgt=R.s;thr=Math.max(thr,R.t);brk=Math.max(brk,R.b);break;}

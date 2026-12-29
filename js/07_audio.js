@@ -14,6 +14,24 @@ function engineParams(k,P){const base={cylinders:P.cyl||4,intakeWaveguideLength:
   return Object.assign(base,T[k]||{});}
 // livello di ogni motore a guide d'onda, misurato perché al massimo dei giri il picco resti sotto 0,7 (prima i V8 e la Volvo saturavano e gracchiavano)
 const WKN={utilitaria:0.8,volvo:0.38,wagoneer:0.5,hellcat:0.42,zil:0.37,daily:1.05,taxi:0.85};
+// ---- (v259) suoni registrati dei motori: avviamento, minimo in loop, spegnimento ----
+// ogni auto ha la sua registrazione (con un'intonazione propria quando due auto la condividono)
+const SNDK={utilitaria:['mini',1],volvo:['berlina',1],wagoneer:['station',1],hellcat:['sportiva',1],daily:['camion',1.05],zil:['camion',0.96],taxi:['station',0.92]};
+const SMETA={mini:{st:2.15},berlina:{st:2.85,stop:1},station:{st:2.45},sportiva:{st:2.85,stop:1},camion:{st:1.55}},SLOOP=[0.4,3.4];
+const SBUF={},SLOAD={};
+function sbuf(n,k){const key=n+'_'+k;if(SBUF[key])return SBUF[key];if(!SLOAD[key]&&AC){SLOAD[key]=fetch('snd/'+key+'.mp3').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer();})
+  .then(a=>new Promise((res,rej)=>AC.decodeAudioData(a,res,rej))).then(b=>{SBUF[key]=b;return b;}).catch(e=>console.warn('suono del motore',key,e));}return null;}
+// accensione: motore spento a ogni partenza; il tasto avvia (sequenza registrata, al massimo 3 s) e, a vettura ferma, spegne
+const IGN={dur(){const m=SMETA[(SNDK[selKey]||[])[0]];return Math.min(3,m?m.st:1.2);},
+  press(){if(!started||paused||pl.ended)return;if(pl.eng==='start')return;if(pl.eng==='on'){if(Math.hypot(pl.vx,pl.vy)<0.8)this.off();else{pl.navMsg='Fermati prima di spegnere il motore';pl.navMsgT=2;}return;}this.start();},
+  start(){pl.eng='start';pl.engT=0;this.t0=AC?AC.currentTime:null;const n=(SNDK[selKey]||[])[0],b=n&&sbuf(n,'start');
+    if(b&&AC&&eng){const src=AC.createBufferSource(),g=AC.createGain();src.buffer=b;src.playbackRate.value=(SNDK[selKey]||[0,1])[1];g.gain.value=0.22*(CFG.engVol??1);src.connect(g).connect(eng.bus);src.start();eng.stSrc=src;}},
+  off(){pl.eng='off';pl.engT=0;try{if(CRU.on)CRU.toggle();}catch(e){}const n=(SNDK[selKey]||[])[0],m=SMETA[n],b=m&&m.stop&&sbuf(n,'stop');
+    if(b&&AC&&eng){const src=AC.createBufferSource(),g=AC.createGain();src.buffer=b;src.playbackRate.value=(SNDK[selKey]||[0,1])[1];g.gain.value=0.22*(CFG.engVol??1);src.connect(g).connect(eng.bus);src.start();}
+    pl.navMsg='Motore spento';pl.navMsgT=1.5;},
+  tick(dt){if(!started)return;if(pl.eng==='start'){pl.engT=(AC&&this.t0!=null&&AC.state==='running')?AC.currentTime-this.t0:pl.engT+dt;   /* il tempo del suono, così motore e registrazione finiscono insieme */if(pl.engT>=this.dur()){pl.eng='on';pl.engT=0;pl.rpm=Math.max(pl.rpm,pl.P.idle*1.15);}}
+    // promemoria: all'inizio e se si preme il gas a motore spento
+    if(pl.eng==='off'){pl.engHint=(pl.engHint||0)-dt;if(pl.engHint<=0&&(pl.engHint<-50||(pl.thrIn||0)>0.2||pl.engHint>-0.1)){pl.engHint=6;pl.navMsg='Motore spento: '+(isTouch?'tocca «Avvia il motore»':'premi '+keyName((CTRL.keys.ign||[])[0])+' per avviarlo');pl.navMsgT=3;}}}};
 function initAudio(){
   if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)({latencyHint:0.06});}catch(e){AC=new (window.AudioContext||window.webkitAudioContext)();}}
   if(eng){eng.stopAll();}
@@ -78,20 +96,33 @@ function initAudio(){
       eng.wk={n,g,lp,rpm:n.parameters.get('rpm'),thr:n.parameters.get('throttle')};n.port.onmessage=()=>{console.warn('motore a guide d\'onda instabile: si riavvia');setTimeout(()=>{if(eng&&eng.wk&&eng.wk.n===n)initAudio();},250);};nodes.push({stop(){try{n.disconnect();g.disconnect();}catch(e){}}});}catch(e){console.warn('motore a guide d\'onda',e);}};
     if(window.__wkReady)setTimeout(mk,0);else AC.audioWorklet.addModule('js/motore_worklet.js').then(()=>{window.__wkReady=1;mk();}).catch(e=>console.warn(e));}
   nz.start();
-  eng={P,SN,bl,rvg,scf,scg,osc,cab,master,cbp,mod,cg,dmod,tg,sqg,sq,sq2,sqf,sqb1,sqb2,wg,wf,rg,rf,pbf,pbg,pbp,whf,whg,bus:EB,an:EAN,stopAll:()=>{nodes.forEach(n=>{try{n.stop();}catch(e){}});try{EB.disconnect();}catch(e){}}};
+  // (v259) strato registrato: il minimo vero, accelerato coi giri fino a circa 2,5 volte; oltre sfuma nel motore sintetico
+  const SK=SNDK[selKey]||null,sp={name:SK&&SK[0],pf:SK?SK[1]:1,src:null,g:AC.createGain(),lp:AC.createBiquadFilter(),hs:AC.createBiquadFilter()};
+  sp.g.gain.value=0;sp.lp.type='lowpass';sp.lp.frequency.value=5000;sp.lp.Q.value=0.5;sp.hs.type='highshelf';sp.hs.frequency.value=900;sp.hs.gain.value=0;sp.lp.connect(sp.hs).connect(sp.g).connect(EB);sp.g.connect(cv);
+  if(sp.name){sbuf(sp.name,'idle');sbuf(sp.name,'start');if(SMETA[sp.name].stop)sbuf(sp.name,'stop');}
+  Object.keys(SMETA).forEach(n=>sbuf(n,'idle'));   // per il traffico
+  nodes.push({stop(){try{sp.src&&sp.src.stop();}catch(e){}}});
+  eng={P,SN,bl,sp,rvg,scf,scg,osc,cab,master,cbp,mod,cg,dmod,tg,sqg,sq,sq2,sqf,sqb1,sqb2,wg,wf,rg,rf,pbf,pbg,pbp,whf,whg,bus:EB,an:EAN,stopAll:()=>{nodes.forEach(n=>{try{n.stop();}catch(e){}});try{EB.disconnect();}catch(e){}}};
   initTrafficVoices();initSirens();
 }
 function updateAudio(st){if(!eng||!AC)return;const P=eng.P,t=AC.currentTime;
   const f=Math.max(10,st.rpm/60*P.cyl/2),load=st.load,r=st.rpm/P.red;
   if(!isFinite(f)||!isFinite(load)||!isFinite(r))return;
+  // (v259) motore spento / in avviamento / acceso, e quanto pesa la registrazione rispetto al sintetico
+  const ef=pl.eng==='off'?0:pl.eng==='start'?Math.max(0,Math.min(1,(pl.engT-(IGN.dur()-0.35))/0.35)):1,q=Math.max(0,st.rpm)/(P.idle||800),sp=eng.sp;
+  let wS=0;if(sp&&sp.name){const b=SBUF[sp.name+'_idle'];if(b&&!sp.src){const s2=AC.createBufferSource();s2.buffer=b;s2.loop=true;s2.loopStart=SLOOP[0];s2.loopEnd=SLOOP[1];s2.connect(sp.lp);s2.start(t,SLOOP[0]+Math.random()*2.5);sp.src=s2;}
+    if(sp.src){wS=q<=1.8?1:q>=3.2?0.1:1-(q-1.8)/1.4*0.9;sp.src.playbackRate.setTargetAtTime(Math.max(0.45,Math.min(3.2,q))*sp.pf,t,0.03);
+      sp.g.gain.setTargetAtTime(ef*wS*(CFG.engVol??1)*0.22*(0.72+0.55*load)*(1+0.3*Math.min(1.5,Math.max(0,q-1))),t,0.04);
+      sp.lp.frequency.setTargetAtTime((view==='cockpit'?1500:4200)+load*3200+Math.min(2,q)*600,t,0.06);sp.hs.gain.setTargetAtTime(-3+load*7,t,0.06);}}
+  const ks=ef*(1-0.88*wS);
   const wk=eng.wk,ok=wk?0.45:1;
   if(wk){wk.rpm.setTargetAtTime(Math.max(300,st.rpm),t,0.02);wk.thr.setTargetAtTime(Math.max(0.06,load),t,0.05);wk.g.gain.setTargetAtTime(0.62*Math.pow(4/(P.cyl||4),0.6)*(WKN[selKey]??0.6)*(0.55+load*0.65+r*0.25),t,0.05);wk.lp.frequency.setTargetAtTime((view==='cockpit'?850:1500)+load*1600+r*1400,t,0.06);}
   eng.osc.forEach(x=>{x.os.frequency.setTargetAtTime(f*x.o,t,0.025);x.g.gain.setTargetAtTime(ok*x.a*(x.o<=1?0.55:0.25+load*0.55+r*0.3),t,0.05);});
   eng.mod.frequency.setTargetAtTime(f,t,0.025);eng.dmod.frequency.setTargetAtTime(f*0.5,t,0.03);
   eng.cbp.frequency.setTargetAtTime(150+f*2.5+load*300,t,0.05);eng.cg.gain.setTargetAtTime((P.diesel?0.45:0.22)*(0.4+load*0.9)*(wk?0.6:1),t,0.05);
   eng.cab.frequency.setTargetAtTime((P.diesel?420:eng.SN.small?900:520)+load*(P.diesel?500:900)+r*600,t,0.06);
-  eng.master.gain.setTargetAtTime((0.10+load*0.10+r*0.07)*(eng.SN.exh||1)*(CFG.engVol??1),t,0.06);
-  if(eng.bl){const bf=st.rpm/60*11.5;eng.bl.o1.frequency.setTargetAtTime(bf,t,0.03);eng.bl.o2.frequency.setTargetAtTime(bf*2.02,t,0.03);eng.bl.g.gain.setTargetAtTime(Math.min(0.06,(0.004+load*0.05)*r*r*1.6)*(CFG.engVol??1),t,0.05);}
+  eng.master.gain.setTargetAtTime((0.10+load*0.10+r*0.07)*(eng.SN.exh||1)*(CFG.engVol??1)*ks,t,0.06);
+  if(eng.bl){const bf=st.rpm/60*11.5;eng.bl.o1.frequency.setTargetAtTime(bf,t,0.03);eng.bl.o2.frequency.setTargetAtTime(bf*2.02,t,0.03);eng.bl.g.gain.setTargetAtTime(Math.min(0.06,(0.004+load*0.05)*r*r*1.6)*(CFG.engVol??1)*ef,t,0.05);}
   if(eng.SN.rough)eng.cg.gain.setTargetAtTime((P.diesel?0.45:0.22)*(0.4+load*0.9)*eng.SN.rough,t,0.05);
   {const sf0=pl.surfR||'asphalt',v=Math.abs(pl.vx),lat=v>6?Math.max(0,st.slip/(pl.alPk||0.2)-0.95)*0.8:0,brake=(pl.absOn&&v>8)?0.05*(0.6+0.4*Math.abs(Math.sin(t*2*Math.PI*13))):((pl.lockF||pl.lockR)&&v>3?0.22:0),spin=(pl.spinW>0.15&&v<(pl.surfR==='asphalt'?22:15))?(pl.surfR==='asphalt'?Math.min(0.14,Math.max(0,pl.spinW-0.5)*0.35)*(v<12?1:Math.max(0,1-(v-12)/10)):0.1):0;
    const amt=Math.min(0.3,lat+brake+spin);
@@ -106,7 +137,7 @@ function updateAudio(st){if(!eng||!AC)return;const P=eng.P,t=AC.currentTime;
   updateTrafficVoices(t);}
 // ---- voci dei veicoli vicini: motore + rotolamento, con distanza ed effetto Doppler ----
 let tVoices=[],tvT=0;
-function initTrafficVoices(){tVoices.forEach(v=>{try{v.o.stop();v.n.stop();v.o2.stop();v.am.stop();}catch(e){}});tVoices=[];if(tHum){try{tHum.n.stop();tHum.g.disconnect();}catch(e){}tHum=null;}
+function initTrafficVoices(){tVoices.forEach(v=>{try{v.o.stop();v.n.stop();v.o2.stop();v.am.stop();v.ss&&v.ss.stop();}catch(e){}});tVoices=[];if(tHum){try{tHum.n.stop();tHum.g.disconnect();}catch(e){}tHum=null;}
   const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);let q=0;for(let k=0;k<d.length;k++){q=0.97*q+0.03*(Math.random()*2-1);d[k]=q*6;}   /* rumore cupo per il rotolamento */
   const NV=(typeof MOBILE!=='undefined'&&MOBILE)?4:6;   // (v251) sei voci (quattro sul telefono)
   for(let i=0;i<NV;i++){const g=AC.createGain();g.gain.value=0;const pn=AC.createStereoPanner?AC.createStereoPanner():null;if(pn)g.connect(pn).connect(ACOUT());else g.connect(ACOUT());
@@ -118,7 +149,9 @@ function initTrafficVoices(){tVoices.forEach(v=>{try{v.o.stop();v.n.stop();v.o2.
     const am=AC.createOscillator();am.type='sine';const amg=AC.createGain();amg.gain.value=0.3;am.connect(amg).connect(mod.gain);am.start();
     // gomme sull'asfalto: fruscio passa-banda che sale con la velocità
     const n=AC.createBufferSource();n.buffer=b;n.loop=true;n.loopStart=Math.random();const bp=AC.createBiquadFilter();bp.type='bandpass';bp.Q.value=0.8;bp.frequency.value=500;const ng=AC.createGain();ng.gain.value=0;n.connect(bp).connect(ng).connect(g);n.start();
-    tVoices.push({g,pn,lp,eg,o,o2,am,n,bp,ng,car:null,ph:Math.random()});}
+    // (v259) strato registrato della voce: minimo vero del tipo di veicolo, accelerato coi giri
+    const slp=AC.createBiquadFilter();slp.type='lowpass';slp.frequency.value=1800;slp.Q.value=0.5;const sg=AC.createGain();sg.gain.value=0;slp.connect(sg).connect(g);
+    tVoices.push({g,pn,lp,eg,o,o2,am,n,bp,ng,slp,sg,ss:null,sn:null,car:null,ph:Math.random()});}
   // (v251) brusio della città: il traffico che non si vede, un rumore cupo che cresce col numero di veicoli attorno e con la loro velocità
   {const n=AC.createBufferSource();n.buffer=b;n.loop=true;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;lp.Q.value=0.5;const lp2=AC.createBiquadFilter();lp2.type='peaking';lp2.frequency.value=120;lp2.gain.value=5;const g=AC.createGain();g.gain.value=0;n.connect(lp).connect(lp2).connect(g).connect(ACOUT());n.start();tHum={g,lp,n};}}
 let tHum=null;
@@ -146,10 +179,13 @@ let pbCar=null,pbT=0;function passBy(t,v){if(!eng.pbg)return;pbT-=1/60;
 const ENGK=c=>{const T=c.T||{};if(T.bus||T.truck||/zil|bus|camion|tir/.test(c.kt||''))return{cyl:6,idle:650,red:2300,gb:[0,2.5,5,8,12,16,21],eg:1.5,lp:380,ro:0.9};
   if(/van|daily|furgon/.test(c.kt||''))return{cyl:4,idle:800,red:3800,gb:[0,4,8.5,13,19,26],eg:1.1,lp:520,ro:0.8};
   if(/hellcat|sport|v8/.test(c.kt||''))return{cyl:8,idle:750,red:5200,gb:[0,6,12,19,27,36],eg:1.3,lp:700,ro:0.7};return{cyl:4,idle:850,red:5000,gb:[0,4.5,9,14.5,21,29],eg:1,lp:650,ro:0.6};};
+const TSND=c=>{const T=c.T||{},k=c.kt||'';if(T.bus||T.truck||/zil|bus|camion|tir|van|daily|furgon/.test(k))return['camion',T.bus||T.truck?0.82:1];if(/hellcat|sport/.test(k))return['sportiva',1];if(/v8|wagon|taxi/.test(k))return['station',0.95];
+  const h=((c.id??c.seed??(c.mesh&&c.mesh.id)??0)*2654435761>>>0)%3;return[['mini','berlina','station'][h],0.95+(h*0.04)];};
 function updateTrafficVoices(t){updateSirens(t);if(EXTB.cab&&(updateTrafficVoices.v!==view)){updateTrafficVoices.v=view;extCabin();}if(!tVoices.length)return;tvT-=1/60;
   if(tvT<=0&&tHum){let k=0;for(const c of cars){if(!c.mesh.visible)continue;const d=Math.abs(c.mesh.position.x-pl.x)+Math.abs(c.mesh.position.z-pl.z);if(d<320)k+=Math.min(1,(c.v||0)/8)*(d<120?1:0.5);}const vol=CFG.vTraf??1;tHum.g.gain.setTargetAtTime(Math.min(0.07,k*0.0028)*vol*(view==='cockpit'?0.7:1),t,0.8);tHum.lp.frequency.setTargetAtTime(view==='cockpit'?180:280,t,0.5);}
   if(tvT<=0){tvT=0.25;const near=cars.filter(c=>c.mesh.visible).map(c=>[c,Math.hypot(c.mesh.position.x-pl.x,c.mesh.position.z-pl.z)]).filter(a=>a[1]<130).sort((a,b)=>a[1]-b[1]).slice(0,tVoices.length);
-    const keep=new Set(near.map(a=>a[0]));tVoices.forEach(v=>{if(v.car&&!keep.has(v.car))v.car=null;});near.forEach(([c])=>{if(tVoices.some(v=>v.car===c))return;const f=tVoices.find(v=>!v.car);if(f){f.car=c;f.E=ENGK(c);}});}
+    const keep=new Set(near.map(a=>a[0]));tVoices.forEach(v=>{if(v.car&&!keep.has(v.car))v.car=null;});near.forEach(([c])=>{if(tVoices.some(v=>v.car===c))return;const f=tVoices.find(v=>!v.car);if(f){f.car=c;f.E=ENGK(c);f.S=TSND(c);
+      if(f.sn!==f.S[0]){try{f.ss&&f.ss.stop();}catch(e){}f.ss=null;f.sn=null;}}});}
   const vol=CFG.vTraf??1,ch=Math.cos(pl.h),sh=Math.sin(pl.h);
   tVoices.forEach(v=>{const c=v.car;if(!c||!vol){v.g.gain.setTargetAtTime(0,t,0.2);return;}
     const p=c.mesh.position,dx=p.x-pl.x,dz=p.z-pl.z,d=Math.hypot(dx,dz)||1,[pwx,pwz]=getWorldVel(),cv=Math.abs(c.v||0),cdx=c.dx??Math.cos(c.mesh.rotation.y),cdz=c.dz??-Math.sin(c.mesh.rotation.y);
@@ -159,7 +195,10 @@ function updateTrafficVoices(t){updateSirens(t);if(EXTB.cab&&(updateTrafficVoice
     const rpm=cv<0.5?E.idle:E.idle+(E.red*0.75-E.idle)*Math.min(1,(cv-lo)/Math.max(1,hi-lo)*0.8+0.25)+thr*250,fire=rpm/60*E.cyl/2*dop;
     if(!isFinite(fire)||!isFinite(d)){v.g.gain.setTargetAtTime(0,t,0.2);return;}
     v.o.frequency.setTargetAtTime(fire,t,0.06);v.o2.frequency.setTargetAtTime(fire*0.5,t,0.06);v.am.frequency.setTargetAtTime(rpm/60/2*dop,t,0.06);
-    v.lp.frequency.setTargetAtTime(E.lp*(0.7+0.6*thr)*(d<25?1:0.75),t,0.1);v.eg.gain.setTargetAtTime(E.eg*(0.45+0.55*thr),t,0.12);
+    if(!v.ss&&v.S){const b=SBUF[v.S[0]+'_idle'];if(b){const s2=AC.createBufferSource();s2.buffer=b;s2.loop=true;s2.loopStart=SLOOP[0];s2.loopEnd=SLOOP[1];s2.connect(v.slp);s2.start(t,SLOOP[0]+Math.random()*2.8);v.ss=s2;v.sn=v.S[0];}}
+    let wS=0;if(v.ss&&v.S){const q=rpm/E.idle;wS=q<=1.8?1:q>=3.2?0.1:1-(q-1.8)/1.4*0.9;v.ss.playbackRate.setTargetAtTime(Math.max(0.5,Math.min(3.2,q))*v.S[1]*dop,t,0.06);
+      v.sg.gain.setTargetAtTime(wS*1.6*(0.6+0.5*thr),t,0.12);v.slp.frequency.setTargetAtTime((d<25?2600:1500)*(0.8+0.4*thr),t,0.1);}
+    v.lp.frequency.setTargetAtTime(E.lp*(0.7+0.6*thr)*(d<25?1:0.75),t,0.1);v.eg.gain.setTargetAtTime(E.eg*(0.45+0.55*thr)*(1-0.8*wS),t,0.12);
     v.bp.frequency.setTargetAtTime(280+cv*22,t,0.15);v.ng.gain.setTargetAtTime(E.ro*Math.min(1.2,cv/16),t,0.15);   /* rotolamento: si somma al motore */
     const att=1/(1+(d/11)**2);v.g.gain.setTargetAtTime(Math.min(0.3,0.22*att)*vol*(view==='cockpit'?0.75:1),t,0.12);
     if(v.pn)v.pn.pan.setTargetAtTime(Math.max(-0.9,Math.min(0.9,(dx*sh+dz*ch)/d)),t,0.1);});}
@@ -278,3 +317,4 @@ const AMB={on:false,t:0,g:null,
       if(this.city_){const nt=day<0.4;if(r<0.22)this.horn(0.006+Math.random()*0.008);else if(r<0.4)this.scooter(0.006+Math.random()*0.005);else if(this.big_&&r<0.45)this.siren(0.004+Math.random()*0.004);else if(r<(nt?0.68:0.55))this.chatter((nt?0.012:0.007)*natK2);else if(nt&&r<0.8)this.barMusic(0.01*natK2);else if(nt&&r<0.85)this.shutter(0.006);else if(nt&&r<0.92)this.dog(0.006);}
       else if(this.ind_){if(r<0.45*(0.4+0.6*day))this.clank(0.012+Math.random()*0.02);else if(r<0.6*(0.4+0.6*day))this.noiseHit(0.02,3000,0.8,1.6,0.3);else if(r<0.68*day)this.beep(0.006);}
       else if(day<0.3&&r<0.12&&natK>0.3)this.dog(0.004*natK);}}};
+window.__audio=()=>({eng,AC,tVoices,SBUF,IGN});
