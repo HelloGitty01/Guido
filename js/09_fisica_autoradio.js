@@ -24,7 +24,7 @@ const RADIO=(()=>{const web=/github\.io$|^localhost$|^127\./.test(location.hostn
     {n:'Radio 105',u:'https://icy.unitedradio.it/Radio105.mp3'},{n:'Virgin Radio',u:'https://icy.unitedradio.it/Virgin.mp3'},{n:'R101',u:'https://icy.unitedradio.it/R101.mp3'}];
   const user=()=>{try{const l=JSON.parse(localStorage.getItem('sim_radio')||'null');return Array.isArray(l)?l:DEF.slice();}catch(e){return DEF.slice();}};
   let ST=[];const build=()=>{ST=[{n:'Guido Radio',gen:true}].concat(web?user().filter(s=>s&&s.u&&/^https?:\/\//.test(s.u)).map(s=>({n:s.n||'Stazione',u:s.u})):[]);};build();
-  let idx=-1,audio=null,gen=null,vol=(typeof CFG!=='undefined'&&CFG.vol!=null)?CFG.vol:0.6,paused=false,tagT=null;
+  let idx=-1,audio=null,gen=null,vol=(typeof CFG!=='undefined'&&typeof CFG.vol==='number')?CFG.vol:0.6,paused=false,tagT=null;
   const tag=t=>{const e=document.getElementById('radioTag');e.textContent=t;e.style.display='block';clearTimeout(tagT);tagT=setTimeout(()=>e.style.display='none',2600);};
   function stop(){if(audio){audio.pause();audio.removeAttribute('src');audio.load();audio=null;}if(gen){gen.stop();gen=null;}}
   // --- musica generata: pop allegro in Do, 104 bpm, giro Do-Sol-Lam-Fa ---

@@ -142,7 +142,7 @@ document.querySelectorAll('#modeGrid .mode').forEach(b=>b.onclick=()=>{const sm=
 setTimeout(syncModes,0);
 // ---- menu a schede ----
 const MTAB={cur:'gioco'};
-function menuTab(t){MTAB.cur=t;if(t==='gioco')setTimeout(()=>{locCards();destCards();},0);document.querySelectorAll('#mTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('#menu .tabp').forEach(p=>p.classList.toggle('on',p.dataset.t===t));if(t==='auto')VP.show(selKey);if(t==='cart'){PCARD.album();FLAGS.album();}try{localStorage.setItem('sim_tab',t);}catch(e){}}
+function menuTab(t){if(t==='cart'||t==='info')t='altro';if(!document.querySelector('#mTabs button[data-t="'+t+'"]'))t='gioco';MTAB.cur=t;if(t==='gioco')setTimeout(()=>{locCards();destCards();},0);document.querySelectorAll('#mTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('#menu .tabp').forEach(p=>p.classList.toggle('on',p.dataset.t===t));if(t==='auto')VP.show(selKey);if(t==='altro'){PCARD.album();FLAGS.album();}try{localStorage.setItem('sim_tab',t);}catch(e){}}
 document.querySelectorAll('#mTabs button').forEach(b=>b.onclick=()=>menuTab(b.dataset.t));
 // ---- anteprima 3D dell'auto scelta: un piccolo studio fotografico che gira lentamente ----
 const VP=(()=>{const cv=document.getElementById('vehCv');let R=null,S,C,car=null,key=null,raf=0,last=0,ang=0.6;
@@ -208,7 +208,7 @@ document.getElementById('tuneReset').onclick=()=>{delete TUNES[selKey];applyTune
 {const e=document.getElementById('cfgQ');e.value=QG.q;e.onchange=()=>{CFG.q=e.value;savePrefs();if(confirm('La qualità grafica si applica ricaricando la pagina. Ricaricare adesso?'))location.reload();};}
 {const e=document.getElementById('cfgEng');e.value=CFG.engVol??1;e.oninput=()=>{CFG.engVol=+e.value;};e.onchange=()=>savePrefs();}
 {const v=document.getElementById('cfgMVol');if(v){v.value=CFG.mvol??0.7;v.oninput=()=>{CFG.mvol=+v.value;try{localStorage.setItem('sim_cfg',JSON.stringify(CFG));}catch(e){}if(window.SIGLA)SIGLA.vol();};}}
-{const v=document.getElementById('cfgVol');v.value=CFG.vol??0.6;v.oninput=()=>{CFG.vol=+v.value;RADIO.setVol(CFG.vol);const h=document.getElementById('radioVolHud');if(h)h.value=CFG.vol;};v.onchange=()=>savePrefs();
+{if(typeof CFG.vol!=='number'){if(CFG.vol===false&&CFG.volum==null)CFG.volum=false;CFG.vol=0.6;}const v=document.getElementById('cfgVol');v.value=CFG.vol??0.6;   /* (v257) l'interruttore dei fasci di luce usava lo stesso nome del volume della radio */v.oninput=()=>{CFG.vol=+v.value;RADIO.setVol(CFG.vol);const h=document.getElementById('radioVolHud');if(h)h.value=CFG.vol;};v.onchange=()=>savePrefs();
   document.getElementById('radioNote').textContent=RADIO.web?'Tasto M: Guido Radio, Rai Radio 1-2-3, Radio 105, Virgin Radio, R101':'Tasto M: Guido Radio. Le radio vere funzionano nella versione su GitHub.';}
 {const a=document.getElementById('cfgBlur'),b=document.getElementById('cfgShake');if(a){a.checked=CFG.blur??!document.body.classList.contains('mob');a.onchange=()=>{CFG.blur=a.checked;savePrefs();};}if(b){b.checked=CFG.shake!==false;b.onchange=()=>{CFG.shake=b.checked;savePrefs();};}}
 {const b=document.getElementById('benchBtn');if(b)b.onclick=()=>{BENCH.want=true;document.getElementById('go').click();};}
@@ -249,7 +249,7 @@ devShow();
 
 document.getElementById('ctrlClose').onclick=()=>{ctrlWait=null;document.getElementById('ctrlOv').style.display='none';};
 document.getElementById('ctrlReset').onclick=()=>{CTRL=JSON.parse(JSON.stringify(CTRL_DEF));Object.keys(KEYMAP).forEach(k=>delete KEYMAP[k]);Object.assign(KEYMAP,CTRL.keys);CTRL.keys=KEYMAP;saveCtrl();ctrlUI();};
-[['cfgRap','rap',1],['cfgRit','rit',1],['cfgPrap','prap',0.8],['cfgPdrap','pdrap',1.6],['cfgPret','pret',2.5],['cfgVamb','vAmb',1],['cfgVtraf','vTraf',1],['cfgVhorn','vHorn',0.5],['cfgPprec','pprec',1.2],['cfgJdz','jdz',0.12],['cfgJgain','jgain',1],['cfgMsens','msens',1],['cfgMprec','mprec',1],['cfgMrap','mrap',1],['cfgTrap','trap',CFG.rap??1],['cfgTprec','tprec',CFG.prec??1]].forEach(([id,k,d])=>{const el=document.getElementById(id);if(!el)return;el.value=CFG[k]??d;el.oninput=()=>{CFG[k]=+el.value;savePrefs();};});
+[['cfgPslow','pslow',1],['cfgPslowT','pslowT',1],['cfgRap','rap',1],['cfgRit','rit',1],['cfgPrap','prap',0.8],['cfgPdrap','pdrap',1.6],['cfgPret','pret',2.5],['cfgVamb','vAmb',1],['cfgVtraf','vTraf',1],['cfgVhorn','vHorn',0.5],['cfgPprec','pprec',1.2],['cfgJdz','jdz',0.12],['cfgJgain','jgain',1],['cfgMsens','msens',1],['cfgMprec','mprec',1],['cfgMrap','mrap',1],['cfgTrap','trap',CFG.rap??1],['cfgTprec','tprec',CFG.prec??1]].forEach(([id,k,d])=>{const el=document.getElementById(id);if(!el)return;el.value=CFG[k]??d;el.oninput=()=>{CFG[k]=+el.value;savePrefs();};});
 if(PREF.mode)selMode.value=PREF.mode;if(PREF.dest&&[...selDest.options].some(o=>o.value===PREF.dest))selDest.value=PREF.dest;if(PREF.time)selTime.value=PREF.time;if(PREF.wx)selWx.value=PREF.wx;{const ss=document.getElementById('selSea');if(ss){if(PREF.sea)ss.value=PREF.sea;const seaOf=v=>{if(v!=='auto')return v;const m=new Date().getMonth();return m<2||m===11?'inverno':m<5?'primavera':m<8?'estate':'autunno';};window.__seaOf=seaOf;const ap=()=>{if(window.__setSeason)__setSeason(seaOf(ss.value));try{savePrefs();}catch(e){}};ss.onchange=ap;setTimeout(()=>{if(window.__setSeason)__setSeason(seaOf(ss.value));},0);}}selMode.onchange&&selMode.onchange();
 document.getElementById('seedLbl').textContent=SEED;{if(NW){const ss=document.getElementById('selStart');ss.innerHTML='';NW.cities.filter(c=>!c.v).forEach(c=>{const o=document.createElement('option');o.textContent=c.n;ss.appendChild(o);});(NW.J.alp||[]).forEach(a=>{const o=document.createElement('option');o.textContent=a[2];ss.appendChild(o);});}document.getElementById('seedRow').style.display=WORLD_NW?'none':'';
 if(WORLD_NW){document.getElementById('lblStart').style.display='';const ss=document.getElementById('selStart');try{const v=localStorage.getItem('sim_start');if(v)ss.value=v;}catch(e){}ss.onchange=()=>{try{localStorage.setItem('sim_start',ss.value);}catch(e){}fillVia();};
@@ -432,7 +432,24 @@ const TK={kind:CFG.tripK==='itin'?'itin':'free',
   set(k){this.kind=k;CFG.tripK=k;try{savePrefs();}catch(e){}document.querySelectorAll('#tripKind .mode').forEach(b=>b.classList.toggle('sel',b.dataset.k===k));
     const f=document.querySelector('.tkFree'),i=document.querySelector('.tkItin');if(f)f.style.display=k==='free'?'contents':'none';if(i)i.style.display=k==='itin'?'contents':'none';if(k==='free'){try{locCards();destCards();}catch(e){}}},
   need(){const c=document.getElementById('itinCard');if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.style.outline='3px solid #e8794a';setTimeout(()=>c.style.outline='',1400);}}};
-document.querySelectorAll('#tripKind .mode').forEach(b=>b.onclick=()=>TK.set(b.dataset.k));setTimeout(()=>TK.set(TK.kind),0);
+// (v257) una sola scelta a tre: guida libera, in viaggio (navigatore), strada d'autore
+const tkSel=()=>{const m=document.getElementById('selMode').value;document.querySelectorAll('#tripKind .mode').forEach(b=>b.classList.toggle('sel',b.dataset.k===TK.kind&&(!b.dataset.m||b.dataset.m===(m==='nav'?'nav':'free'))));};
+document.querySelectorAll('#tripKind .mode').forEach(b=>b.onclick=()=>{TK.set(b.dataset.k);if(b.dataset.m){const sm=document.getElementById('selMode');sm.value=b.dataset.m;if(sm.onchange)sm.onchange();try{savePrefs();}catch(e){}syncModes();}tkSel();});setTimeout(()=>{TK.set(TK.kind);tkSel();},0);
+// (v257) le opzioni del ciclo giorno-notte si vedono solo col ciclo
+{const st=document.getElementById('selTime'),cr=document.getElementById('cycRow');if(st&&cr){const up=()=>{cr.style.display=st.value==='cycle'?'':'none';};const o=st.onchange;st.addEventListener('change',up);setTimeout(up,0);}}
+// (v257) danni che restano e riparazione
+{const c=document.getElementById('cfgDmg'),b=document.getElementById('dmgFix'),n=document.getElementById('dmgNote');const cnt=()=>{if(n)n.textContent=window.__DMG?(window.__DMG.size()+' oggetti abbattuti o spostati'):'';};
+  if(c){c.checked=CFG.dmgKeep!==false;c.onchange=()=>{CFG.dmgKeep=c.checked;savePrefs();};}
+  if(b)b.onclick=()=>{if(!window.__DMG)return;if(!confirm('Rimettere a posto tutto quello che hai abbattuto o spostato? Si vede dalla prossima partenza (ricaricando).'))return;window.__DMG.clear();cnt();if(confirm('Ricaricare adesso?'))location.reload();};setTimeout(cnt,1500);document.querySelector('#mTabs button[data-t=mondo]')?.addEventListener('click',cnt);}
+// (v257) scelta rapida dell'immagine: regola insieme le voci, che restano ritoccabili una per una
+{const P=document.getElementById('cfgPreset');if(P){const set=(id,v)=>{const e=document.getElementById(id);if(!e||e.disabled)return false;const old=e.type==='checkbox'?e.checked:e.value;if(old===v)return false;if(e.type==='checkbox')e.checked=v;else e.value=v;return true;};
+  const PR={fluid:{cfgQ:'bassa',cfgAutoQ:true,selWeight:'light',cfgHd:false,cfgSh:false,cfgBloom:false,cfgVolum:false,cfgGlare:false,cfgBlur:false},
+    bal:{cfgQ:'media',cfgAutoQ:true,selWeight:'full',cfgHd:true,cfgSh:!MOBILE,cfgBloom:!MOBILE,cfgVolum:true,cfgGlare:true,cfgBlur:false},
+    qual:{cfgQ:'alta',cfgAutoQ:false,selWeight:'full',cfgHd:true,cfgSh:true,cfgBloom:true,cfgVolum:true,cfgGlare:true,cfgBlur:true}};
+  P.value=CFG.preset||'';P.onchange=()=>{const pr=PR[P.value];CFG.preset=P.value;savePrefs();if(!pr)return;const oc=window.confirm;let reload=false;window.confirm=()=>{reload=true;return false;};
+    try{for(const id in pr){if(set(id,pr[id])){const e=document.getElementById(id);if(e.onchange)e.onchange();}}}finally{window.confirm=oc;}CFG.preset=P.value;savePrefs();if(reload&&confirm('Alcune voci si applicano ricaricando la pagina. Ricaricare adesso?'))location.reload();};
+  // ritoccare una voce a mano rende la scelta "Personalizzata"
+  ['cfgQ','cfgAutoQ','selWeight','cfgHd','cfgSh','cfgBloom','cfgVolum','cfgGlare','cfgBlur'].forEach(id=>{const e=document.getElementById(id);if(e)e.addEventListener('input',()=>{P.value='';CFG.preset='';savePrefs();});e&&e.addEventListener('click',()=>{if(e.type==='checkbox'){P.value='';CFG.preset='';savePrefs();}});});}}
 
 // (v221) casella delle ombre: decise all'avvio, quindi si ricarica
 {const e=document.getElementById('cfgSh');if(e){e.checked=SHON;e.onchange=()=>{CFG.shadows=e.checked;savePrefs();if(confirm('Le ombre cambiano ricaricando Guido. Ricarico adesso?'))location.reload();};}

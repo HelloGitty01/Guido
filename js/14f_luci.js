@@ -43,7 +43,7 @@ const GRADEUI=(()=>{const F=[['exp','Esposizione',0.6,1.5,0.01],['sh','Ombre ver
     ov.style.background=`radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(0,0,0,${(GRADE.vig*0.9).toFixed(3)}) 100%)`;}
   return{show,tick};})();
 // casella «Fasci di luce» nel menu Grafica
-{const e=document.getElementById('cfgVol');if(e){e.checked=CFG.vol!==false;e.onchange=()=>{CFG.vol=e.checked;savePrefs();if(typeof AUTOQ!=='undefined')AUTOQ.apply();else QG.volT=e.checked?1:-1;};}}
+{const e=document.getElementById('cfgVolum');if(e){e.checked=CFG.volum!==false;e.onchange=()=>{CFG.volum=e.checked;savePrefs();if(typeof AUTOQ!=='undefined')AUTOQ.apply();else QG.volT=e.checked?1:-1;};}}
 // ================= (v233) PIOGGIA DENTRO I FASCI DI LUCE =================
 // Di notte con la pioggia, nei coni dei lampioni più vicini cadono gocce illuminate (righe chiare più vive al centro del cono e in alto),
 // come quando si guarda la pioggia sotto un lampione. 700 gocce in tutto, ridistribuite fra i 4 lampioni più vicini ogni mezzo secondo.
@@ -96,7 +96,7 @@ const GLARE=(()=>{const mkT=(fn)=>{const c=document.createElement('canvas');c.wi
         for(const sd of[-1,1]){V.set(T.L/2+0.3,0.68,sd*(T.W||1.8)*0.34).applyMatrix4(g.matrixWorld);const s=HL[n++];s.position.copy(V);const sz=Math.min(4.5,1.1+d*0.05)*(0.8+0.4*k);s.scale.set(sz*1.8,sz,1);s.material.opacity=Math.min(0.8,k*0.55);s.visible=true;}}}
     for(let i=n;i<HL.length;i++)HL[i].visible=false;
     // pioggia nei fasci e riflessi sull'asfalto: stesse condizioni dei fasci di luce
-    const vk=(CFG.vol===false||(QG.volT??1)<1)?0:night;STREAKK.value=vk*PUD.value*1.5;if(RAINL)RAINL.tick(dt,vk*Math.max(0,(PUD.value-0.15)/0.85)*0.9);}
+    const vk=(CFG.volum===false||(QG.volT??1)<1)?0:night;STREAKK.value=vk*PUD.value*1.5;if(RAINL)RAINL.tick(dt,vk*Math.max(0,(PUD.value-0.15)/0.85)*0.9);}
   return{tick,dbg};})();
 {const e=document.getElementById('cfgGlare');if(e){e.checked=CFG.glare!==false;e.onchange=()=>{CFG.glare=e.checked;savePrefs();};}}
 window.__glare=GLARE;window.__pud=PUD;

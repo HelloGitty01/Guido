@@ -2758,7 +2758,7 @@ if(!A.length)continue;const geo={tuft,bush,flat,stone}[key],im=new THREE.Instanc
   // (v256) memoria dei danni: oggetti abbattuti e arredi spostati, salvata nel browser (al massimo 3000 voci, le più recenti)
   const DMG=window.__DMG||(window.__DMG=(()=>{const M=new Map();let dirty=false;try{const o=JSON.parse(localStorage.getItem('sim_dmg')||'[]');o.forEach(([k,v])=>M.set(k,v));}catch(e){}
     const save=()=>{if(!dirty)return;dirty=false;try{const a=[...M.entries()].slice(-3000).map(([k,v])=>[k,{p:v.p,q:v.q,y:v.y,t:v.t,ax:v.ax,az:v.az}]);localStorage.setItem('sim_dmg',JSON.stringify(a));}catch(e){}};setInterval(save,5000);addEventListener('pagehide',()=>{dirty=true;save();});
-    return{get:k=>M.get(k),put:(k,v)=>{M.delete(k);M.set(k,v);dirty=true;},clear:()=>{M.clear();dirty=true;save();},size:()=>M.size};})());
+    return{get:k=>CFG.dmgKeep===false?undefined:M.get(k),put:(k,v)=>{if(CFG.dmgKeep===false)return;M.delete(k);M.set(k,v);dirty=true;},clear:()=>{M.clear();dirty=true;save();},size:()=>M.size};})());
   window.__snap=SNAP;
   function addDyn(list){const T={segs:[]};list.forEach(q=>addSeg(T,...q));return T;}
   function remDyn(T){T.segs.forEach(s=>{for(let a=Math.floor(Math.min(s[0],s[2])/BC);a<=Math.floor(Math.max(s[0],s[2])/BC);a++)for(let b=Math.floor(Math.min(s[1],s[3])/BC);b<=Math.floor(Math.max(s[1],s[3])/BC);b++){const l=bseg.get(tk(a,b));if(l){const p=l.indexOf(s);if(p>=0)l.splice(p,1);}}});T.segs=[];}

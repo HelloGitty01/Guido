@@ -318,7 +318,7 @@
   .tabs button{background:transparent;border:0;color:#a9aeb4;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;padding:12px 16px 10px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;border-radius:0}
   .tabs button:hover{color:#fff}
   .tabs button.on{color:#fff;border-bottom-color:var(--acc2);background:linear-gradient(180deg,transparent,rgba(179,36,43,.14))}
-  .tabp .card.span{grid-column:1/-1}.tabp[data-t=audio] .card.span{grid-column:auto}.tabp{display:none!important}.tabp.on{display:grid!important}
+  .tabp .card.span{grid-column:1/-1}details.adv{margin:10px 0 2px;border-top:1px solid rgba(255,255,255,.1);padding-top:6px}details.adv>summary{cursor:pointer;font-weight:600;opacity:.85;padding:4px 0}#tripKind.tri{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.tabp[data-t=audio] .card.span{grid-column:auto}.tabp{display:none!important}.tabp.on{display:grid!important}
   .card h2{background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent!important;font-weight:700!important;font-size:13px!important}
   .card{border-color:rgba(255,255,255,.1)!important;background:linear-gradient(180deg,rgba(38,38,44,.72),rgba(24,24,28,.78))!important}
   .veh button.sel{border-color:var(--acc2)!important;background:rgba(179,36,43,.18)!important;box-shadow:inset 3px 0 0 var(--acc2)!important}
@@ -448,18 +448,18 @@
 <style>#ctrlBody table{width:100%;border-collapse:collapse}#ctrlBody td{padding:3px 4px;border-bottom:1px solid #222b36}#ctrlBody button{min-width:110px}#ctrlBody h3{margin:12px 0 4px;font-size:15px}</style>
 <div id="menu"><div class="mwrap">
   <header class="brand"><img alt="Guido" src="img/logo_plate.webp" class="logo"><div class="cta top"><button id="resumeBtn" style="display:none">▶ Riprendi la guida</button><button id="go">Let's go !</button><button id="contBtn" class="sm" style="display:none">↻ Continua da dove eri</button><button id="exitBtn" class="sm">⏻ Esci</button></div></header>
-  <nav class="tabs" id="mTabs"><button data-t="gioco" class="on">Viaggio</button><button data-t="auto">Auto</button><button data-t="grafica">Grafica</button><button data-t="audio">Audio e musica</button><button data-t="comandi">Controlli</button><button data-t="cart">Album</button><button data-t="info">Info</button></nav>
+  <nav class="tabs" id="mTabs"><button data-t="gioco" class="on">Gioca</button><button data-t="auto">Auto</button><button data-t="mondo">Mondo</button><button data-t="grafica">Immagine</button><button data-t="audio">Suono</button><button data-t="comandi">Comandi</button><button data-t="altro">Altro</button></nav>
   <div class="mgrid tabp on" data-t="gioco">
-    <section class="card span"><h2>Come vuoi partire?</h2><div class="modeGrid" id="tripKind"><button class="mode" data-k="free"><i>🗺</i><b>Scegli tu</b><span>Modalità, partenza, ora, meteo e stagione</span></button><button class="mode" data-k="itin"><i>🛣</i><b>Strada d'autore</b><span>Un viaggio già pronto, con la sua luce</span></button></div></section>
+    <section class="card span"><h2>Come vuoi guidare?</h2><div class="modeGrid tri" id="tripKind"><button class="mode" data-k="free" data-m="free"><i>🚗</i><b>Guida libera</b><span>Gira per Valdovia senza meta, con la radio</span></button><button class="mode" data-k="free" data-m="nav"><i>🧭</i><b>In viaggio</b><span>Scegli una meta: il navigatore ti accompagna</span></button><button class="mode" data-k="itin"><i>🛣</i><b>Strada d'autore</b><span>Un viaggio già pronto, con la sua ora e il suo tempo</span></button></div></section>
     <div class="tkFree" style="display:contents">
-<section class="card span modes"><h2>Modalità di gioco</h2><div class="modeGrid" id="modeGrid"><button class="mode" data-m="free"><i>🚗</i><b>Guida libera</b><span>Gira per Valdovia senza meta, con la radio</span></button><button class="mode" data-m="nav"><i>🧭</i><b>In viaggio</b><span>Scegli una meta: il navigatore ti accompagna</span></button></div><div style="display:none"><select id="selMode"><option value="free">Guida libera</option><option value="nav">Da A a B col navigatore</option></select></div>
+<section class="card span modes" style="display:none"><h2>Modalità di gioco</h2><div class="modeGrid" id="modeGrid"><button class="mode" data-m="free"><i>🚗</i><b>Guida libera</b><span>Gira per Valdovia senza meta, con la radio</span></button><button class="mode" data-m="nav"><i>🧭</i><b>In viaggio</b><span>Scegli una meta: il navigatore ti accompagna</span></button></div><div style="display:none"><select id="selMode"><option value="free">Guida libera</option><option value="nav">Da A a B col navigatore</option></select></div>
       <div class="row" id="lbView"></div></section>
 <section class="card span"><h2>Partenza</h2><div class="loc" id="locList"></div><div class="locInfo" id="locInfo"></div><div style="display:none"><div class="row"><label id="lblStart">Partenza <select id="selStart"><option>Milano</option><option>Como</option><option>Biella</option></select></label><input id="selVia" type="hidden" value=""><span id="lblVia" style="display:none"></span></div><div id="viaRes" style="display:none"></div><div class="row" id="seedRow"><span>Mondo n° <b id="seedLbl"></b></span><button id="newWorld" class="sm">Nuovo mondo</button><input id="seedIn" placeholder="numero" size="7"><button id="loadWorld" class="sm">Carica</button></div></div></section>
 <section class="card span" id="destCard"><h2>Arrivo</h2><p class="note" id="destNote">Serve nella modalità "In viaggio": scegli dove arrivare.</p><div class="destGrid" id="destList"></div><div style="display:none"><label id="lblDest">Destinazione <select id="selDest"></select></label></div></section>
-<section class="card span"><h2>Ora e meteo</h2>
+<section class="card span"><h2>Quando e con che tempo</h2>
       <div class="row"><label>Ora <select id="selTime"><option value="day">Giorno</option><option value="sunset">Tramonto</option><option value="night">Notte</option><option value="cycle">Ciclo giorno-notte</option></select></label><label>Meteo <select id="selWx"><option value="var">Variabile</option><option value="clear">Sereno</option><option value="rain">Pioggia</option><option value="fog">Nebbia</option></select></label></div>
       <div class="row"><label>Stagione <select id="selSea"><option value="auto" selected>Secondo il calendario</option><option value="primavera">Primavera</option><option value="estate">Estate</option><option value="autunno">Autunno</option><option value="inverno">Inverno</option></select></label></div>
-      <div class="row"><label>Il ciclo parte alle <select id="selCycS"><option value="5.5">5:30 (alba)</option><option value="9">9:00</option><option value="17.5">17:30 (verso il tramonto)</option><option value="21">21:00 (notte)</option></select></label><label>Durata del giorno <select id="selCyc"><option value="2">12 minuti</option><option value="1">24 minuti</option><option value="0.5">48 minuti</option></select></label></div>
+      <div class="row" id="cycRow"><label>Il ciclo parte alle <select id="selCycS"><option value="5.5">5:30 (alba)</option><option value="9">9:00</option><option value="17.5">17:30 (verso il tramonto)</option><option value="21">21:00 (notte)</option></select></label><label>Durata del giorno <select id="selCyc"><option value="2">12 minuti</option><option value="1">24 minuti</option><option value="0.5">48 minuti</option></select></label></div>
     </section>
     </div>
     <div class="tkItin" style="display:none">
@@ -467,30 +467,42 @@
     </div>
   </div>
   <div class="mgrid tabp" data-t="auto">
-<section class="card span"><h2>Realismo</h2>
-      <div class="row col"><label>Controlli elettronici <select id="selAids"><option value="1">ABS, antislittamento e stabilità</option><option value="0">Solo ABS e antislittamento</option></select></label><label>Limitatore <select id="selLim"><option value="0">Spento</option><option value="1">Ai limiti della strada</option></select></label><label>Traffico <select id="selTraf"><option value="0">Nessuno</option><option value="0.5">Poco</option><option value="1">Normale</option><option value="1.7">Tanto</option></select></label><label>Carburante <select id="selFuel"><option value="0">Infinito</option><option value="1">Consumo realistico</option><option value="2">Consumo arcade (×6)</option></select></label></div>
-    </section>
     <section class="card span"><h2>Scegli l'auto</h2><div class="vehWrap"><div class="veh" id="vehList"></div><div class="vehPrev"><canvas id="vehCv"></canvas><div id="vehName"></div></div></div><div class="note">Ognuna ha massa, motore, rapporti, freni e baricentro della sua categoria. In corsa la cambi col tasto V.</div></section>
     <section class="card span"><h2>Assetto: <span id="tuneCar"></span></h2><div id="tuneBox" class="tune"></div>
       <div class="row"><button id="tuneSave" class="sm">Salva assetto</button><button id="tuneReset" class="sm">Ripristina originale</button><span class="note" id="tuneNote"></span></div></section>
+    <section class="card span"><h2>Aiuti alla guida</h2>
+      <div class="row col"><label>Controlli elettronici <select id="selAids"><option value="1">ABS, antislittamento e stabilità</option><option value="0">Solo ABS e antislittamento</option></select></label><label>Limitatore <select id="selLim"><option value="0">Spento</option><option value="1">Ai limiti della strada</option></select></label><label>Carburante <select id="selFuel"><option value="0">Infinito</option><option value="1">Consumo realistico</option><option value="2">Consumo arcade (×6)</option></select></label></div>
+    </section>
   </div>
   <div class="mgrid tabp" data-t="grafica">
-    <section class="card span"><h2>Grafica</h2>
+    <section class="card span"><h2>Immagine</h2>
+      <div class="row"><label>Scelta rapida <select id="cfgPreset"><option value="">Personalizzata</option><option value="fluid">Fluidità (computer lenti, telefoni)</option><option value="bal">Equilibrio</option><option value="qual">Qualità (computer veloci)</option></select></label><span class="note">regola insieme qualità, peso del mondo, modelli ed effetti; poi puoi ritoccare le singole voci</span></div>
       <div class="row"><label>Qualità grafica <select id="cfgQ"><option value="bassa">Bassa (più fluida)</option><option value="media">Media</option><option value="alta">Alta</option></select></label></div>
-      <div class="chk"><label><input type="checkbox" id="cfgPerf"> Mostra prestazioni</label><span class="note">fps, tempi e cause degli scatti, in alto a sinistra</span></div>
-      <div class="chk"><button id="benchBtn" class="sm">⏱ Prova prestazioni</button><span class="note">parte una guida, l'auto resta ferma e per circa un minuto si provano varie impostazioni; alla fine una tabella da mandare a chi sviluppa il gioco</span></div>
       <div class="chk"><label><input type="checkbox" id="cfgAutoQ"> Qualità automatica</label><span class="note">se il gioco rallenta, riduce da solo alberi 3D e dettagli lontani</span></div>
-      <div class="row"><label>Peso del mondo <select id="selWeight"><option value="full">Completo</option><option value="light">Leggero</option><option value="ultra">Ultraleggero</option></select></label>
-        <span class="note">per computer lenti. Leggero: meno zone caricate attorno (nebbia più vicina), metà delle auto parcheggiate, meno traffico e passanti. Ultraleggero: niente traffico, passanti e auto parcheggiate, niente arredo minuto; alberi ed erba restano.</span></div>
-      <div class="chk"><label><input type="checkbox" id="cfgHd"> Modelli dettagliati</label><span class="note">alberi veri, autobus, mucche, cantieri (togli la spunta se il gioco va a scatti)</span></div>
+      <details class="adv"><summary>Effetti</summary>
       <div class="chk"><label><input type="checkbox" id="cfgSh"> Ombre del sole</label><span class="note">auto, persone e alberi vicini proiettano l'ombra (al tramonto lunghe); si applica ricaricando. Sui computer lenti meglio spente</span></div>
       <div class="chk"><label><input type="checkbox" id="cfgBloom"> Bagliore delle luci</label><span class="note">alone morbido attorno a sole, fari, neon e lampioni (sui telefoni è spento all'inizio: pesa, e se il gioco rallenta la qualità automatica lo spegne)</span></div>
-      <div class="chk"><label><input type="checkbox" id="cfgVol"> Fasci di luce nell'aria</label><span class="note">coni di luce sotto i lampioni e davanti ai fari, ben visibili con pioggia e nebbia</span></div>
+      <div class="chk"><label><input type="checkbox" id="cfgVolum"> Fasci di luce nell'aria</label><span class="note">coni di luce sotto i lampioni e davanti ai fari, ben visibili con pioggia e nebbia</span></div>
       <div class="chk"><label><input type="checkbox" id="cfgGlare"> Bagliore controluce</label><span class="note">alone e riflessi dell'obiettivo col sole basso davanti, fari abbaglianti di chi viene incontro</span></div>
       <div class="chk"><button id="gradeBtn" class="sm">🎞 Regola immagine</button><span class="note">esposizione, viraggio, contrasto, vignettatura e grana (anche col tasto F7 durante la guida)</span></div>
       <div class="chk"><label><input type="checkbox" id="cfgBlur"> Sfocatura ai bordi in velocità</label><span class="note">aumenta la sensazione di velocità; pesa un po' sui dispositivi lenti</span></div>
-      <div class="chk"><label><input type="checkbox" id="cfgShake"> Tremolio ad alta velocità</label></div>
-      <div class="chk"><label><input type="checkbox" id="cfgMir"> Specchietti in cabina</label></div>
+      </details>
+      <details class="adv"><summary>Prestazioni</summary>
+      <div class="chk"><label><input type="checkbox" id="cfgPerf"> Mostra prestazioni</label><span class="note">fps, tempi e cause degli scatti, in alto a sinistra</span></div>
+      <div class="chk"><button id="benchBtn" class="sm">⏱ Prova prestazioni</button><span class="note">parte una guida, l'auto resta ferma e per circa un minuto si provano varie impostazioni; alla fine una tabella da mandare a chi sviluppa il gioco</span></div>
+      </details>
+    </section>
+  </div>
+  <div class="mgrid tabp" data-t="mondo">
+    <section class="card span"><h2>Traffico e mondo</h2>
+      <div class="row"><label>Traffico <select id="selTraf"><option value="0">Nessuno</option><option value="0.5">Poco</option><option value="1">Normale</option><option value="1.7">Tanto</option></select></label></div>
+      <div class="row"><label>Peso del mondo <select id="selWeight"><option value="full">Completo</option><option value="light">Leggero</option><option value="ultra">Ultraleggero</option></select></label>
+        <span class="note">per computer lenti. Leggero: meno zone caricate attorno (nebbia più vicina), metà delle auto parcheggiate, meno traffico e passanti. Ultraleggero: niente traffico, passanti e auto parcheggiate, niente arredo minuto; alberi ed erba restano.</span></div>
+      <div class="chk"><label><input type="checkbox" id="cfgHd"> Modelli dettagliati</label><span class="note">alberi veri, autobus, mucche, cantieri (togli la spunta se il gioco va a scatti)</span></div>
+    </section>
+    <section class="card span"><h2>Danni</h2>
+      <div class="chk"><label><input type="checkbox" id="cfgDmg"> Ciò che abbatti resta abbattuto</label><span class="note">paletti, lampioni, semafori abbattuti e arredi spostati restano così, anche alla partita dopo</span></div>
+      <div class="chk"><button id="dmgFix" class="sm" style="width:auto;justify-self:start">🔧 Ripara tutto</button><span class="note" id="dmgNote"></span></div>
     </section>
   </div>
   <div class="mgrid tabp" data-t="audio">
@@ -521,6 +533,9 @@
         <div class="row"><label><input type="checkbox" id="cfgPswap"> Gas sul grilletto sinistro, freno sul destro</label></div>
         <p class="note optNote">Gas: il grilletto è la velocità. Tutta la corsa va da fermo alla velocità massima dell'auto, con un rapporto basso all'inizio (a metà circa un quarto della massima, a tre quarti poco più della metà). L'auto ci arriva con calma e la tiene; a fondo corsa tutta la potenza.</p>
         <div class="row"><label>Rapidità sterzo <input type="range" id="cfgPdrap" min="0.5" max="4" step="0.1"></label><label>Ritorno al centro <input type="range" id="cfgPret" min="1" max="5" step="0.1"></label></div>
+        <div class="row"><label>Dolcezza dello sterzo in città <input type="range" id="cfgPslow" min="0" max="1.15" step="0.05"></label><label>Dolcezza del gas in città <input type="range" id="cfgPslowT" min="0" max="1.4" step="0.05"></label></div>
+        <p class="note optNote">Dolcezza in città: sotto i 70 km/h, se muovi la levetta (o premi il grilletto) piano, la risposta è ridotta; con un colpo deciso è piena. Tutto a sinistra: nessuna riduzione.</p>
+        <details class="adv"><summary>Avanzate</summary>
         <p class="note optNote">Rapidità sterzo: quanto in fretta il volante raggiunge la posizione della levetta. Ritorno al centro: quanto più in fretta si raddrizza quando la levetta torna al centro.</p>
         <div class="row"><label>Morbidezza al centro <input type="range" id="cfgPcurve" min="0" max="1" step="0.05"></label><label>Zona morta <input type="range" id="cfgJdz" min="0.04" max="0.3" step="0.01"></label></div>
         <p class="note optNote">Morbidezza al centro: più è alta, meno sterza la levetta nei primi millimetri (il pieno arriva comunque a fondo corsa). Zona morta: il cerchio al centro della levetta che non fa niente; alzala se l'auto sterza da sola. In velocità lo sterzo si riduce da solo a quello che le gomme reggono, tranne quando controsterzi in una sbandata.</p>
@@ -530,6 +545,7 @@
         <div class="row" style="gap:8px;flex-wrap:wrap"><button id="calBtn" class="sm">Calibra il gamepad</button><button id="abBtn" class="sm">Taratura A/B guidando</button><button id="padRecBtn" class="sm">Registra 30 s di guida</button></div>
         <p class="note optNote">Calibra: due minuti guidati, misura il tuo gamepad (tremolio, corsa vera delle levette, dove i grilletti iniziano e finiscono). Taratura A/B: mentre guidi il gioco alterna due regolazioni per 12 secondi ciascuna e tu scegli quella che preferisci con la croce (◀ A, B ▶) o i tasti 1 e 3; sei confronti su sterzo e gas, poi si salva da sola. Registra: salva 30 secondi di guida in un file da mandarmi.</p>
         <div class="row"><button id="ctrlResetPad" class="sm">Ripristina il gamepad predefinito</button></div>
+        </details>
       </div>
       <div class="devPg" data-d="mouse">
         <p class="note" style="margin:4px 0 10px">Sposta il mouse a sinistra o a destra del centro dello schermo per sterzare · tasto sinistro acceleratore · tasto destro freno · rotella zoom. Marce, frecce e luci restano sui tasti.</p>
@@ -541,6 +557,10 @@
         <div class="row"><label>Rapidità sterzo <input type="range" id="cfgTrap" min="0.3" max="2" step="0.1"></label><label>Precisione al centro <input type="range" id="cfgTprec" min="0.5" max="2" step="0.1"></label></div>
       </div>
     </section>
+    <section class="card span"><h2>Vista</h2>
+      <div class="chk"><label><input type="checkbox" id="cfgMir"> Specchietti in cabina</label></div>
+      <div class="chk"><label><input type="checkbox" id="cfgShake"> Tremolio ad alta velocità</label></div>
+    </section>
   <details class="keys"><summary>Come si guida</summary>
     <kbd>A</kbd> acceleratore · <kbd>Z</kbd> freno · <kbd>,</kbd> sterzo a sinistra · <kbd>.</kbd> sterzo a destra (rilasciando, il volante torna al centro)<br>
     <kbd>Tab</kbd> mappa grande · <kbd>O</kbd> modalità foto · <kbd>J</kbd> registra clip · trascina col mouse (o due dita) per girare attorno all'auto, rotella per lo zoom · <kbd>D</kbd> drive · <kbd>R</kbd> retromarcia (D e R si cambiano sotto i 15 km/h; con i tasti, tenendo premuta la freccia la curva si stringe) · <kbd>Q</kbd>/<kbd>E</kbd> frecce · <kbd>X</kbd> quattro frecce · <kbd>P</kbd> pausa · <kbd>L</kbd> fari · <kbd>F</kbd> fine corsa · <kbd>H</kbd> clacson · <kbd>Spazio</kbd> freno a mano · <kbd>C</kbd> visuale · <kbd>Esc</kbd> menu<br>
@@ -549,9 +569,9 @@
     Limite in città: 50 km/h. Superarlo è consentito, ma il quadro avvisa con 3 "ding".
   </details>
   </div>
-  <div class="mgrid tabp" data-t="cart"><section class="card span"><h2>Foto e clip</h2><p class="note">Tasto O (o il pulsante Foto) per scattare, J per registrare una clip: finiscono qui. Tocca per ingrandire e salvare.</p><div id="mediaAlbum" class="pcGrid"></div></section><section class="card span"><h2>Bandiere dei comuni <span class="note" id="flagCount"></span></h2><p class="note">Ogni comune di Valdovia ha la sua bandiera: arrivando nella sua piazza si aggiunge alla collezione. Sulla mappa le zone mai viste restano velate finché non ci passi.</p><div id="flagAlbum" class="flagGrid"></div></section></div>
+  <div class="mgrid tabp" data-t="altro"><section class="card span"><h2>Foto e clip</h2><p class="note">Tasto O (o il pulsante Foto) per scattare, J per registrare una clip: finiscono qui. Tocca per ingrandire e salvare.</p><div id="mediaAlbum" class="pcGrid"></div></section><section class="card span"><h2>Bandiere dei comuni <span class="note" id="flagCount"></span></h2><p class="note">Ogni comune di Valdovia ha la sua bandiera: arrivando nella sua piazza si aggiunge alla collezione. Sulla mappa le zone mai viste restano velate finché non ci passi.</p><div id="flagAlbum" class="flagGrid"></div></section></div>
 <div id="lbx"><div class="in"><div class="media"></div><div class="cap"></div><div class="bt"><button id="lbxSave">⬇ Salva</button><button id="lbxDel" class="sm">Elimina</button><button id="lbxClose" class="sm">Chiudi</button></div></div></div>
-  <div class="mgrid tabp" data-t="info"><section class="card span credBox"><div class="row" style="padding:12px 16px 0;justify-content:center"><button id="instBtn" class="sm" style="display:none">📲 Installa sul telefono</button></div><div class="credWin" id="credWin"><div class="credRoll" id="credRoll">
+  <div class="mgrid tabp" data-t="altro"><section class="card span credBox"><div class="row" style="padding:12px 16px 0;justify-content:center"><button id="instBtn" class="sm" style="display:none">📲 Installa sul telefono</button></div><div class="credWin" id="credWin"><div class="credRoll" id="credRoll">
 <div class="studio"><img src="img/logo_plate.webp" alt="Guido"><div><div class="by">Un gioco realizzato da</div><div class="st">HOPTHOP STUDIO</div><div class="yr">© 2026 · ideazione, programmazione, mondo di Valdovia</div></div></div>
 <h2 style="margin:0 0 8px">Crediti dei modelli 3D</h2><p style="opacity:.8;margin:0 0 10px">Modelli scaricati da Sketchfab, usati con licenza Creative Commons Attribution 4.0 (CC BY 4.0) salvo dove indicato. Sono stati ridotti e ottimizzati per il browser.</p>
 <ul style="padding-left:18px;margin:0">
@@ -576,7 +596,7 @@
 <ul style="padding-left:18px;margin:0"><li>Sigla dei menu: "Miles Under the Sun"</li><li>Guido Radio: "Promessa sull'asfalto" · "Compass on the Dash" · "Miles Under the Sun" · jingle "Valdovia Drive Time" e "Valdovia Calling" · "Broken Radio" – mangmaru · "Radio Active" – BearStockMusic · "Radio Jingle" – Alex Morgan · "Got a Space Shuttle Parked in My Yard" (cover) – Tim Kraaijvanger</li></ul>
 <p style="opacity:.7;margin:10px 0 0">Licenza CC BY 4.0: creativecommons.org/licenses/by/4.0 · Tutto il resto (mondo, fisica, audio, plancia) è generato dal programma.</p>
 </div></div></section><section class="card span sup supSm"><h2>♥ Supporta Guido !</h2><p>Guido è gratis e senza pubblicità. Se ti diverte, offrici da bere !</p><a class="supBtn" href="https://buy.stripe.com/eVqaEZanK0EKcA38ZcejK01" target="_blank" rel="noopener">🍹 Offrici da bere</a></section></div>
-  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v256 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
+  <footer style="margin-top:14px;text-align:center;color:var(--muted);font-size:13px;font-weight:700">Guido v257 · © 2026, <a href="https://hellogitty01.github.io/Hopthop/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">Hopthop Studio</a></footer>
 </div></div>
 <div id="hud"></div>
 <canvas id="mini" width="200" height="200" style="position:fixed;right:12px;top:56px;width:170px;height:170px;border-radius:50%;border:2px solid rgba(255,255,255,.35);display:none;pointer-events:none;z-index:2"></canvas>

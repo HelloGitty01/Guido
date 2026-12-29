@@ -369,7 +369,7 @@ const AUTOQ={base:QG.pr,lvl:0,sc:1,t:[],acc:0,cool:0,good:0,last:0,mir:QG.mir,sh
     // (v202) gradini per schede video lente: risoluzione più bassa e nebbia più vicina (oltre la nebbia zone e terreno lontano non si disegnano)
     {pr:0.5,vk:0.8},{pr:0.47,vk:0.65},{pr:0.44,vk:0.5}],
   apply(){const S=this.STEPS,L=this.lvl;let pr=1,mir=1,sh=this.shBase,shR=45,tr=0,pd=380,se=2,mf=200,so=0,ck=1,vk=1;for(let k=0;k<=L;k++){const s=S[k];if(s.pr)pr=s.pr;if(s.mir)mir=s.mir;if(s.sh)sh=Math.min(this.shBase,s.sh);if(s.shR)shR=s.shR;if(s.tr)tr=s.tr;if(s.pd)pd=s.pd;if(s.se)se=s.se;if(s.mf)mf=s.mf;if(s.so)so=1;if(s.ck)ck=s.ck;if(s.vk)vk=s.vk;}QG.carK=ck;if(QG.viewK!==vk){QG.viewK=vk;try{if(typeof applyEnv==='function')applyEnv(true);}catch(e){}}
-    QG.propD=pd;QG.shE=se;QG.volT=CFG.vol===false?-1:L<=3?2:L<=6?1:0;   /* (v232) fasci di luce: lontani, vicini, solo i propri fari */
+    QG.propD=pd;QG.shE=se;QG.volT=CFG.volum===false?-1:L<=3?2:L<=6?1:0;   /* (v232) fasci di luce: lontani, vicini, solo i propri fari */
 if(rearCam.far!==mf){rearCam.far=mf;rearCam.updateProjectionMatrix();}
     if(pr!==this.sc){this.sc=pr;renderer.setPixelRatio(this.base*pr);renderer.setSize(innerWidth,innerHeight);if(typeof ckLayout==='function'&&CKO.on)ckLayout();}
     QG.mir=Math.max(this.mir,mir);
